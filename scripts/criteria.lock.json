@@ -161,7 +161,7 @@
   "code:.github/workflows/check-16kb.yml": "aad711246a4158e2",
   "code:.github/workflows/verify.yml": "32112873df9a59fa",
   "code:.gitignore": "85eb3c01be479796",
-  "code:CLAUDE.md": "b255cc89d37d7273",
+  "code:CLAUDE.md": "595b8fde664f6c3b",
   "code:DEPLOYMENT.md": "a767c307990b6406",
   "code:PLAY_STORE_LISTING.md": "90c972f484541e2e",
   "code:README.md": "b4c70b817af73015",
@@ -343,7 +343,7 @@
   "code:capacitor.admin.config.ts": "f0a37c46e2497cc8",
   "code:capacitor.config.ts": "90638e0b1d9c2962",
   "code:docs/SMS_ACTIVATION.md": "fd6621898e5456dc",
-  "code:docs/SYSTEM_CONTRACTS.md": "965bd93984fdcea9",
+  "code:docs/SYSTEM_CONTRACTS.md": "59a1ca27a1e2dfe1",
   "code:firebase.json": "900e217b868337c1",
   "code:firestore.rules": "d9ceec2f7254d6e1",
   "code:functions/addressLang.js#TRANSLITERATE_ENABLED": "f3ef08d623c0099c",
@@ -798,7 +798,7 @@
   "code:scripts/verifyInvariants.mjs#photo": "59f138fe9edd92a3",
   "code:scripts/verifyInvariants.mjs#fullDriver": "605a3e5eeea82853",
   "code:scripts/verifyInvariants.mjs#VM_ALL_LABELS": "0252744b92ef8156",
-  "code:scripts/verifyInvariants.mjs#checks": "317aa69dc29b1648",
+  "code:scripts/verifyInvariants.mjs#checks": "a73c5d398f2e8957",
   "code:scripts/verifyInvariants.mjs#failed": "75a04c1b55cc94b4",
   "code:scripts/verifyInvariants.mjs#other": "d97a2b8f6d95712c",
   "code:scripts/whyNoDriver.js": "7eaf1835626f2adf",
@@ -887,7 +887,8 @@
   "code:src/AdminPanel.jsx#AdminFinance": "accebef540c31976",
   "code:src/AdminPanel.jsx#EXPENSE_LIST_SHOWN": "fc30750c9f447a0c",
   "code:src/AdminPanel.jsx#AdminExpenses": "74773ceb47bb5089",
-  "code:src/AdminPanel.jsx#AdminPanel": "b29eb871150026e6",
+  "code:src/AdminPanel.jsx#AdminPanel": "8eebcdce31fb24ef",
+  "code:src/AdminPickupOtp.jsx": "d60e9eb102edb61e",
   "code:src/AdminSearchableList.jsx": "597dfacc69aa8060",
   "code:src/AdminSmsSettings.jsx#imports": "91efb75c408be0e7",
   "code:src/AdminSmsSettings.jsx#KINDS": "c207841f72a25916",
@@ -1467,7 +1468,6 @@
   "code:twa/generate-project.js": "116163e7dbafccb4",
   "code:twa/package.json": "639d5468308366a6",
   "code:twa/patch-project.js": "3a338323c5b69616",
-  "code:vite.config.js": "9cfe2ea5f53d0117",
-  "code:src/AdminPickupOtp.jsx": "d60e9eb102edb61e"
+  "code:vite.config.js": "9cfe2ea5f53d0117"
  }
 }

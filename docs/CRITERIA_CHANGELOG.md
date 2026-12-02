@@ -985,3 +985,12 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-11-28 -- OTP box lives in liveRow (keeps the list line unchanged)
 - changed (2): code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminBookings
+
+## 2026-12-02 -- Admin Drivers tab number counts only the Pending approval list (bug: tab showed 1, nothing inside), invariant + contract N54 note (owner 2026-12-02)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminPanel
+
+## 2026-12-02 -- fix the Drivers-tab-number invariant sample data
+- changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-02 -- Drivers-tab-number invariant matches the real line
+- changed (1): code:scripts/verifyInvariants.mjs#checks

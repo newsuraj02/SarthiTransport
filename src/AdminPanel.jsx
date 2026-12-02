@@ -4736,7 +4736,9 @@ export function AdminPanel({ deleteEveryRide, deleteRideIds, toggleCustomerBlock
   // (2026-11-25, owner: the Alerts section was removed, so unanswered alerts are no longer counted; the money requests now live in Finance, so their number sits on the Finance tab.)
   // The same three numbers are shown on the tabs themselves (owner 2026-11-25: "number needs to be inside the app too"): Finance, Drivers and Bookings.
   const badgeMoney = (withdrawals || []).filter((w) => w.status === "Pending").length + (rechargeRequests || []).filter((r) => r.status === "Pending").length;
-  const badgeKyc = (drivers || []).filter((d) => d.kyc === "Pending").length;
+  // Drivers waiting for Admin's approval = exactly the "Pending approval" list of the KYC box (owner 2026-12-02: the tab showed 1 but nothing was inside): a driver whose kyc field says Pending but who
+  // still lacks a document is listed under INCOMPLETE (driverKycBucket), where Admin cannot approve him, so he is not counted here.
+  const badgeKyc = installedDrivers(drivers || []).filter((d) => driverKycBucket(d) === "pending").length;
   const badgeBookings = (bookings || []).filter((b) => b.status && b.status !== "Completed" && b.status !== "Cancelled").length;
   const tabCounts = { finance: badgeMoney, drivers: badgeKyc, bookings: badgeBookings };
   useAppBadge(badgeTotal({ money: badgeMoney, kycIncomplete: badgeKyc, bookings: badgeBookings }));
