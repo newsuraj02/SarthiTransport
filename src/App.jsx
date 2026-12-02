@@ -6335,6 +6335,9 @@ const LOC_MIC_TEXT = {
   denied: { en: "Microphone is not allowed. Allow it in the phone's settings, or type the place.", hi: "माइक की अनुमति नहीं है। फ़ोन की सेटिंग में अनुमति दें, या जगह लिखें।", mr: "माइकची परवानगी नाही. फोनच्या सेटिंगमध्ये परवानगी द्या, किंवा जागा लिहा." },
   unsupported: { en: "Voice is not available on this phone. Please type the place.", hi: "इस फ़ोन पर आवाज़ उपलब्ध नहीं है। कृपया जगह लिखें।", mr: "या फोनवर आवाज उपलब्ध नाही. कृपया जागा लिहा." },
 };
+// Owner 2026-12-02: "increase the size of mics inside the Pickup drop boxes" (was a 20 px icon in a 44 px button). The box's right padding follows LOCATION_MIC_BOX so typed text never runs under the mic.
+const LOCATION_MIC_ICON = 30;
+const LOCATION_MIC_BOX = 58;
 export const LocationField = React.forwardRef(function LocationField({ value, onChange, onPlaceSelected, mapsReady, placeholder, suggestions = [], onSuggestionTap, onFocus, onBlur, recentItems, lang = "hi", citiesOnly = false, highlighted = false, disabled = false, compact = false, biasLat = 18.6298, biasLng = 73.8131 }, ref) {
   const [predictions, setPredictions] = useState([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -6477,7 +6480,7 @@ export const LocationField = React.forwardRef(function LocationField({ value, on
   // compact (customer booking steps, owner 2026-10-29): smaller, lighter text and
   // tighter padding so a long address shows more words before it runs out of room.
   const inputCls = compact ? "w-full rounded-lg py-4 text-[11.5px] font-semibold outline-none" : "w-full rounded-lg py-5 text-xs font-bold outline-none";
-  const inputStyle = { background: C.paper, border: `1.5px solid ${C.line}`, color: C.ink, paddingLeft: compact ? 12 : 16, paddingRight: (value ? (compact ? 44 : 52) : (compact ? 12 : 16)) + (nativeMic && !disabled ? 44 : 0) };
+  const inputStyle = { background: C.paper, border: `1.5px solid ${C.line}`, color: C.ink, paddingLeft: compact ? 12 : 16, paddingRight: (value ? (compact ? 44 : 52) : (compact ? 12 : 16)) + (nativeMic && !disabled ? LOCATION_MIC_BOX : 0) };
   // Golden-yellow frame AROUND the box (not the box's own border/
   // background) -- a padded, colored outer wrapper rather than an
   // outline, so the gap between the box and the highlight itself is
@@ -6573,8 +6576,8 @@ export const LocationField = React.forwardRef(function LocationField({ value, on
             onBlur={() => { blurTimeoutRef.current = setTimeout(() => setDropdownOpen(false), 150); onBlur?.(); }} />
           {nativeMic && !disabled && (
             <button type="button" data-location-mic onMouseDown={(e) => e.preventDefault()} onClick={toggleMic} aria-label={micListening ? LOC_MIC_TEXT.listening[lang] || LOC_MIC_TEXT.listening.en : LOC_MIC_TEXT.speak[lang] || LOC_MIC_TEXT.speak.en}
-              className={`absolute top-0 bottom-0 flex items-center justify-center ${micListening ? "animate-pulse" : ""}`} style={{ right: value ? 44 : 0, width: 44, background: "transparent" }}>
-              <Mic size={20} color={micListening ? "#FF2A2A" : C.navy} strokeWidth={2.5} />
+              className={`absolute top-0 bottom-0 flex items-center justify-center ${micListening ? "animate-pulse" : ""}`} style={{ right: value ? 44 : 0, width: LOCATION_MIC_BOX, background: "transparent" }}>
+              <Mic size={LOCATION_MIC_ICON} color={micListening ? "#FF2A2A" : C.navy} strokeWidth={2.5} />
             </button>
           )}
           {value && !disabled && (

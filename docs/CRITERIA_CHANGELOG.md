@@ -994,3 +994,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-02 -- Drivers-tab-number invariant matches the real line
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-02 -- Owner 2026-12-02: bigger mic in Pickup/Drop boxes (LocationField: mic button 44->58 px, icon 20->30 px, input padding follows). Explicit owner request; nothing else in the box changed.
+- changed (3): code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#LocationField
+- added (2): code:src/App.jsx#LOCATION_MIC_ICON, code:src/App.jsx#LOCATION_MIC_BOX
