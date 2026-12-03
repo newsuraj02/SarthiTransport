@@ -3,6 +3,7 @@
 // One round button at the bottom right of every Customer / Driver screen (mounted once in App(), so no screen's own code is touched); it opens a chat panel. The server (askHelper in
 // functions/index.js) answers ONLY from functions/helpKnowledge.js; anything it cannot answer shows "Talk to a person" (call / WhatsApp). Nothing about the person is sent -- only the question text,
 // the role and the language.
+import { supportWhatsappUrl } from "./supportWhatsapp.js";
 import { useEffect, useRef, useState } from "react";
 import { Sparkles, X, Send, ThumbsUp, ThumbsDown, Phone, MessageCircle, Mic, Volume2, VolumeX } from "lucide-react";
 import { askHelperCall, rateHelperCall, speakHelperCall } from "./firebaseClient";
@@ -97,7 +98,7 @@ export default function HelperWidget({ role, lang, phone, whatsapp }) {
   const personButtons = (
     <div className="flex items-center gap-2 mt-2" data-helper-person>
       <a href={`tel:${phone}`} className="flex-1 rounded-xl py-2 text-xs font-extrabold text-white flex items-center justify-center gap-1.5" style={{ background: "#00A854" }}><Phone size={14} /> {tr("call", L)}</a>
-      <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer" className="flex-1 rounded-xl py-2 text-xs font-extrabold text-white flex items-center justify-center gap-1.5" style={{ background: "#25D366" }}><MessageCircle size={14} /> {tr("whatsapp", L)}</a>
+      <a href={supportWhatsappUrl(lang)} target="_blank" rel="noreferrer" className="flex-1 rounded-xl py-2 text-xs font-extrabold text-white flex items-center justify-center gap-1.5" style={{ background: "#25D366" }}><MessageCircle size={14} /> {tr("whatsapp", L)}</a>
     </div>
   );
 

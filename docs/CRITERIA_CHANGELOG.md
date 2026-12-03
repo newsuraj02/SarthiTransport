@@ -998,3 +998,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-02 -- Owner 2026-12-02: bigger mic in Pickup/Drop boxes (LocationField: mic button 44->58 px, icon 20->30 px, input padding follows). Explicit owner request; nothing else in the box changed.
 - changed (3): code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#LocationField
 - added (2): code:src/App.jsx#LOCATION_MIC_ICON, code:src/App.jsx#LOCATION_MIC_BOX
+
+## 2026-12-03 -- Owner 2026-12-03: WhatsApp Support (Helpline, driver home, AI helper) and the /wa/* redirects now use the AiSensy Live Chat number 919185220988 with a ready-made text, via src/supportWhatsapp.js; voice-call number unchanged.
+- changed (9): code:docs/SYSTEM_CONTRACTS.md, code:functions/leadClick.js, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#ADMIN_WHATSAPP, code:src/App.jsx#SosScreen, code:src/App.jsx#DriverHome, code:src/HelperWidget.jsx#imports, code:src/HelperWidget.jsx#HelperWidget
+- added (1): code:src/supportWhatsapp.js

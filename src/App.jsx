@@ -1,3 +1,4 @@
+import { SUPPORT_WHATSAPP, supportWhatsappUrl } from "./supportWhatsapp.js";
 import React, { useState, useEffect, useRef, useId, useMemo, useCallback, useSyncExternalStore, Suspense, lazy } from "react";
 // Admin's 16 screens live in their own module and are lazy-loaded here so a
 // customer or driver never downloads any of it — see AdminPanel.jsx's own
@@ -4557,7 +4558,7 @@ function StarRating({ value, onRate }) {
 }
 
 const ADMIN_PHONE = "+917972399892";
-const ADMIN_WHATSAPP = "917972399892";
+const ADMIN_WHATSAPP = SUPPORT_WHATSAPP; // owner 2026-12-03: the AiSensy Live Chat number (src/supportWhatsapp.js)
 
 // Best-effort phone-brand sniff from the User-Agent string, purely to
 // preselect the right tab in BackgroundAlertsGuide below — Android OEMs
@@ -4724,7 +4725,7 @@ function SosScreen({ role = "customer", raiseAlert, lang, tripLocked, mobile }) 
           className="w-full rounded-lg py-3 font-bold text-sm flex items-center justify-center gap-2 text-white" style={{ background: C.safety }}>
           <Phone size={16} /> {lang === "en" ? "Call Admin" : lang === "mr" ? "अ‍ॅडमिनला कॉल करा" : "एडमिन को कॉल करें"}
         </a>
-        <a href={`https://wa.me/${ADMIN_WHATSAPP}`} target="_blank" rel="noreferrer" onClick={() => raiseAlert?.(role, "व्हाट्सएप सपोर्ट", null, mobile)}
+        <a href={supportWhatsappUrl(lang)} target="_blank" rel="noreferrer" onClick={() => raiseAlert?.(role, "व्हाट्सएप सपोर्ट", null, mobile)}
           className="w-full rounded-lg py-3 font-bold text-sm flex items-center justify-center gap-2 text-white shadow-lg" style={{ background: C.metallicGreen }}>
           <MessageCircle size={16} /> {lang === "en" ? "WhatsApp Support" : lang === "mr" ? "व्हॉट्सअ‍ॅप सपोर्ट" : "व्हाट्सएप सपोर्ट"}
         </a>
@@ -10154,7 +10155,7 @@ function DriverHome({ driver, setDriver, bookings, driverRespondBooking, complet
       {/* Quiet shortcut under the wallet / duty bar (owner 2026-10-31: "keep it simple and don't highlight it too much"): plain grey text, no fill, no border.
           Owner 2026-11-08: the KYC Settings link was REMOVED (KYC & Vehicle is reached from the menu -> Profile -> Documents -> Change); WhatsApp Support stays, centred at the bottom. */}
       <div className="mt-2 flex items-center justify-center text-sm font-semibold" style={{ color: C.inkSoft }}>
-        <a href={`https://wa.me/${ADMIN_WHATSAPP}`} target="_blank" rel="noreferrer" onClick={() => raiseAlert?.("driver", "व्हाट्सएप सपोर्ट", null, driver.mobile)} className="flex items-center gap-1.5 px-2 py-3 whitespace-nowrap">
+        <a href={supportWhatsappUrl(lang)} target="_blank" rel="noreferrer" onClick={() => raiseAlert?.("driver", "व्हाट्सएप सपोर्ट", null, driver.mobile)} className="flex items-center gap-1.5 px-2 py-3 whitespace-nowrap">
           <MessageCircle size={17} color={C.inkSoft} /> {lang === "en" ? "WhatsApp Support" : lang === "mr" ? "व्हॉट्सअ‍ॅप सपोर्ट" : "व्हाट्सएप सपोर्ट"}
         </a>
       </div>
