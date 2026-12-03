@@ -51,6 +51,7 @@ import { useBackHandler, runBackHandlers } from "./backButton.js";
 import { useNativeSpeech, startNativeListening, stopNativeListening } from "./nativeSpeech.js";
 import { useAppBadge, badgeTotal } from "./appBadge.js";
 import CountPill from "./CountPill.jsx";
+import WhatsappOptIn, { waOptInFields } from "./WhatsappOptIn.jsx";
 
 // Custom native plugin (android/app + android-admin/app:
 // FusedLocationBridgePlugin) -- replaces @capacitor/geolocation after a
@@ -4924,6 +4925,7 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
   // Optional (owner 2026-10-28) -- only the profile photo and this are optional
   // on the customer sign-up form; name and mobile (verified by OTP) stay mandatory.
   const [firmName, setFirmName] = useState("");
+  const [waOptIn, setWaOptIn] = useState(false); // WhatsApp consent (owner 2026-12-03, AiSensy): unticked by default, never required
   const [photo, setPhoto] = useState(null);
   const [photoUploading, setPhotoUploading] = useState(false);
   const [photoError, setPhotoError] = useState(false);
@@ -4959,7 +4961,7 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
   const [error, setError] = useState("");
   // Back arrow = start over (owner 2026-10-28): nothing typed is kept.
   const resetForm = () => {
-    setName(""); setFirmName(""); setPhoto(null); setPhotoFile(null); setPhotoPreview(null); setPhotoError(false);
+    setName(""); setFirmName(""); setWaOptIn(false); setPhoto(null); setPhotoFile(null); setPhotoPreview(null); setPhotoError(false);
     setMobile(""); setStage("mobile"); setError("");
     otpFlow.reset();
   };
@@ -5074,10 +5076,10 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
       lang === "en" ? "Your profile has been created successfully!" : lang === "mr" ? "तुमची प्रोफाइल यशस्वीरित्या तयार झाली आहे!" : "आपकी प्रोफाइल सफलतापूर्वक बन गई है!",
       lang
     );
-    onComplete({ name, firmName: firmName.trim() || null, photo: finalPhoto, referredBy, referralCredited: false, mobile: ownMobile });
+    onComplete({ name, firmName: firmName.trim() || null, photo: finalPhoto, referredBy, referralCredited: false, mobile: ownMobile, ...waOptInFields(waOptIn) });
     // Submitted for real — clear the draft so it can't leak into a future
     // registration attempt on this same device (e.g. a different customer).
-    setName(""); setFirmName(""); setPhoto(null); setPhotoFile(null);
+    setName(""); setFirmName(""); setWaOptIn(false); setPhoto(null); setPhotoFile(null);
   };
 
   const backButton = (
@@ -5159,6 +5161,7 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
             <label className="text-xs font-semibold mb-1 block" style={{ color: C.inkSoft }}>{lang === "en" ? "Firm Name (Optional)" : lang === "mr" ? "फर्मचे नाव (ऐच्छिक)" : "फर्म का नाम (वैकल्पिक)"}</label>
             <input className={fieldCls} style={fieldStyle} placeholder={lang === "en" ? "e.g. Patel Traders" : lang === "mr" ? "उदा: पटेल ट्रेडर्स" : "जैसे: पटेल ट्रेडर्स"} value={firmName} onChange={(e) => setFirmName(e.target.value)} />
           </div>
+          <WhatsappOptIn lang={lang} checked={waOptIn} onChange={setWaOptIn} />
         </div>
 
         {!detailsValid && <div className="text-[11px] font-semibold mt-3" style={{ color: C.safety }}>{lang === "en" ? "Fill in your name above to continue" : lang === "mr" ? "पुढे जाण्यासाठी वरील नाव भरा" : "आगे बढ़ने के लिए ऊपर नाम भरें"}</div>}
@@ -5260,6 +5263,7 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
             <label className="text-xs font-semibold mb-1 block" style={{ color: C.inkSoft }}>{lang === "en" ? "Firm Name (Optional)" : lang === "mr" ? "फर्मचे नाव (ऐच्छिक)" : "फर्म का नाम (वैकल्पिक)"}</label>
             <input className={fieldCls} style={fieldStyle} placeholder={lang === "en" ? "e.g. Patel Traders" : lang === "mr" ? "उदा: पटेल ट्रेडर्स" : "जैसे: पटेल ट्रेडर्स"} value={firmName} onChange={(e) => setFirmName(e.target.value)} />
           </div>
+          <WhatsappOptIn lang={lang} checked={waOptIn} onChange={setWaOptIn} />
       </div>
 
       <div key={stage} className="mt-5 pt-4 slide-in-right" style={{ borderTop: `1px solid ${C.line}` }}>
@@ -5324,7 +5328,7 @@ async function runDriverSignupFinalize(pending, driver, deps) {
     addType({ key: typeKey, label: typeName, rate: 25, capacity: "", capacityKg: Number(pending.capacityKg) || 0 });
   }
   save({
-    ...driver, name: pending.name, referredBy: ref && ref !== mob ? ref : null, referralCredited: false,
+    ...driver, name: pending.name, referredBy: ref && ref !== mob ? ref : null, referralCredited: false, whatsappOptIn: !!pending.whatsappOptIn, whatsappOptInAt: pending.whatsappOptIn ? Date.now() : null,
     kyc: "Pending", photo, docs: { dl, photo },
     vehicleSpec: { type: typeKey, photo: null, photoFront: null, capacityKg: Number(pending.capacityKg) || null, vehicleNumber: String(pending.vehicleNumber || "").trim().toUpperCase(), vehicleCompany: pending.vehicleCompany || null, vehicleModel: pending.vehicleModel || null },
   });
@@ -5343,6 +5347,7 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
   // Sign-up name. NOT remembered (owner 2026-10-28): Back wipes the whole
   // sign-up so it always starts blank (see resetForm).
   const [name, setName] = useState("");
+  const [waOptIn, setWaOptIn] = useState(false); // WhatsApp consent (owner 2026-12-03, AiSensy): unticked by default, never required; saved on the new driver profile by the sign-up finalize step
   // (The "my documents are my responsibility" clause used to be ticked here on
   // step 1; it now sits at the END of the documents form -- see DocsTermsCheckbox.)
   // Sign Up's last step creates the account and saves everything together:
@@ -5367,7 +5372,7 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
   // Back arrow = start over (owner 2026-10-28): nothing typed is kept. Only
   // reachable before the account exists (the documents form unmounts with it).
   const resetForm = () => {
-    setName(""); setMobile(""); setStage("mobile"); setError("");
+    setName(""); setWaOptIn(false); setMobile(""); setStage("mobile"); setError("");
     pendingSignupRef.current = null;
     otpFlow.reset();
   };
@@ -5491,7 +5496,7 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
     }
     setSending(true);
     setError("");
-    pendingSignupRef.current = { ...values, name: name.trim() };
+    pendingSignupRef.current = { ...values, name: name.trim(), whatsappOptIn: waOptIn };
     try {
       // The ONLY place a driver login is created (owner rule 2026-10-28), and only by the server, for the number just proved with the SMS OTP (signInAfterOtp, mode "signup").
       const made = await signInAfterOtp(authInstance, "driver", "signup");
@@ -5776,6 +5781,7 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
           <label className="text-xs font-semibold mb-1 block" style={{ color: C.inkSoft }}>{lang === "en" ? "Your Name" : lang === "mr" ? "तुमचे नाव" : "आपका नाम"}</label>
           <input className={fieldCls} style={fieldStyle} placeholder={lang === "en" ? "e.g. Ramesh Patel" : lang === "mr" ? "उदा: रमेश पटेल" : "जैसे: रमेश पटेल"} value={name} onChange={(e) => setName(cleanNameInput(e.target.value))} />
         </GuidedStep>
+        <WhatsappOptIn lang={lang} checked={waOptIn} onChange={setWaOptIn} />
       </div>
 
 
@@ -8349,6 +8355,7 @@ function CustomerHistory({ bookings, vehicleTypes, rateBooking, lang }) {
 // onUpdateProfile.
 function CustomerProfileEdit({ customerProfile, customerMobile, onSave, lang, onChangeLang, onLogout }) {
   const [name, setName] = useState(customerProfile?.name || "");
+  const [waOptIn, setWaOptIn] = useState(customerProfile?.whatsappOptIn === true); // WhatsApp consent (owner 2026-12-03): how a customer who signed up BEFORE the box existed can agree (or switch it off later)
   const [photo, setPhoto] = useState(customerProfile?.photo || null);
   const [photoUploading, setPhotoUploading] = useState(false);
   const [photoError, setPhotoError] = useState(false);
@@ -8365,7 +8372,7 @@ function CustomerProfileEdit({ customerProfile, customerMobile, onSave, lang, on
     // Letters only (owner 2026-11-09): a name that is just numbers (e.g. the mobile number an account starts with) is not saved.
     if (!isValidPersonName(name)) { setNameError(true); return; }
     setNameError(false);
-    onSave?.({ name: name.trim(), photo });
+    onSave?.({ name: name.trim(), photo, ...(waOptIn !== (customerProfile?.whatsappOptIn === true) ? waOptInFields(waOptIn) : {}) });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -8401,6 +8408,7 @@ function CustomerProfileEdit({ customerProfile, customerMobile, onSave, lang, on
           <label className="text-xs font-semibold mb-1 block" style={{ color: C.inkSoft }}>{lang === "en" ? "Mobile" : lang === "mr" ? "मोबाइल" : "मोबाइल"}</label>
           <input className={inputCls} style={{ ...inputStyle, fontFamily: monoFont, background: C.bg, color: C.inkSoft }} value={customerMobile || ""} disabled />
         </div>
+        <WhatsappOptIn lang={lang} checked={waOptIn} onChange={setWaOptIn} />
         <div>
           <label className="text-xs font-semibold mb-1 block" style={{ color: C.inkSoft }}>{lang === "en" ? "Language" : lang === "mr" ? "भाषा" : "भाषा"}</label>
           <select className={inputCls} style={inputStyle} value={lang} onChange={(e) => onChangeLang?.(e.target.value)}>
@@ -10934,6 +10942,7 @@ function DriverKyc({ driver, setDriver, vehicleTypes, addVehicleType, lang, step
 // always exactly what the customer sees on their active ride page.
 function DriverProfileEdit({ driver, setDriver, lang, onChangeLang, onLogout, onEditDocuments, onAddVehicle }) {
   const [name, setName] = useState(driver?.name || "");
+  const [waOptIn, setWaOptIn] = useState(driver?.whatsappOptIn === true); // WhatsApp consent (owner 2026-12-03): how a driver who signed up BEFORE the box existed can agree (or switch it off later)
   const [saved, setSaved] = useState(false);
   // "Add new vehicle" (owner 2026-11-09): a driver who owns another vehicle becomes an OWNER; his own vehicle stays in the fleet and the new one is added through the fleet form.
   const [addVehicleAsk, setAddVehicleAsk] = useState(false);
@@ -10957,7 +10966,7 @@ function DriverProfileEdit({ driver, setDriver, lang, onChangeLang, onLogout, on
     // Letters only (owner 2026-11-09): a name that is just numbers (e.g. the mobile number an account starts with) is not saved.
     if (!isValidPersonName(name)) { setNameError(true); return; }
     setNameError(false);
-    setDriver({ ...driver, name: name.trim() });
+    setDriver({ ...driver, name: name.trim(), ...(waOptIn !== (driver?.whatsappOptIn === true) ? waOptInFields(waOptIn) : {}) });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -10980,6 +10989,7 @@ function DriverProfileEdit({ driver, setDriver, lang, onChangeLang, onLogout, on
           <label className="text-xs font-semibold mb-1 block" style={{ color: C.inkSoft }}>{lang === "en" ? "Mobile" : lang === "mr" ? "मोबाइल" : "मोबाइल"}</label>
           <input className={inputCls} style={{ ...inputStyle, fontFamily: monoFont, background: C.bg, color: C.inkSoft }} value={driver?.mobile || ""} disabled />
         </div>
+        <WhatsappOptIn lang={lang} checked={waOptIn} onChange={setWaOptIn} />
         <div>
           <label className="text-xs font-semibold mb-1 block" style={{ color: C.inkSoft }}>{lang === "en" ? "Language" : lang === "mr" ? "भाषा" : "भाषा"}</label>
           <select className={inputCls} style={inputStyle} value={lang} onChange={(e) => onChangeLang?.(e.target.value)}>

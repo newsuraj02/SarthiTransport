@@ -67,6 +67,15 @@ const SMS_FINAL_REASONS = new Set(["invalid_phone", "no_account", "exists", "oth
 // Sends the SMS OTP. -> { ok: true, confirmation } | { ok: false, reason }.  `opts.mode` = "login" | "signup"; the role comes from the box id (recaptcha-otp-driver / -customer).
 export async function sendPhoneOtp(mobile, containerId, opts = {}) {
   if (otpFunctions) {
+    // WhatsApp OTP through AiSensy (owner 2026-12-03): tried FIRST, only while Admin switched it on after a successful test (the server answers "wa_otp_off" otherwise). A RESEND while the WhatsApp
+    // code is alive ("wa_resend"), a failure, the daily limit or anything unexpected simply continues below with the SMS OTP / Firebase Phone Auth, so nobody is ever stuck waiting for WhatsApp.
+    try {
+      const wrole = String(containerId || "").includes("driver") ? "driver" : "customer";
+      const w = (await httpsCallable(otpFunctions, "requestWhatsappOtp")({ mobile, role: wrole, mode: opts.mode === "signup" ? "signup" : "login" })).data;
+      if (w && w.ok) { smsProof = null; return { ok: true, confirmation: { sms: true, mobile, channel: "whatsapp" } }; }
+      if (w && SMS_FINAL_REASONS.has(w.reason)) return { ok: false, reason: w.reason };
+      // "wa_otp_off", "wa_resend", "wa_failed", "wa_limit", "error" ... -> SMS / Firebase below
+    } catch (e) { console.error("[sendPhoneOtp] WhatsApp OTP not available, going on:", e && e.code); }
     try {
       const role = String(containerId || "").includes("driver") ? "driver" : "customer";
       const r = (await httpsCallable(otpFunctions, "requestSmsOtp")({ mobile, role, mode: opts.mode === "signup" ? "signup" : "login" })).data;

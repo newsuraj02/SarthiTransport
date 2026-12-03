@@ -1603,6 +1603,8 @@ exports.otpSignIn = onCall({ region: "asia-south1" }, async (request) => {
 const smsFns = require("./smsFunctions")({ db, FieldValue, lookupMobileRoles, mobileHasRoleAccount });
 const smsProofs = smsFns.__smsProof;
 Object.assign(exports, smsFns);
+// WhatsApp through AiSensy (owner 2026-12-03): requestWhatsappOtp / sendTestWhatsapp / sendBulkDriverWhatsapp / aisensyBookingConfirmed / aisensyNewLoad -- see functions/aisensyFunctions.js (all switches OFF until Admin turns them on; key = secret AISENSY_API_KEY).
+Object.assign(exports, require("./aisensyFunctions")({ db, FieldValue, lookupMobileRoles, mobileHasRoleAccount }));
 
 // OPTIONAL hard lock (off until the owner turns it on, because it needs Google Identity Platform): with ENFORCE_OTP_SIGNUP=1 in functions/.env, this blocking function refuses every
 // browser-side sign-up of a PIN login (the synthetic <mobile>@customer|driver.apnatransport.local e-mail), so the only way to get a PIN account is the callable above (the Admin SDK

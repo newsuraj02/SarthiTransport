@@ -25,13 +25,14 @@ import AdminPickupOtp, { needsAdminPickupOtp } from "./AdminPickupOtp.jsx";
 import { useBackHandler } from "./backButton.js";
 import { WaStatusContext, WaTicks, WaSummary } from "./waTicks.jsx";
 import AdminSmsSettings from "./AdminSmsSettings.jsx";
+import AdminAiSensySettings from "./AdminAiSensySettings.jsx";
 import SettingsDropdown from "./SettingsDropdown.jsx";
 import SearchableList, { ListSearchBox, noMatchText } from "./AdminSearchableList.jsx";
 import { needsListSearch, filterByQuery, matchesQuery, personSearchText, bookingSearchText } from "./adminListSearch.js";
 import AdminCustomerFlow from "./AdminCustomerFlow.jsx";
 import AdminHelperLog from "./AdminHelperLog.jsx";
 import AdminSwitchRole from "./AdminSwitchRole.jsx";
-import { adminFirebaseAuth, sendAdminNotification, resolveChangeLogEntry, sendBulkDriverSms, createCsvDownloadLink, runHealthCheckNow } from "./firebaseClient";
+import { adminFirebaseAuth, sendAdminNotification, resolveChangeLogEntry, sendBulkDriverSms, createCsvDownloadLink, runHealthCheckNow, sendBulkDriverWhatsapp } from "./firebaseClient";
 import { createDoc, removeDoc, subscribeDoc } from "./firestoreStore";
 import {
   C, DEFAULT_EXPENSE_CATEGORIES, DIESEL_BASELINE_PRICE_PER_LITRE, DIESEL_MILEAGE_BY_TIER_MAX_KG, EN_LABELS, FARE_TIER_MAX_KG_UNCAPPED, MR_LABELS,
@@ -3189,6 +3190,10 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   const [kycMsgSentMap, setKycMsgSentMap] = usePersistedState("sarthi_driverListKycMsgSent", {});
   const [msgSending, setMsgSending] = useState(false);
   const [msgResult, setMsgResult] = useState(null);
+  // WhatsApp KYC reminder (owner 2026-12-03, AiSensy campaign driver_kyc_reminder_v2): its own button and its own "messaged today" memory, next to the SMS one. Reaches only drivers who agreed to WhatsApp.
+  const [kycWaSentMap, setKycWaSentMap] = usePersistedState("sarthi_driverListKycWaSent", {});
+  const [waSending, setWaSending] = useState(false);
+  const [waResult, setWaResult] = useState(null);
   // "Called this round" tracking for every driver card's Call button (see
   // renderRow) -- same round-robin pattern as detailPages.uninstalled in
   // AdminFleet (owner request, 2026-10-25): tapping Call disables that
@@ -3459,6 +3464,15 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
     setMsgResult({ kind: msgKind, ...result });
     setMsgSending(false);
   };
+  const waTargets = msgKind ? shownList.filter((d) => d.mobile && kycWaSentMap[d.mobile] !== msgToday) : [];
+  const sendDriverListWhatsapp = async () => {
+    if (waSending || !msgKind || waTargets.length === 0) return;
+    setWaSending(true); setWaResult(null);
+    const result = await sendBulkDriverWhatsapp(msgKind, waTargets.map((d) => d.mobile));
+    if (result.ok) setKycWaSentMap((prev) => ({ ...prev, ...Object.fromEntries(waTargets.map((d) => [d.mobile, msgToday])) }));
+    setWaResult({ kind: msgKind, ...result });
+    setWaSending(false);
+  };
 
   if (openBox) {
     return (
@@ -3504,6 +3518,25 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
                   ? L3(`Sent to ${msgResult.sent} drivers.`, `${msgResult.sent} ड्रायव्हर्सना पाठवले.`, `${msgResult.sent} ड्राइवरों को भेजा गया।`)
                   : L3("Couldn't send — try again.", "पाठवता आले नाही — पुन्हा प्रयत्न करा.", "भेजा नहीं जा सका — फिर कोशिश करें।")}
                 {whatsappFailDetail(msgResult) && <div data-whatsapp-fail-detail className="mt-1 text-[10px] font-normal break-words opacity-90">{whatsappFailDetail(msgResult)}</div>}
+              </div>
+            )}
+            {/* WhatsApp (AiSensy) KYC reminder: ONLY drivers who agreed to WhatsApp are messaged; the switch lives in Settings -> WhatsApp (AiSensy) and is OFF until Admin turns it on. */}
+            {waTargets.length > 0 && (
+              <button type="button" data-kyc-whatsapp-button disabled={waSending} onClick={sendDriverListWhatsapp}
+                className="w-full mt-2 rounded-lg py-3 font-bold text-sm flex items-center justify-center gap-1.5 text-white" style={{ background: waSending ? "#9AA3B0" : "#25D366" }}>
+                <MessageCircle size={14} />
+                {waSending
+                  ? L3("Sending…", "पाठवत आहे…", "भेजा जा रहा है…")
+                  : L3(`WhatsApp reminder (agreed drivers only)`, `WhatsApp रिमाइंडर (फक्त सहमत ड्रायव्हर्सना)`, `WhatsApp रिमाइंडर (सिर्फ़ सहमत ड्राइवरों को)`)}
+              </button>
+            )}
+            {waResult?.kind === msgKind && (
+              <div data-kyc-whatsapp-result className="rounded-lg p-2 mt-2 text-xs font-bold text-center" style={{ background: waResult.ok ? C.success : C.safety, color: "#fff" }}>
+                {waResult.ok
+                  ? L3(`WhatsApp sent to ${waResult.sent} drivers.`, `${waResult.sent} ड्रायव्हर्सना WhatsApp पाठवले.`, `${waResult.sent} ड्राइवरों को WhatsApp भेजा गया।`)
+                  : L3("WhatsApp not sent.", "WhatsApp पाठवले नाही.", "WhatsApp नहीं भेजा गया।")}
+                {(waResult.skippedNoOptIn > 0 || waResult.skippedOverLimit > 0) && <div className="mt-1 text-[10px] font-normal">{L3(`${waResult.skippedNoOptIn || 0} skipped: did not agree to WhatsApp · ${waResult.skippedOverLimit || 0} skipped: daily limit`, `${waResult.skippedNoOptIn || 0} वगळले: WhatsApp ला सहमती नाही · ${waResult.skippedOverLimit || 0} वगळले: दैनिक मर्यादा`, `${waResult.skippedNoOptIn || 0} छोड़े: WhatsApp की सहमति नहीं · ${waResult.skippedOverLimit || 0} छोड़े: दैनिक सीमा`)}</div>}
+                {!waResult.ok && (waResult.detail || waResult.reason) && <div data-kyc-whatsapp-fail className="mt-1 text-[10px] font-normal break-words opacity-90">{String(waResult.detail || waResult.reason).slice(0, 220)}</div>}
               </div>
             )}
           </div>
@@ -4003,10 +4036,12 @@ function AdminSettings({ drivers, customers, latestVersionCode, setLatestVersion
   const smsRef = useRef(null);
   const savedTimerRef = useRef(null);
   const [smsDirty, setSmsDirty] = useState(false);
+  const waRef = useRef(null); // WhatsApp (AiSensy) settings, owner 2026-12-03: same hand-over as the SMS dropdowns -- no Save button of their own
+  const [waDirty, setWaDirty] = useState(false);
   const [openRow, setOpenRow] = useState(""); // which dropdown of the "More settings" box is open (one at a time)
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const anyDirty = dirty || smsDirty;
+  const anyDirty = dirty || smsDirty || waDirty;
   const saveSettings = async () => {
     if (saving) return;
     if (raisingRequiredVersion && !versionConfirm) { setVersionConfirm(true); return; }
@@ -4018,6 +4053,7 @@ function AdminSettings({ drivers, customers, latestVersionCode, setLatestVersion
     }
     let smsFailed = "";
     if (smsDirty && smsRef.current) { const r = await smsRef.current.save(); if (!r.ok) smsFailed = r.message || "error"; }
+    if (waDirty && waRef.current) { const r = await waRef.current.save(); if (!r.ok) smsFailed = smsFailed || r.message || "error"; }
     setSaving(false);
     if (smsFailed) { setSaveError(smsFailed); return; }
     setSaved(true);
@@ -4044,6 +4080,7 @@ function AdminSettings({ drivers, customers, latestVersionCode, setLatestVersion
       <div data-more-settings className="rounded-lg p-3 mt-2 mb-4" style={{ background: C.bg, border: `1px solid ${C.line}` }}>
         <div className="text-xs font-bold mb-2" style={{ color: C.ink }}>{lang === "en" ? "More settings" : lang === "mr" ? "अधिक सेटिंग्स" : "और सेटिंग्स"}</div>
         <AdminSmsSettings ref={smsRef} lang={lang} openRow={openRow} setOpenRow={setOpenRow} onDirtyChange={setSmsDirty} />
+        <AdminAiSensySettings ref={waRef} lang={lang} openRow={openRow} setOpenRow={setOpenRow} onDirtyChange={setWaDirty} />
         <SettingsDropdown id="helper" title={lang === "en" ? "Helper questions (AI helper)" : lang === "mr" ? "हेल्परचे प्रश्न (AI)" : "हेल्पर के सवाल (AI)"} open={openRow === "helper"} onToggle={() => setOpenRow(openRow === "helper" ? "" : "helper")}>
           {openRow === "helper" && <AdminHelperLog lang={lang} embedded />}
         </SettingsDropdown>

@@ -316,6 +316,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // WhatsApp through AiSensy (owner 2026-12-03). aisensyConfig/main = the per-message switches, campaign names, the daily limits and the OTP test stamp: only Admin reads / writes it (the API KEY is a Firebase secret,
+    // never here). waDaily/day_YYYYMMDD = the sent / otp / skipped counters of one India day: Admin reads them (Settings shows today's count); NOBODY writes them from an app (only the Cloud Functions).
+    match /aisensyConfig/{id} {
+      allow read, write: if isAdmin();
+    }
+    match /waDaily/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     match /alerts/{id} {
       allow read: if isSignedIn();
       allow create: if isSignedIn();

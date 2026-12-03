@@ -690,6 +690,32 @@ export async function listenForegroundPush(onMessageReceived) {
   return onMessage(messaging, onMessageReceived);
 }
 
+// WhatsApp through AiSensy (owner 2026-12-03; functions/aisensyFunctions.js). Both NEVER throw.
+// Admin's "Send test WhatsApp": { ok, detail?, reason? }.
+export async function sendTestWhatsapp(kind, mobile) {
+  const functions = functionsByRole[activeRole];
+  if (!functions) return { ok: false, reason: "not_configured" };
+  try {
+    const result = await httpsCallable(functions, "sendTestWhatsapp")({ kind, mobile });
+    return result.data;
+  } catch (e) {
+    console.error("[sendTestWhatsapp] callable failed", e);
+    return { ok: false, reason: String(e?.code || "error").replace("functions/", ""), detail: String(e?.message || "").slice(0, 220) };
+  }
+}
+// Admin's KYC-reminder WhatsApp button: only drivers who agreed to WhatsApp are messaged. { ok, sent?, requested?, skippedNoOptIn?, skippedOverLimit?, reason?, detail? }.
+export async function sendBulkDriverWhatsapp(kind, mobiles) {
+  const functions = functionsByRole[activeRole];
+  if (!functions) return { ok: false, reason: "not_configured" };
+  try {
+    const result = await httpsCallable(functions, "sendBulkDriverWhatsapp")({ kind, mobiles });
+    return result.data;
+  } catch (e) {
+    console.error("[bulkWhatsapp] callable failed", e);
+    return { ok: false, reason: String(e?.code || "error").replace("functions/", ""), detail: String(e?.message || "").slice(0, 220) };
+  }
+}
+
 // DLT SMS (owner 2026-11-25; functions/smsFunctions.js): Admin's "Send test SMS". Never throws: { ok, detail?, reason? }.
 export async function sendTestSms(kind, mobile) {
   const functions = functionsByRole[activeRole];
