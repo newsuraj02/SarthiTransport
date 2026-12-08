@@ -342,9 +342,11 @@
   "code:apna-transport-native/settings.gradle": "faa7e8618f636a89",
   "code:capacitor.admin.config.ts": "f0a37c46e2497cc8",
   "code:capacitor.config.ts": "90638e0b1d9c2962",
+  "code:docs/AISENSY_CONTACT_EXPORT.md": "bb16f479dd34190e",
   "code:docs/SMS_ACTIVATION.md": "fd6621898e5456dc",
   "code:docs/SYSTEM_CONTRACTS.md": "4cb538a9c0a38d6c",
   "code:docs/WHATSAPP_ACTIVATION.md": "fc7afc3b6c53559e",
+  "code:docs/aisensy-export-columns.csv": "e13c2b2ce0f929ee",
   "code:firebase.json": "900e217b868337c1",
   "code:firestore.rules": "e7bb9229d9800646",
   "code:functions/addressLang.js#TRANSLITERATE_ENABLED": "f3ef08d623c0099c",
@@ -695,6 +697,7 @@
   "code:scripts/deleteAllRouteRates.mjs#main": "04a6e2dd4dd383e3",
   "code:scripts/dirtyState.mjs": "a2f8edf8d17b5cc6",
   "code:scripts/driverSupplyReport.js": "f076adad1793f3a7",
+  "code:scripts/exportContactsForAiSensy.js": "be6e49ab9b8839ae",
   "code:scripts/fareEngine.mjs": "f689ca251f324895",
   "code:scripts/fixDriverCapacities.js": "1649af48676e5719",
   "code:scripts/golden/fares.json": "67c67ff550499183",
@@ -1531,8 +1534,6 @@
   "code:twa/generate-project.js": "116163e7dbafccb4",
   "code:twa/package.json": "639d5468308366a6",
   "code:twa/patch-project.js": "3a338323c5b69616",
-  "code:vite.config.js": "9cfe2ea5f53d0117",
-  "code:docs/AISENSY_CONTACT_EXPORT.md": "bb16f479dd34190e",
-  "code:scripts/exportContactsForAiSensy.js": "be6e49ab9b8839ae"
+  "code:vite.config.js": "9cfe2ea5f53d0117"
  }
 }

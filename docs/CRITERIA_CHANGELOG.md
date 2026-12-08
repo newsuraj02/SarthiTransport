@@ -1013,3 +1013,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-08 -- Owner 2026-12-08: AiSensy contact export invariant wording (no behaviour change).
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-08 -- Owner 2026-12-08: renamed the AiSensy column template to docs/aisensy-export-columns.csv (so the git-ignore of aisensy-contacts-*.csv cannot hide it). No behaviour change.
+- added (1): code:docs/aisensy-export-columns.csv
