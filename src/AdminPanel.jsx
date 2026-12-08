@@ -32,6 +32,7 @@ import { needsListSearch, filterByQuery, matchesQuery, personSearchText, booking
 import AdminCustomerFlow from "./AdminCustomerFlow.jsx";
 import AdminHelperLog from "./AdminHelperLog.jsx";
 import AdminSwitchRole from "./AdminSwitchRole.jsx";
+import { buildContactRows, contactsToCsv } from "./contactsExport.js";
 import { adminFirebaseAuth, sendAdminNotification, resolveChangeLogEntry, sendBulkDriverSms, createCsvDownloadLink, runHealthCheckNow, sendBulkDriverWhatsapp } from "./firebaseClient";
 import { createDoc, removeDoc, subscribeDoc } from "./firestoreStore";
 import {
@@ -41,7 +42,7 @@ import {
   syncRouteDistance, formatTripKm, fareKmText, formatKgLabel, bookingCategoryText, vehicleCategoryText, customerListCategoryOptions, vehicleTypeKeyForName, findExactAdminRoute, findFareTier, fmt, genId, geocodeAddress,
   suggestPerTonRate, tonRouteTotal, clampTonsToCapacity, routeFixedRate, categoryLoadCapacityKg,
   getRouteScaleRatio, getAdminRouteOverride, buildRouteFareTable, categoryRouteFare, customerCategoriesForTier, customerListCategoryName, customerListCategoryLabel, customerListCategoryCount, categoryTopTier, gpsStatus, marketAdjustFactor, clampMarketAdjustPct, MARKET_ADJUST_MIN_PCT, MARKET_ADJUST_MAX_PCT, MARKET_ADJUST_STEP_PCT, greetingWord, haversineKm, installedDrivers, zoneFor,
-  isFutureAdvance, isLikelyUninstalled, localDateKey,
+  isFutureAdvance, isLikelyUninstalled, localDateKey, getDriverKycMissing,
   monoFont, normalizeRouteText, pad2, partitionDriversByInstallStatus, partitionDriversByInstallAndKyc, kycProblemText, isDriverKycComplete, driverKycBucket, driverDutyBucket,
   sanitizeForDocId, usePersistedState, uploadPhoto, KycDocThumb,
   LocationField, PhotoPicker, RouteLine, ReturnTripTag, SafeImage, StatTile,
@@ -3978,7 +3979,7 @@ function buildMetaUsersCsv(drivers, customers) {
 }
 // END Meta users export helpers
 
-function AdminSettings({ drivers, customers, latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, lang }) {
+function AdminSettings({ drivers, customers, bookings = [], latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, lang }) {
   // Force-update version codes are edited as a draft and only written to
   // Firestore on Save, instead of firing a write on every keystroke. Stays
   // in sync with the live values as long as there's no unsaved edit.
@@ -3997,6 +3998,19 @@ function AdminSettings({ drivers, customers, latestVersionCode, setLatestVersion
   }, [latestVersionCode, updateUrl, dirty]);
   const updateDraft = (patch) => { setDraft((d) => ({ ...d, ...patch })); setDirty(true); setSaved(false); };
   const metaExport = buildMetaUsersCsv(drivers, customers);
+  // EXPORT USER LIST (owner 2026-12-08): every customer / driver / transporter with their status, as ONE CSV (src/contactsExport.js, the app's real KYC / install rules).
+  const contactRows = buildContactRows({ drivers, customers, bookings }, { driverKycBucket, getDriverKycMissing, isLikelyUninstalled });
+  const [contactsPreparing, setContactsPreparing] = useState(false);
+  const downloadContacts = async () => {
+    if (contactsPreparing || !contactRows.length) return;
+    const csv = contactsToCsv(contactRows); const fileName = `apna-transport-users-${localDateKey()}.csv`;
+    setContactsPreparing(true);
+    const res = await createCsvDownloadLink(csv, fileName);
+    setContactsPreparing(false);
+    if (res?.ok && res.url) { const opened = window.open(res.url, "_blank"); if (opened) return; }
+    try { const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); const a = document.createElement("a"); a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
+    catch (e) { console.error("[contacts csv download]", e); }
+  };
   // The Android app's WebView can't save a blob <a download> (owner 2026-10-29:
   // "not downloading"), so the file is built into a short-lived https link by
   // the server (createCsvDownloadLink) that the phone's browser downloads. If
@@ -4083,6 +4097,19 @@ function AdminSettings({ drivers, customers, latestVersionCode, setLatestVersion
         <AdminAiSensySettings ref={waRef} lang={lang} openRow={openRow} setOpenRow={setOpenRow} onDirtyChange={setWaDirty} />
         <SettingsDropdown id="helper" title={lang === "en" ? "Helper questions (AI helper)" : lang === "mr" ? "हेल्परचे प्रश्न (AI)" : "हेल्पर के सवाल (AI)"} open={openRow === "helper"} onToggle={() => setOpenRow(openRow === "helper" ? "" : "helper")}>
           {openRow === "helper" && <AdminHelperLog lang={lang} embedded />}
+        </SettingsDropdown>
+        <SettingsDropdown id="contacts" title={lang === "en" ? "Export user list (all details)" : lang === "mr" ? "वापरकर्त्यांची यादी एक्सपोर्ट करा (सर्व तपशील)" : "यूज़र्स की लिस्ट एक्सपोर्ट करें (सारी डिटेल)"} open={openRow === "contacts"} onToggle={() => setOpenRow(openRow === "contacts" ? "" : "contacts")}>
+          <div>
+            <div className="text-[11px] font-bold mb-2" style={{ color: C.inkSoft }}>
+              {lang === "en" ? "One file, one row per phone number: name, number, role, language, dates, install status, driver KYC status and what is missing, duty, vehicle weight, customer trip counts. No photos, documents, money or locations." : lang === "mr" ? "एक फाइल, प्रत्येक फोन नंबरची एक ओळ: नाव, नंबर, भूमिका, भाषा, तारखा, इन्स्टॉल स्थिती, ड्रायव्हर KYC स्थिती व काय बाकी आहे, ड्युटी, गाडीचे वजन, ग्राहकाच्या ट्रिप. फोटो, कागदपत्रे, पैसे किंवा लोकेशन नाही." : "एक फाइल, हर फोन नंबर की एक लाइन: नाम, नंबर, रोल, भाषा, तारीखें, इंस्टॉल स्टेटस, ड्राइवर KYC स्टेटस और क्या बाकी है, ड्यूटी, गाड़ी का वज़न, कस्टमर की ट्रिप गिनती। फोटो, डॉक्यूमेंट, पैसे या लोकेशन नहीं।"}
+            </div>
+            <div className="text-[11px] font-bold mb-2" style={{ color: C.ink, fontFamily: monoFont }}>{contactRows.length} {lang === "en" ? "people" : lang === "mr" ? "व्यक्ती" : "लोग"}</div>
+            <button onClick={downloadContacts} disabled={!contactRows.length || contactsPreparing} data-contacts-export className="w-full flex items-center justify-center gap-1.5 rounded-lg py-3 font-bold text-sm"
+              style={{ background: contactRows.length ? C.marigold : "#E5EAF2", color: contactRows.length ? "#000000" : "#9AA3B0" }}>
+              <Download size={15} /> {contactsPreparing ? (lang === "en" ? "Preparing file..." : lang === "mr" ? "फाइल तयार होत आहे..." : "फाइल तैयार हो रही है...") : lang === "en" ? "Download user list (CSV)" : lang === "mr" ? "यादी डाउनलोड करा (CSV)" : "लिस्ट डाउनलोड करें (CSV)"}
+            </button>
+            <div className="text-[10px] mt-2" style={{ color: C.safety }}>{lang === "en" ? "Personal data: use it only for AiSensy, do not share, delete your copy afterwards." : lang === "mr" ? "वैयक्तिक माहिती: फक्त AiSensy साठी वापरा, शेअर करू नका, नंतर तुमची प्रत हटवा." : "निजी जानकारी: सिर्फ AiSensy के लिए इस्तेमाल करें, शेयर न करें, बाद में अपनी कॉपी डिलीट करें."}</div>
+          </div>
         </SettingsDropdown>
         <SettingsDropdown id="meta" title={lang === "en" ? "Export app users for ads (Meta)" : lang === "mr" ? "जाहिरातींसाठी अ‍ॅप वापरकर्ते एक्सपोर्ट करा (Meta)" : "विज्ञापनों के लिए ऐप यूज़र्स एक्सपोर्ट करें (Meta)"} open={openRow === "meta"} onToggle={() => setOpenRow(openRow === "meta" ? "" : "meta")}>
           <div>
@@ -4822,7 +4849,7 @@ export function AdminPanel({ deleteEveryRide, deleteRideIds, toggleCustomerBlock
       {tab === "rates" && <AdminRatesDiesel routeFares={routeFares} adminRouteFares={adminRouteFares} adminRouteFaresError={adminRouteFaresError} fareTiers={fareTiers} drivers={drivers} returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} lang={lang} dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre} />}
       {tab === "changelog" && <AdminBugTracker bugs={bugs} setBugStatus={setBugStatus} addBug={addBug} lang={lang} />}
       {tab === "notify" && <AdminNotify drivers={drivers} customers={customers} adminNotifications={adminNotifications} deleteAdminNotification={deleteAdminNotification} lang={lang} />}
-      {tab === "settings" && <AdminSettings drivers={drivers} customers={customers} latestVersionCode={latestVersionCode} setLatestVersionCode={setLatestVersionCode} updateUrl={updateUrl} setUpdateUrl={setUpdateUrl} lang={lang} />}
+      {tab === "settings" && <AdminSettings drivers={drivers} customers={customers} bookings={bookings} latestVersionCode={latestVersionCode} setLatestVersionCode={setLatestVersionCode} updateUrl={updateUrl} setUpdateUrl={setUpdateUrl} lang={lang} />}
     </div>
     </WaStatusContext.Provider>
   );

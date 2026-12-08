@@ -1016,3 +1016,8 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-08 -- Owner 2026-12-08: renamed the AiSensy column template to docs/aisensy-export-columns.csv (so the git-ignore of aisensy-contacts-*.csv cannot hide it). No behaviour change.
 - added (1): code:docs/aisensy-export-columns.csv
+
+## 2026-12-08 -- Owner 2026-12-08: Admin Settings gets an Export user list button (src/contactsExport.js, real KYC / install rules); the earlier CLI script + guide were removed. No rule or server change.
+- changed (6): code:.gitignore, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminSettings, code:src/AdminPanel.jsx#AdminPanel
+- added (1): code:src/contactsExport.js
+- removed (3): code:docs/AISENSY_CONTACT_EXPORT.md, code:docs/aisensy-export-columns.csv, code:scripts/exportContactsForAiSensy.js
