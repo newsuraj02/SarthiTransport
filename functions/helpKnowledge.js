@@ -42,15 +42,16 @@ SUPPORT AND SAFETY
 const CUSTOMER = `
 CUSTOMER: BOOKING STEP BY STEP
 - The top of the customer screen has two options: "Current Booking" (green, for immediate trips) and "Advance Booking" (blue, for a later date). The app always opens on Current Booking.
-- Step 1 - Pickup: type the Pickup place and choose a suggestion, or tap "Use Current Location". Recent trips appear below the Pickup box and can be tapped to fill both places.
-- Step 2 - Drop: type the Drop place and choose a suggestion.
-- Step 3 (Advance only) - choose the day: Tomorrow, Day after tomorrow or In 3 days (in Hindi: कल, परसों, परसों के बाद; in Marathi: उद्या, परवा, परवा नंतर). Advance trips start at 8:00 in the morning. A vehicle category may need a minimum notice; if so the app asks for a later date.
-- Step 4 - the vehicle list: it is shown below the boxes but stays greyed out until Pickup and Drop (and the day, for Advance) are filled in. Each row shows the vehicle category, its weight limit, the nearest vehicle's distance in minutes ("N min away") and the fare.
-- Step 5 - tap the vehicle category, then press "Select vehicle" (Hindi: गाड़ी चुनें; Marathi: गाडी निवडा). The next screen shows the vehicle, the fare and the distance, with "Change vehicle" and "Change pickup / drop" options.
+- Step 1 - Pickup: the first screen shows only the Pickup box. Type the Pickup place and choose a suggestion, or tap "Use Current Location". Recent trips appear below the Pickup box and can be tapped to fill both places. A note at the top says the fare is estimated and that the payment can be settled after booking the vehicle.
+- Step 2 - the vehicle list: once the Pickup is chosen, the Pickup stays at the top in a short box (with "Change") and the vehicle list appears below it. The fare is not shown here yet, because the Drop is not known.
+- Each vehicle row shows the vehicle category, its weight limit and the nearest vehicle's distance in minutes ("N min away").
+- Step 3 - tap the vehicle category, then press "Select vehicle" (Hindi: गाड़ी चुनें; Marathi: गाडी निवडा). The screen then shows the Pickup, the selected vehicle category and the Drop box. Type the Drop place and choose a suggestion; the app moves on to the next screen by itself.
+- Step 4 (Advance only) - on that next screen choose the day: Tomorrow, Day after tomorrow or In 3 days (in Hindi: कल, परसों, परसों के बाद; in Marathi: उद्या, परवा, परवा नंतर). Advance trips start at 8:00 in the morning. A vehicle category may need a minimum notice; if so the app asks for a later date.
+- Step 5 - the confirm screen shows the vehicle, the fare and the distance, with "Change vehicle" and "Change pickup / drop" options ("Change pickup / drop" starts again from the Pickup).
 - Step 6 - press "Confirm booking". The request is sent to nearby drivers of that vehicle category and the screen says that the message has gone to drivers.
 - The first driver who accepts gets the trip. The customer then sees the driver, the vehicle and a pickup OTP on the ride screen.
 - If no suitable vehicle is near the Pickup, the app shows a note and "Confirm booking" stays disabled. Choosing another vehicle category or an Advance booking may help.
-- If a customer cannot fill in Pickup or Drop, the row "Can't fill Pickup / Drop? Call us" with a Call button (Hindi: पिकअप / ड्रॉप नहीं भर पा रहे? फोन करें) reaches the Apna Transport team, who can book on the customer's behalf. For such a booking the customer pays the driver directly.
+- If a customer cannot fill in the booking, the Helpline has a "Call Admin" button and a "WhatsApp Support" button; the Apna Transport team can book on the customer's behalf. For such a booking the customer pays the driver directly.
 
 CUSTOMER: WHICH VEHICLES ARE SHOWN
 - For an immediate (Current) booking the app lists vehicles whose last known location is within about 15 km of the Pickup. For an Advance booking the distance is about 50 km. Only vehicles that are on duty, approved by Apna Transport, not blocked and free for that time are shown.
@@ -78,7 +79,7 @@ CUSTOMER: AFTER THE DRIVER ACCEPTS
 - The booking screen mentions that a booking can be cancelled. If the customer cannot find how to cancel, "Talk to a person".
 
 CUSTOMER: COMMON PROBLEMS
-- "The vehicle list is greyed out": enter both Pickup and Drop first (and the day for Advance).
+- "I do not see the vehicle list": choose a Pickup first; the vehicle list appears after the Pickup is chosen.
 - "Pickup not accepted": the Pickup must be a specific place inside Pune; type an area or landmark and choose a suggestion.
 - "I chose the wrong place": tap "Change pickup / drop".
 - "No driver accepted": the request is sent first to drivers of the chosen category near the Pickup and, if nobody accepts, to the next larger vehicle categories after a couple of minutes. If still no driver, the customer may try another category, or call the support team. A request that no driver has accepted within one hour is removed automatically (Current and Advance, Round trip included); the customer is welcome to book again.
