@@ -1025,3 +1025,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-08 -- Owner 2026-12-08: customer booking flow rearranged (Pickup, vehicle list, Drop, confirm), call row and Call button removed, fare-estimate note on the customer screens and at the top of the driver's incoming-load screen (src/fareNote.js), AI helper facts updated. No fare, ring, GPS or commission change.
 - changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/helpKnowledge.js#other, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#CustomerBooking, code:src/App.jsx#DriverHome
 - added (1): code:src/fareNote.js
+
+## 2026-12-08 -- Owner 2026-12-08: AI Helper button paused (HELPER_WIDGET_ENABLED=false, nothing deleted); fare note Hindi/Marathi wording follows the owner's Hindi.
+- changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#App, code:src/fareNote.js
+- added (1): code:src/App.jsx#HELPER_WIDGET_ENABLED

@@ -9,6 +9,8 @@ const FleetAssignSheet = lazy(() => import("./FleetOwner.jsx").then((m) => ({ de
 const FleetDispatchSheet = lazy(() => import("./FleetOwner.jsx").then((m) => ({ default: m.FleetDispatchSheet })));
 const AdminPanel = lazy(() => import("./AdminPanel.jsx").then((m) => ({ default: m.AdminPanel })));
 const HelperWidget = lazy(() => import("./HelperWidget.jsx"));
+// OWNER 2026-12-08: "keep the AI Helper in background as we have setup WhatsApp support" -- the in-app helper button is PAUSED (not shown to anyone). Nothing else was removed: the component, the server callable askHelper and Admin's Helper questions / Teach AI stay. Set this to true and deploy hosting to bring it back.
+const HELPER_WIDGET_ENABLED = false;
 const AdminLogin = lazy(() => import("./AdminPanel.jsx").then((m) => ({ default: m.AdminLogin })));
 const AdminPinLock = lazy(() => import("./AdminPanel.jsx").then((m) => ({ default: m.AdminPinLock })));
 // Deliberately tiny and dependency-free (no C/lucide-react reference) so it
@@ -13487,7 +13489,7 @@ export default function App() {
             fleetVehicles={fleetVehicles} fleetPrivateById={fleetPrivateById} />
         )}
         {/* IN-APP HELPER (owner 2026-11-24): the helper ("Your Helper" / "अपना मददगार" / "आपला मददगार"), bottom right of every signed-in Customer / Driver screen (not Admin). Mounted once here, so no screen's own code is edited. */}
-        {((role === "customer" && customerAuth.verified) || (role === "driver" && driverAuth.verified)) && (
+        {HELPER_WIDGET_ENABLED && ((role === "customer" && customerAuth.verified) || (role === "driver" && driverAuth.verified)) && (
           <Suspense fallback={null}><HelperWidget role={role} lang={lang} phone={ADMIN_PHONE} whatsapp={ADMIN_WHATSAPP} /></Suspense>
         )}
         {kickedNotice && (
