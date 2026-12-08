@@ -7271,7 +7271,12 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
   const sameLocation = locationsReady && isSameLocation(pickup, drop, pickupCoords, dropCoords);
   // FLOW (owner 2026-12-08): 1) Pickup only, 2) Pickup chosen -> the vehicle list (Pickup in a short box), 3) vehicle picked -> Drop, 4) Drop chosen -> the confirm page.
   // The list is active as soon as the Pickup is chosen (no fare yet: the fare needs the route, so it first shows on the confirm page).
-  const listActive = pickupSelected && !typingField;
+  // OWNER 2026-12-08 ("Vehicle list is not clickable if the Pickup is entered manually"): a hand-typed pickup counted as chosen only once the cursor left the box, so with
+  // the phone keyboard still open the list was missing / dead. Now the list shows and is tappable as soon as the typed text has been recognised (coordinates found),
+  // even with the cursor still in the box; the box itself stays on screen while typing (the short box replaces it after the cursor leaves).
+  const pickupRecognisedWhileTyping = typingField === "pickup" && !pickupFromPlaceRef.current && !!pickupCoords;
+  const listShown = pickupSelected || pickupRecognisedWhileTyping;
+  const listActive = listShown;
   const samePlaces = placesReady && isSameLocation(pickup, drop, pickupCoords, dropCoords); // Pickup and Drop read as one place
   useEffect(() => { if (flowStep === "drop" && placesReady && !samePlaces && !typingField) setFlowStep("confirm"); }, [flowStep, placesReady, samePlaces, typingField]); // Drop chosen -> the next page
   // Which ONE of Pickup/Drop/Date/Time gets the golden "current step"
@@ -7678,8 +7683,9 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
       {/* FLOW (owner 2026-12-08): 1) Pickup + its suggestions only; 2) Pickup chosen -> the vehicle list with the Pickup in a short box; 3) vehicle picked -> Pickup + the picked vehicle + the Drop box;
           4) Drop chosen -> the confirm page (fare, distance, Confirm booking). The old "Can't fill Pickup / Drop? Call us" row is gone; the fare note takes its place. */}
       <div className="px-5 pt-3 pb-4 space-y-2.5">
+        {/* Owner 2026-12-08: the fare note stays pinned at the top of the scrolling screen -- tapping Pickup scrolls the page, which used to push the note out of sight. */}
+        <div data-fare-note-sticky className="sticky top-0 z-[35] -mx-5 px-5 py-1.5" style={{ background: C.bg }}>{fareNoteEl}</div>
         <div data-pickup-drop-block className="space-y-2.5">
-          {fareNoteEl}
           {!pickupSelected ? pickupFormEl : pickupShortEl}
           {pickupSelected && flowStep === "drop" && (
             <>
@@ -7700,8 +7706,8 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
           )}
           {pickupSelected && flowStep === "vehicle" && placesReady && returnFareNote}
         </div>
-        {pickupSelected && flowStep === "vehicle" && (
-        <div data-vehicle-list aria-disabled={!listActive} className="space-y-2.5" style={listActive ? undefined : { pointerEvents: "none", userSelect: "none", opacity: 0.5 }}>
+        {listShown && flowStep === "vehicle" && (
+        <div data-vehicle-list aria-disabled={!listActive} onMouseDown={(e) => { if (typingField === "pickup") e.preventDefault(); /* keep the keyboard / layout still so the tap lands */ }} className="space-y-2.5" style={listActive ? undefined : { pointerEvents: "none", userSelect: "none", opacity: 0.5 }}>
                   {orderedListGroups.map((grp, rowIdx) => {
                   const isPicked = selectedCategory === grp.index;
                   const top = categoryTopEntry(grp.entries); // the dearest vehicle in the category: its icon, name and fare stand for the category
@@ -7769,7 +7775,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                   </button>
                   {isPicked && (
                     /* TWO SCREENS (owner 2026-11-12): "Book now" sits directly UNDER the selected vehicle category and leads to the next screen -- Pickup and Drop. */
-                    <button type="button" data-book-now disabled={!!sendingKey} onClick={() => { setBookingError(""); setFlowStep("drop"); }}
+                    <button type="button" data-book-now disabled={!!sendingKey} onClick={() => { setBookingError(""); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (_) {} setFlowStep("drop"); }}
                       className="w-full rounded-2xl py-4 font-extrabold text-base flex items-center justify-center gap-2"
                       style={{ background: "linear-gradient(135deg, #00A854, #00C26A)", color: "#FFFFFF", boxShadow: "0 6px 14px rgba(0,168,84,0.28)" }}>
                       🚚 {lang === "en" ? "Select vehicle" : lang === "mr" ? "गाडी निवडा" : "गाड़ी चुनें"}{showFares && selectedTopEntry ? ` · ${fmt(selectedTopEntry.fare)}` : ""}
@@ -9792,10 +9798,6 @@ function DriverHome({ driver, setDriver, bookings, driverRespondBooking, complet
   if (broadcastBookings.length > 0 && !myTrip) {
     return (
       <div className="px-5 pt-5 pb-5">
-        {/* Owner 2026-12-08: the fare note at the TOP of the driver's incoming-load screen (same text as the customer's booking screens, src/fareNote.js). */}
-        <div data-fare-note-driver className="rounded-xl px-3 py-2 mb-3 text-xs font-semibold leading-snug text-center" style={{ background: "rgba(232,152,40,0.10)", border: "1px solid rgba(232,152,40,0.30)", color: C.ink }}>
-          {fareEstimateNote(lang)}
-        </div>
         <div className="rounded-lg p-2.5 mb-3 flex items-center gap-2 shadow-lg" style={{ background: C.success }}>
           <Bell size={16} color="#FFFFFF" className="bell-wiggle" />
           <span className="text-sm font-black text-white">
@@ -11608,6 +11610,12 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
       )}
       {setFareOpen && <SetFareForm driver={driver} routeFares={routeFares} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} fareTiers={fareTiers} lang={lang} onClose={() => setSetFareOpen(false)} />}
       {/* Owner 2026-10-31: the hamburger row is FIXED at the top (outside the scrolling area). */}
+      {/* Owner 2026-12-08 ("shown only when a new load is present on the driver" -> always): the fare note sits at the TOP of the driver's home screen, under the menu row, whether or not a load is waiting. Outside the scroller, so it never scrolls away. */}
+      {realHamburgerVisible && (
+        <div data-fare-note-driver className="mx-5 mb-2 rounded-xl px-3 py-1.5 text-xs font-semibold leading-snug text-center shrink-0" style={{ background: "rgba(232,152,40,0.10)", border: "1px solid rgba(232,152,40,0.30)", color: C.ink }}>
+          {fareEstimateNote(lang)}
+        </div>
+      )}
         {realHamburgerVisible && (
           <div className="relative z-20 shrink-0 flex items-center justify-between gap-2 px-5 pt-3 pb-1" style={{ background: C.bg }}>
             <div className="relative shrink-0">

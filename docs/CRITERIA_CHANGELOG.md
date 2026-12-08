@@ -1029,3 +1029,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-08 -- Owner 2026-12-08: AI Helper button paused (HELPER_WIDGET_ENABLED=false, nothing deleted); fare note Hindi/Marathi wording follows the owner's Hindi.
 - changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#App, code:src/fareNote.js
 - added (1): code:src/App.jsx#HELPER_WIDGET_ENABLED
+
+## 2026-12-08 -- Booking flow follow-up: list shows/tappable for a hand-typed recognised Pickup, fare note pinned on customer + permanent on driver home
+- changed (6): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking, code:src/App.jsx#DriverHome, code:src/App.jsx#DriverApp
