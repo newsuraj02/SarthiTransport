@@ -25,3 +25,4 @@ firestore-debug.log
 # output of the one-off driver scripts in scripts/ (contains driver phone numbers -- never commit)
 scripts/*.txt
 scripts/*.csv
+aisensy-contacts-*.csv
