@@ -7750,7 +7750,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
         <div data-vehicle-list aria-disabled={!listActive} onMouseDown={(e) => { if (typingField === "pickup") e.preventDefault(); /* keep the keyboard / layout still so the tap lands */ }} className="space-y-2.5" style={listActive ? undefined : { pointerEvents: "none", userSelect: "none", opacity: 0.5 }}>
                   {/* OWNER 2026-12-08: the "Choose any vehicle ..." note is at the TOP of the vehicle list, centred, bigger and bold so it is clearly seen (it used to sit small and grey under the whole list). */}
                   <p data-list-hint className="text-center text-sm font-extrabold leading-snug px-2 pb-1" style={{ color: C.ink }}>
-                    {lang === "en" ? "Choose any vehicle according to your load (you can cancel)" : lang === "mr" ? "तुमच्या लोडनुसार कोणतीही गाडी निवडा (रद्द करता येईल)" : "कोई भी गाड़ी चुने अपने लोड के हिसाब से (कैंसल कर सकते हैं)"}
+                    {lang === "en" ? "Choose any vehicle according to your load" : lang === "mr" ? "तुमच्या लोडनुसार कोणतीही गाडी निवडा" : "कोई भी गाड़ी चुने अपने लोड के हिसाब से"}
                   </p>
                   {orderedListGroups.map((grp, rowIdx) => {
                   const isPicked = selectedCategory === grp.index;
@@ -7819,7 +7819,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                   </button>
                   {isPicked && (
                     /* TWO SCREENS (owner 2026-11-12): "Book now" sits directly UNDER the selected vehicle category and leads to the next screen -- Pickup and Drop. */
-                    <button type="button" data-book-now disabled={!!sendingKey} onClick={() => { setBookingError(""); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (_) {} setFlowStep("drop"); }}
+                    <button type="button" data-book-now disabled={!!sendingKey} onClick={() => { setBookingError(""); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (_) {} setFlowStep("drop"); setActiveField("drop"); requestFocus("drop"); }}
                       className="w-full rounded-2xl py-4 font-extrabold text-base flex items-center justify-center gap-2"
                       style={{ background: "linear-gradient(135deg, #00A854, #00C26A)", color: "#FFFFFF", boxShadow: "0 6px 14px rgba(0,168,84,0.28)" }}>
                       🚚 {lang === "en" ? "Select vehicle" : lang === "mr" ? "गाडी निवडा" : "गाड़ी चुनें"}{showFares && selectedTopEntry ? ` · ${fmt(selectedTopEntry.fare)}` : ""}
