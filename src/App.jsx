@@ -7677,7 +7677,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
         <div data-pickup-drop-block className="space-y-2.5">
           {/* Owner 2026-12-08 (final): the fare note shows ONLY until the Pickup is chosen -- not on the vehicle list, the Drop step, the confirm page or any driver screen. */}
           {!pickupSelected && fareNoteEl}
-          {!pickupSelected ? pickupFormEl : pickupShortEl}
+          {!pickupSelected ? pickupFormEl : flowStep === "drop" ? pickupShortEl : null}
           {pickupSelected && flowStep === "drop" && (
             <>
               {/* OWNER 2026-12-08: ONE screen after the vehicle is chosen -- the Drop box FIRST, then "Change vehicle" and the vehicle card, then the fare / distance / day, and "Book now" at the very bottom, greyed out until Pickup + Drop (+ the day in Advance) are all filled. No separate confirm page any more. */}

@@ -1044,3 +1044,9 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-08 -- Vehicle list: one uniform row per category with its body size, one tap leads to the Drop box, no big selected card / Select vehicle button / Change vehicle button
 - changed (3): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking
+
+## 2026-12-08 -- Vehicle list screen: short Pickup box removed (shown on the review screen only)
+- changed (3): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking
+
+## 2026-12-08 -- Vehicle list screen: short Pickup box removed (shown on the review screen only) - invariant fix
+- changed (1): code:scripts/verifyInvariants.mjs#checks
