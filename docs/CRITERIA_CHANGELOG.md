@@ -1032,3 +1032,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-08 -- Booking flow follow-up: list shows/tappable for a hand-typed recognised Pickup, fare note pinned on customer + permanent on driver home
 - changed (6): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking, code:src/App.jsx#DriverHome, code:src/App.jsx#DriverApp
+
+## 2026-12-08 -- Fare note shown only until the Pickup is chosen; removed from the list, Drop step, confirm page and driver screens
+- changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking, code:src/App.jsx#DriverApp

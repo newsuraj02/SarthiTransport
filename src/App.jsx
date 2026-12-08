@@ -7683,9 +7683,9 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
       {/* FLOW (owner 2026-12-08): 1) Pickup + its suggestions only; 2) Pickup chosen -> the vehicle list with the Pickup in a short box; 3) vehicle picked -> Pickup + the picked vehicle + the Drop box;
           4) Drop chosen -> the confirm page (fare, distance, Confirm booking). The old "Can't fill Pickup / Drop? Call us" row is gone; the fare note takes its place. */}
       <div className="px-5 pt-3 pb-4 space-y-2.5">
-        {/* Owner 2026-12-08: the fare note stays pinned at the top of the scrolling screen -- tapping Pickup scrolls the page, which used to push the note out of sight. */}
-        <div data-fare-note-sticky className="sticky top-0 z-[35] -mx-5 px-5 py-1.5" style={{ background: C.bg }}>{fareNoteEl}</div>
         <div data-pickup-drop-block className="space-y-2.5">
+          {/* Owner 2026-12-08 (final): the fare note shows ONLY until the Pickup is chosen -- not on the vehicle list, the Drop step, the confirm page or any driver screen. */}
+          {!pickupSelected && fareNoteEl}
           {!pickupSelected ? pickupFormEl : pickupShortEl}
           {pickupSelected && flowStep === "drop" && (
             <>
@@ -7805,7 +7805,6 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
           {selectedVehicleCardEl}
         </div>
         <div className="px-5 pt-3 space-y-3">
-          {fareNoteEl}
           <div data-confirm-route-row className="flex items-center justify-between gap-3">
             <div data-est-km className="text-base font-extrabold min-w-0 break-words" style={{ color: C.ink }}>
               {estKm != null && `${lang === "en" ? "Distance:" : lang === "mr" ? "अंतर:" : "दूरी:"} ${estKm} ${lang === "en" ? "km" : "किमी"}`}
@@ -11610,12 +11609,6 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
       )}
       {setFareOpen && <SetFareForm driver={driver} routeFares={routeFares} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} fareTiers={fareTiers} lang={lang} onClose={() => setSetFareOpen(false)} />}
       {/* Owner 2026-10-31: the hamburger row is FIXED at the top (outside the scrolling area). */}
-      {/* Owner 2026-12-08 ("shown only when a new load is present on the driver" -> always): the fare note sits at the TOP of the driver's home screen, under the menu row, whether or not a load is waiting. Outside the scroller, so it never scrolls away. */}
-      {realHamburgerVisible && (
-        <div data-fare-note-driver className="mx-5 mb-2 rounded-xl px-3 py-1.5 text-xs font-semibold leading-snug text-center shrink-0" style={{ background: "rgba(232,152,40,0.10)", border: "1px solid rgba(232,152,40,0.30)", color: C.ink }}>
-          {fareEstimateNote(lang)}
-        </div>
-      )}
         {realHamburgerVisible && (
           <div className="relative z-20 shrink-0 flex items-center justify-between gap-2 px-5 pt-3 pb-1" style={{ background: C.bg }}>
             <div className="relative shrink-0">
