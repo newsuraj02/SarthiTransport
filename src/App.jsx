@@ -4399,7 +4399,7 @@ let nearbyMapUserView = null; // { lat, lng, zoom } | null
 // activeOnly: hide the inactive (grey) trucks. fixedDrivers: plot exactly these drivers (the vehicles that match
 // the typed weight / the chosen type) instead of every active one nearby. highlightId/highlightLabel: ring + pill
 // on one of them.
-function NearbyVehiclesMap({ drivers, customerLocation, height = "35vh", lang = "hi", onMapClick, refitKey = "", activeOnly = false, fixedDrivers = null, highlightId = null, highlightLabel = "", pinPick = null }) {
+function NearbyVehiclesMap({ drivers, customerLocation, height = "35vh", lang = "hi", onMapClick, refitKey = "", activeOnly = false, fixedDrivers = null, highlightId = null, highlightLabel = "" }) {
   const { isLoaded, hasKey } = useGoogleMaps();
   const nearby = fixedDrivers || nearbyOnlineDrivers(drivers, customerLocation);
   const nearbyInactive = (fixedDrivers || activeOnly) ? [] : nearbyOfflineDrivers(drivers, customerLocation);
@@ -4450,31 +4450,6 @@ function NearbyVehiclesMap({ drivers, customerLocation, height = "35vh", lang = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapInstance, Math.round(center.lat * 1000), Math.round(center.lng * 1000), refitKey]);
 
-  // OWNER 2026-12-08 ("add a pin on the map to select the Pickup point"): while `pinPick` is given, a fixed pin sits at the CENTRE of the map; the customer moves the map under it, the address of the
-  // centre is read once the map stops (idle, debounced -- ONE reverse-geocode per move, never while dragging) and "Set Pickup here" chooses it exactly like a suggestion (`pinPick.onPick`).
-  const [pinCenter, setPinCenter] = useState(null);
-  const [pinAddress, setPinAddress] = useState(null); // { name, placeId, lat, lng } | "loading" | null
-  const pinOn = !!pinPick && !!mapInstance;
-  useEffect(() => {
-    if (!pinOn) return undefined;
-    const read = () => { const c = mapInstance.getCenter(); if (c) setPinCenter({ lat: c.lat(), lng: c.lng() }); };
-    read();
-    const l = mapInstance.addListener("idle", read);
-    return () => l.remove();
-  }, [pinOn, mapInstance]);
-  useEffect(() => {
-    if (!pinOn || !pinCenter) return undefined;
-    let dead = false;
-    setPinAddress("loading");
-    const t = setTimeout(async () => {
-      try {
-        const found = await pinPick.resolveAddress(pinCenter.lat, pinCenter.lng);
-        if (!dead) setPinAddress({ name: found?.name || `${pinCenter.lat.toFixed(5)}, ${pinCenter.lng.toFixed(5)}`, placeId: found?.placeId || null, lat: pinCenter.lat, lng: pinCenter.lng });
-      } catch (_) { if (!dead) setPinAddress({ name: `${pinCenter.lat.toFixed(5)}, ${pinCenter.lng.toFixed(5)}`, placeId: null, lat: pinCenter.lat, lng: pinCenter.lng }); }
-    }, 350);
-    return () => { dead = true; clearTimeout(t); };
-  }, [pinOn, pinCenter && pinCenter.lat, pinCenter && pinCenter.lng]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const countLabel = fixedDrivers
     ? (lang === "en" ? `${nearby.length} matching vehicle${nearby.length === 1 ? "" : "s"}` : lang === "mr" ? `${nearby.length} जुळणाऱ्या गाड्या` : `${nearby.length} मेल खाती गाड़ियां`)
     : lang === "en"
@@ -4522,7 +4497,7 @@ function NearbyVehiclesMap({ drivers, customerLocation, height = "35vh", lang = 
       <GoogleMap
         mapContainerStyle={{ width: "100%", height: "100%" }}
         onLoad={setMapInstance}
-        onClick={(e) => { if (pinPick && mapInstance) mapInstance.panTo(e.latLng); else onMapClick?.(e.latLng.lat(), e.latLng.lng()); }}
+        onClick={(e) => onMapClick?.(e.latLng.lat(), e.latLng.lng())}
         options={{ streetViewControl: false, mapTypeControl: false, fullscreenControl: false, zoomControl: false, clickableIcons: false, keyboardShortcuts: false, gestureHandling: "greedy" }}
       >
         <OverlayViewF position={center} mapPaneName="overlayLayer" getPixelPositionOffset={(w, h) => ({ x: -w / 2, y: -h / 2 })}>
@@ -4540,23 +4515,6 @@ function NearbyVehiclesMap({ drivers, customerLocation, height = "35vh", lang = 
           <NearbyDriverMarker key={d.mobile || d.id} driver={d} index={i} highlightLabel={highlightId && (d.mobile || d.id) === highlightId ? highlightLabel : ""} />
         ))}
       </GoogleMap>
-      {pinPick && (
-        <>
-          {/* the fixed pin: its TIP is the exact centre of the map (the pin is drawn above the centre point) */}
-          <div data-map-pin className="absolute left-1/2 top-1/2 pointer-events-none" style={{ transform: "translate(-50%, -100%)", zIndex: 5 }}>
-            <MapPin size={38} color={C.safety} fill={C.safety} style={{ filter: "drop-shadow(0 3px 3px rgba(0,0,0,0.35))" }} />
-          </div>
-          <div data-map-pin-bar className="absolute left-2 right-2 top-2 rounded-xl px-2.5 py-1.5 flex items-center gap-2 shadow-md" style={{ background: C.paper, border: `1.5px solid ${C.line}`, zIndex: 6 }}>
-            <div data-map-pin-address className="min-w-0 flex-1 text-[11px] font-semibold leading-snug break-words" style={{ color: C.ink }}>
-              {!pinAddress || pinAddress === "loading" ? (lang === "en" ? "Finding the address…" : lang === "mr" ? "पत्ता शोधत आहे…" : "पता खोज रहे हैं…") : pinAddress.name}
-            </div>
-            <button type="button" data-map-pin-set disabled={!pinAddress || pinAddress === "loading"} onClick={() => pinAddress && pinAddress !== "loading" && pinPick.onPick(pinAddress)}
-              className="shrink-0 rounded-lg px-3 py-2 text-xs font-extrabold text-white" style={{ background: !pinAddress || pinAddress === "loading" ? "#B6C0CF" : C.success }}>
-              {lang === "en" ? "Set Pickup here" : lang === "mr" ? "येथे पिकअप सेट करा" : "यहाँ पिकअप सेट करें"}
-            </button>
-          </div>
-        </>
-      )}
       {/* Bottom right (owner 2026-10-29): the active/inactive count. No +/- zoom
           buttons on this map (owner asked for them to go) -- pinch to zoom. The top
           right belongs to the Pickup pill and the bottom left to Google's logo, so
@@ -7692,7 +7650,6 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
   const mapEl = mapHidden ? null : (
       <div data-map-divider style={{ borderBottom: `3px solid ${C.navy}`, boxShadow: "0 8px 14px -8px rgba(15,27,45,0.45)" }}>
         <NearbyVehiclesMap drivers={mapAvailableDrivers} customerLocation={pickupCoords || customerLocation} height="25vh" lang={lang} onMapClick={onMapClick}
-          pinPick={!pickupSelected && flowStep === "vehicle" && !typingField ? { resolveAddress: (la, ln) => reverseGeocodeFull(la, ln, lang), onPick: (pl) => onPickupPlaceSelected({ name: pl.name, lat: pl.lat, lng: pl.lng, placeId: pl.placeId }) } : null}
           activeOnly={listStage || flowStep === "vehicle"} fixedDrivers={mapFixedDrivers} highlightId={mapHighlight?.id || null} highlightLabel={mapHighlight?.label || ""} />
       </div>
   );

@@ -1059,6 +1059,3 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-08 -- No Change buttons; chosen Drop shown as the same short box as Pickup; Back on the vehicle list re-opens the Pickup box
 - changed (3): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking
-
-## 2026-12-08 -- Customer booking map: fixed centre pin + Set Pickup here (address read on map idle)
-- changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#NearbyVehiclesMap, code:src/App.jsx#CustomerBooking
