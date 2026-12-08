@@ -7740,9 +7740,9 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
         {listShown && flowStep === "vehicle" && (
         <div data-vehicle-list aria-disabled={!listActive} onMouseDown={(e) => { if (typingField === "pickup") e.preventDefault(); /* keep the keyboard / layout still so the tap lands */ }} className="space-y-2.5" style={listActive ? undefined : { pointerEvents: "none", userSelect: "none", opacity: 0.5 }}>
                   {/* OWNER 2026-12-08: the "Choose any vehicle ..." note is at the TOP of the vehicle list, centred, bigger and bold so it is clearly seen (it used to sit small and grey under the whole list). */}
-                  <p data-list-hint className="text-center text-sm font-extrabold leading-snug px-2 pb-1" style={{ color: C.ink }}>
-                    {lang === "en" ? "Choose any vehicle according to your load" : lang === "mr" ? "तुमच्या लोडनुसार कोणतीही गाडी निवडा" : "कोई भी गाड़ी चुने अपने लोड के हिसाब से"}
-                  </p>
+                  <h2 data-list-hint className="text-center font-extrabold leading-snug px-1 pb-1 whitespace-nowrap" style={{ color: C.ink, fontSize: "clamp(11px, 3.3vw, 16px)" }}>
+                    {lang === "en" ? "Choose any vehicle according to the requirement" : lang === "mr" ? "तुमच्या लोडनुसार कोणतीही गाडी निवडा" : "कोई भी गाड़ी चुने अपने लोड के हिसाब से"}
+                  </h2>
                   {orderedListGroups.map((grp, rowIdx) => {
                   const isPicked = false; // no bigger "selected" version any more (owner 2026-12-08): one tap on a row leads straight to the Drop box
                   const top = categoryTopEntry(grp.entries); // the dearest vehicle in the category: its icon, name and fare stand for the category
