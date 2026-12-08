@@ -1060,8 +1060,5 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-08 -- No Change buttons; chosen Drop shown as the same short box as Pickup; Back on the vehicle list re-opens the Pickup box
 - changed (3): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking
 
-## 2026-12-08 -- Customer booking map: fixed centre pin + Set Pickup here (address read on map idle)
-- changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#NearbyVehiclesMap, code:src/App.jsx#CustomerBooking
-
-## 2026-12-08 -- Map pin: address shown in the Pickup box, bar has only the Set Pickup here button
-- changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#NearbyVehiclesMap, code:src/App.jsx#CustomerBooking
+## 2026-12-08 -- Map pin removed; Pickup/Drop box is a growing textarea so the whole address is visible
+- changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#LocationField
