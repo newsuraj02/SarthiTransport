@@ -6515,7 +6515,7 @@ export const LocationField = React.forwardRef(function LocationField({ value, on
   const scrollParent = () => {
     // (the screen's own scroller -- not a small animating wrapper such as the collapse around the Drop box)
     let el = fieldWrapRef.current && fieldWrapRef.current.parentElement;
-    while (el && el !== document.body) { const oy = getComputedStyle(el).overflowY; if ((oy === "auto" || oy === "scroll") && el.clientHeight >= window.innerHeight * 0.4) return el; el = el.parentElement; }
+    while (el && el !== document.body) { const oy = getComputedStyle(el).overflowY; if ((oy === "auto" || oy === "scroll" || el.__locFieldLock > 0) && el.clientHeight >= window.innerHeight * 0.4) return el; el = el.parentElement; }
     return null;
   };
   const scrollFieldToTop = () => {
@@ -6571,6 +6571,16 @@ export const LocationField = React.forwardRef(function LocationField({ value, on
   // app pattern of surfacing recent addresses before the customer types
   // anything, rather than only ever showing them once they start searching.
   const showRecents = dropdownOpen && !value.trim() && (recentItems?.length > 0);
+  // OWNER 2026-12-08 ("suggestions can scroll inside but not the outside part"): while a suggestion list is on screen the page behind it is LOCKED (the screen's own scroller gets overflow hidden; the box can still be moved
+  // into view by script) and only the list scrolls; the list never hands its scroll on to the page (overscroll-behavior: contain). The lock is lifted the moment the list closes.
+  const listOpenNow = showDropdown || showRecents;
+  useEffect(() => {
+    if (!listOpenNow || typeof document === "undefined") return undefined;
+    const sp = scrollParent(); if (!sp) return undefined;
+    sp.__locFieldLock = (sp.__locFieldLock || 0) + 1;
+    if (sp.__locFieldLock === 1) { sp.__locFieldPrevOverflowY = sp.style.overflowY; sp.style.overflowY = "hidden"; }
+    return () => { sp.__locFieldLock = Math.max(0, (sp.__locFieldLock || 1) - 1); if (!sp.__locFieldLock) sp.style.overflowY = sp.__locFieldPrevOverflowY || ""; };
+  }, [listOpenNow]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div>
@@ -6598,7 +6608,7 @@ export const LocationField = React.forwardRef(function LocationField({ value, on
             </button>
           )}
           {showDropdown && (
-            <div className="absolute left-0 right-0 mt-1 z-20 rounded-lg overflow-hidden overflow-y-auto" style={{ maxHeight: ddMaxH, border: `1px solid ${C.line}`, background: C.paper, boxShadow: "0 6px 18px rgba(0,0,0,0.18)" }}>
+            <div className="absolute left-0 right-0 mt-1 z-20 rounded-lg overflow-hidden overflow-y-auto" style={{ maxHeight: ddMaxH, overscrollBehavior: "contain", border: `1px solid ${C.line}`, background: C.paper, boxShadow: "0 6px 18px rgba(0,0,0,0.18)" }}>
               {predictions.map((p) => {
                 const main = stripPlusCode(p.structured_formatting?.main_text || p.description);
                 const secondary = stripPlusCode(p.structured_formatting?.secondary_text || "");
@@ -6619,7 +6629,7 @@ export const LocationField = React.forwardRef(function LocationField({ value, on
             </div>
           )}
           {showRecents && (
-            <div className="absolute left-0 right-0 mt-1 z-20 rounded-lg overflow-hidden overflow-y-auto" style={{ maxHeight: ddMaxH, border: `1px solid ${C.line}`, background: C.paper, boxShadow: "0 6px 18px rgba(0,0,0,0.18)" }}>
+            <div className="absolute left-0 right-0 mt-1 z-20 rounded-lg overflow-hidden overflow-y-auto" style={{ maxHeight: ddMaxH, overscrollBehavior: "contain", border: `1px solid ${C.line}`, background: C.paper, boxShadow: "0 6px 18px rgba(0,0,0,0.18)" }}>
               {recentItems.map((r, i) => (
                 <button key={i} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => selectRecent(r)}
                   className="w-full text-left px-4 py-2.5 flex items-start gap-2" style={{ borderTop: i === 0 ? "none" : `1px solid ${C.line}` }}>
