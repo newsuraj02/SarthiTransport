@@ -1038,9 +1038,3 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-08 -- Booking screens: no confirm page (Drop box first, Book now at the bottom disabled until filled), list note centred at top, Pickup/Drop placeholders
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking
-
-## 2026-12-08 -- Pickup/Drop suggestion list keeps one height while the page scrolls (no scroll re-measure)
-- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#LocationField
-
-## 2026-12-08 -- Suggestion list: only the list scrolls, page behind locked while it is open
-- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#LocationField
