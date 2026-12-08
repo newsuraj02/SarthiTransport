@@ -1050,3 +1050,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-08 -- Vehicle list screen: short Pickup box removed (shown on the review screen only) - invariant fix
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-08 -- Review screen: Drop box shown when both places were already chosen; no auto cursor then
+- changed (3): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking

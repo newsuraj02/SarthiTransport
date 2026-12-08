@@ -7518,7 +7518,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
   );
   const dropFormEl = (
       <div className="pt-1 space-y-4">
-        <SmoothCollapse show={showDrop && !tripHidden}>
+        <SmoothCollapse show={showDrop && (!tripHidden || flowStep === "drop")}>
         <div className="anim-rise relative z-30">
         <LocationField
           lang={lang}
@@ -7751,7 +7751,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                   return (
                   <React.Fragment key={grp.index}>
                   <button type="button" data-list-category={grp.index} disabled={!!sendingKey}
-                    onClick={() => { setSelectedCategory(grp.index); setBookingError(""); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (_) {} setFlowStep("drop"); setActiveField("drop"); requestFocus("drop"); }}
+                    onClick={() => { setSelectedCategory(grp.index); setBookingError(""); try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (_) {} setFlowStep("drop"); if (!placesReady) { setActiveField("drop"); requestFocus("drop"); } }}
                     className={`anim-rise w-full text-left shadow-sm ${isPicked ? "p-4 rounded-3xl driver-selected-bounce" : "p-3 rounded-2xl"}`}
                     style={{ animationDelay: `${Math.min(rowIdx, 6) * 70}ms`, scrollMarginTop: 12, border: `2px solid ${isPicked ? C.success : C.line}`, background: isPicked ? "linear-gradient(160deg, rgba(0,168,84,0.14), rgba(255,255,255,0.98) 58%)" : C.paper, boxShadow: isPicked ? "0 12px 26px -8px rgba(0,168,84,0.40), 0 0 0 4px rgba(0,168,84,0.12)" : undefined }}>
                     {/* Owner 2026-11-04 (screenshot: on a 360 px phone the weight was cut to "7500 ..." and the name wrapped on 3 lines): TWO lines per row so
