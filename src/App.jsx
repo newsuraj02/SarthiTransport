@@ -7256,7 +7256,6 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
   const [selectedCategory, setSelectedCategory] = useState(null);
   // TWO SCREENS (owner 2026-11-12): "vehicle" = the vehicle list with Book now under the picked category; "places" = the Pickup / Drop screen it leads to.
   const [flowStep, setFlowStep] = useState("vehicle");
-  useBackHandler(flowStep === "confirm", () => { if (!sendingKey) setFlowStep("vehicle"); }, 20); // Android Back on the confirm screen = "Change vehicle"
   useBackHandler(flowStep === "drop", () => { if (!sendingKey) setFlowStep("vehicle"); }, 20); // ... and on the Drop step = back to the vehicle list
   // "Selected" = coordinates are known (a suggestion / current location / map tap / recent trip, or typed text
   // that has geocoded). Without Google Maps (no way to geocode) typed text of 3+ characters counts.
@@ -7278,7 +7277,6 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
   const listShown = pickupSelected || pickupRecognisedWhileTyping;
   const listActive = listShown;
   const samePlaces = placesReady && isSameLocation(pickup, drop, pickupCoords, dropCoords); // Pickup and Drop read as one place
-  useEffect(() => { if (flowStep === "drop" && placesReady && !samePlaces && !typingField) setFlowStep("confirm"); }, [flowStep, placesReady, samePlaces, typingField]); // Drop chosen -> the next page
   // Which ONE of Pickup/Drop/Date/Time gets the golden "current step"
   // ring (see LocationField's highlighted prop and the date/time box's own
   // outline below) -- defaults through the natural fill order and stays
@@ -7385,7 +7383,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
   const selectedTopEntry = selectedGroup ? categoryTopEntry(selectedGroup.entries) : null;
   // Map (owner brief 2026-10-29): once the vehicle list shows, only the vehicles in it are plotted. The nearest of them (GPS on) carries its
   // "N min" pill (owner 2026-11-04: "bring back the N min on the map"); no vehicle is picked any more, so it is the nearest of ALL listed vehicles.
-  const mapHidden = flowStep === "confirm" || (flowStep === "vehicle" && pickupSelected); // owner 2026-12-08: map while the Pickup (and later the Drop) is being entered, hidden over the vehicle list and the confirm page // owner 2026-11-04: no map over the vehicle list (Current) / the date step + list (Advance)
+  const mapHidden = (flowStep === "drop" && placesReady && !samePlaces && !typingField) || (flowStep === "vehicle" && pickupSelected); // owner 2026-12-08: map while the Pickup (and later the Drop) is being entered, hidden over the vehicle list and the confirm page // owner 2026-11-04: no map over the vehicle list (Current) / the date step + list (Advance)
   const listStage = locationsReady && !sameLocation; // Pickup + Drop (+ date/time in Advance) done: the vehicle list is showing
   const mapEntries = !(listStage || flowStep === "vehicle") ? null
     : nearbyDrivers;
@@ -7465,7 +7463,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
               onChange={(e) => onPickupTyped(e.target.value)}
               onPlaceSelected={onPickupPlaceSelected}
               mapsReady={mapsReady}
-              placeholder={lang === "en" ? "Where to pick up the load from? (Pickup)" : lang === "mr" ? "सामान कुठून उचलायचे आहे? (पिकअप)" : "सामान कहाँ से उठाना है? (पिकअप)"}
+              placeholder={lang === "en" ? "Pickup" : lang === "mr" ? "सामान कुठून उचलायचे आहे? (पिकअप)" : "सामान उठाने का पता"}
               onFocus={() => { setActiveField("pickup"); setTypingField("pickup"); setPickupTouched(true); }}
               onBlur={() => setTypingField((f) => (f === "pickup" ? null : f))}
               highlighted={highlightField === "pickup"}
@@ -7534,7 +7532,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
           onChange={(e) => onDropTyped(e.target.value)}
           onPlaceSelected={onDropPlaceSelected}
           mapsReady={mapsReady}
-          placeholder={lang === "en" ? "Where to unload the goods? (Drop)" : lang === "mr" ? "सामान कुठे उतरवायचे आहे? (ड्रॉप)" : "सामान कहाँ उतारना है? (ड्रॉप)"}
+          placeholder={lang === "en" ? "Drop" : lang === "mr" ? "सामान कुठे उतरवायचे आहे? (ड्रॉप)" : "सामान छोड़ने का पता"}
           onFocus={() => { setActiveField("drop"); setTypingField("drop"); }}
           onBlur={() => setTypingField((f) => (f === "drop" ? null : f))}
           highlighted={highlightField === "drop"}
@@ -7624,7 +7622,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
   flowTrackRef.current = flowTrack;
   const flowSeenRef = useRef({ typing: null, returnTrip: !!returnTrip, step: "vehicle" });
   const ftrack = (type, detail, patch) => { if (flowTrackRef.current) flowTrackRef.current(type, detail, patch); };
-  useEffect(() => { if (flowSeenRef.current.step === flowStep) return; flowSeenRef.current.step = flowStep; ftrack("step", flowStep === "confirm" ? "Confirm screen" : flowStep === "drop" ? "Drop screen" : "Pickup & vehicle list screen", {}); }, [flowStep]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (flowSeenRef.current.step === flowStep) return; flowSeenRef.current.step = flowStep; ftrack("step", flowStep === "drop" ? "Drop screen" : "Pickup & vehicle list screen", {}); }, [flowStep]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { ftrack("screen", advance ? "Advance Booking screen" : "Current Booking screen", { advance: !!advance }); }, [advance]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (flowSeenRef.current.returnTrip === !!returnTrip) return;
@@ -7666,8 +7664,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
           date selection"): the map is HIDDEN, to give the whole screen to the list -- in Current from the moment the vehicle list shows (`listStage`), in Advance from the
           moment Pickup + Drop are chosen (the date step and the list; `placesReady`). It is back while Pickup / Drop are being typed (so a map tap can still pick a
           place) and on the OTP / ride screen, which has its own map. */}
-      {flowStep !== "confirm" ? (
-        <>
+      <>
       {mapEl}
       {bookedMsg && (
         <div className="mx-5 mt-3 rounded-xl px-4 py-3 text-sm font-extrabold text-center anim-rise" style={{ background: "rgba(0,168,84,0.12)", border: `1.5px solid ${C.success}`, color: C.success }}>
@@ -7689,10 +7686,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
           {!pickupSelected ? pickupFormEl : pickupShortEl}
           {pickupSelected && flowStep === "drop" && (
             <>
-              <button type="button" data-back-to-vehicles disabled={!!sendingKey} onClick={() => setFlowStep("vehicle")} className="py-1 pr-2 text-sm font-extrabold flex items-center gap-1" style={{ color: C.navy }}>
-                <ChevronLeft size={18} /> {lang === "en" ? "Change vehicle" : lang === "mr" ? "गाडी बदला" : "गाड़ी बदलें"}
-              </button>
-              {selectedVehicleCardEl}
+              {/* OWNER 2026-12-08: ONE screen after the vehicle is chosen -- the Drop box FIRST, then "Change vehicle" and the vehicle card, then the fare / distance / day, and "Book now" at the very bottom, greyed out until Pickup + Drop (+ the day in Advance) are all filled. No separate confirm page any more. */}
               {dropFormEl}
               {samePlaces && (
                 // Pickup and Drop read as the same place (see isSameLocation) -- the flow cannot move on.
@@ -7702,12 +7696,62 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                     : "पिकअप और ड्रॉप एक जैसी जगह लग रहे हैं — एक के लिए ज़्यादा सटीक पता (इलाका, पहचान या सड़क) डालें।"}
                 </div>
               )}
+              <button type="button" data-back-to-vehicles disabled={!!sendingKey} onClick={() => setFlowStep("vehicle")} className="py-1 pr-2 text-sm font-extrabold flex items-center gap-1" style={{ color: C.navy }}>
+                <ChevronLeft size={18} /> {lang === "en" ? "Change vehicle" : lang === "mr" ? "गाडी बदला" : "गाड़ी बदलें"}
+              </button>
+              {selectedVehicleCardEl}
+              <div data-confirm-route-row className="flex items-center justify-between gap-3">
+                <div data-est-km className="text-base font-extrabold min-w-0 break-words" style={{ color: C.ink }}>
+                  {estKm != null && `${lang === "en" ? "Distance:" : lang === "mr" ? "अंतर:" : "दूरी:"} ${estKm} ${lang === "en" ? "km" : "किमी"}`}
+                </div>
+                <button type="button" data-change-places disabled={!!sendingKey} onClick={restartPlaces} className="shrink-0 py-2 text-xs font-bold underline underline-offset-2" style={{ color: C.inkSoft }}>
+                  {lang === "en" ? "Change pickup / drop" : lang === "mr" ? "पिकअप / ड्रॉप बदला" : "पिकअप / ड्रॉप बदलें"}
+                </button>
+              </div>
+              {placesReady && returnFareNote}
+              {dayButtonsEl}
+              {advance && placesReady && !scheduleReady && (
+                <div className="text-center text-sm font-bold rounded-xl py-3 px-4" style={{ color: C.marigoldDeep, background: "rgba(232,152,40,0.12)", border: `1.5px solid rgba(232,152,40,0.35)` }}>
+                  👆 {lang === "en" ? "Choose the day first, then confirm the booking" : lang === "mr" ? "आधी दिवस निवडा, मग बुकिंग पक्की करा" : "पहले दिन चुनें, फिर बुकिंग पक्की करें"}
+                </div>
+              )}
+              {advance && scheduleReady && placesReady && (
+                <div data-advance-date-summary className="flex items-center justify-between gap-3 rounded-xl px-3 py-2" style={{ background: "rgba(0,82,204,0.08)", border: "1px solid rgba(0,82,204,0.2)" }}>
+                  <span className="text-sm font-extrabold min-w-0 break-words" style={{ color: "#0052CC" }}>
+                    📅 {(() => { const off = ADVANCE_DAY_OFFSETS.find((o) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + o); return localDateKey(d) === advanceDate; }); const dt = new Date(`${advanceDate}T12:00:00`); return `${off ? `${advanceDayLabel(off, lang)} · ` : ""}${dt.toLocaleDateString(lang === "en" ? "en-IN" : lang === "mr" ? "mr-IN" : "hi-IN", { weekday: "short", day: "numeric", month: "short" })}`; })()}
+                  </span>
+                  <button type="button" data-advance-date-change onClick={() => { setAdvanceDate(""); setAdvanceTime(""); setBookedMsg(false); }} className="shrink-0 py-1 text-xs font-bold underline underline-offset-2" style={{ color: "#0052CC" }}>
+                    {lang === "en" ? "Change date" : lang === "mr" ? "तारीख बदला" : "तारीख बदलें"}
+                  </button>
+                </div>
+              )}
+              {bookingError && (
+                <div className="rounded-lg p-2.5 text-xs font-bold text-center" style={{ background: C.safety, color: "#FFFFFF" }}>{bookingError}</div>
+              )}
+              {locationsReady && !sameLocation && !selectedTopEntry && (
+                <p data-no-vehicle-here className="text-sm text-center py-2" style={{ color: C.inkSoft }}>
+                  {lang === "en" ? "No online vehicle of this type is available near this pickup right now — choose another vehicle." : lang === "mr" ? "सध्या या पिकअपजवळ या प्रकारची ऑनलाइन गाडी उपलब्ध नाही — दुसरी गाडी निवडा." : "अभी इस पिकअप के पास इस तरह की कोई ऑनलाइन गाड़ी उपलब्ध नहीं है — दूसरी गाड़ी चुनें।"}
+                </p>
+              )}
+              {(() => { const bookReady = canBook && !typingField && !!selectedTopEntry && !sendingKey; return (
+                <button type="button" data-confirm-book disabled={!bookReady} onClick={() => selectedTopEntry && bookDriver(selectedTopEntry, selectedCategory)}
+                  className="w-full rounded-2xl py-4 font-extrabold text-base flex items-center justify-center gap-2"
+                  style={bookReady || sendingKey ? { background: sendingKey ? C.inkSoft : "linear-gradient(135deg, #00A854, #00C26A)", color: "#FFFFFF", boxShadow: sendingKey ? "0 2px 6px rgba(15,27,45,0.12)" : "0 6px 14px rgba(0,168,84,0.28)" } : { background: "#E5EAF2", color: "#94A3B8", cursor: "not-allowed" }}>
+                  {sendingKey
+                    ? <span className="inline-flex items-center gap-2"><Loader2 size={18} className="animate-spin" />{lang === "en" ? "Sending request…" : lang === "mr" ? "रिक्वेस्ट पाठवत आहे…" : "रिक्वेस्ट भेज रहे हैं…"}</span>
+                    : <>🚚 {lang === "en" ? "Book now" : lang === "mr" ? "आता बुक करा" : "अभी बुक करें"}{bookReady && selectedTopEntry ? ` · ${fmt(selectedTopEntry.fare)}` : ""}</>}
+                </button>
+              ); })()}
             </>
           )}
           {pickupSelected && flowStep === "vehicle" && placesReady && returnFareNote}
         </div>
         {listShown && flowStep === "vehicle" && (
         <div data-vehicle-list aria-disabled={!listActive} onMouseDown={(e) => { if (typingField === "pickup") e.preventDefault(); /* keep the keyboard / layout still so the tap lands */ }} className="space-y-2.5" style={listActive ? undefined : { pointerEvents: "none", userSelect: "none", opacity: 0.5 }}>
+                  {/* OWNER 2026-12-08: the "Choose any vehicle ..." note is at the TOP of the vehicle list, centred, bigger and bold so it is clearly seen (it used to sit small and grey under the whole list). */}
+                  <p data-list-hint className="text-center text-sm font-extrabold leading-snug px-2 pb-1" style={{ color: C.ink }}>
+                    {lang === "en" ? "Choose any vehicle according to your load (you can cancel)" : lang === "mr" ? "तुमच्या लोडनुसार कोणतीही गाडी निवडा (रद्द करता येईल)" : "कोई भी गाड़ी चुने अपने लोड के हिसाब से (कैंसल कर सकते हैं)"}
+                  </p>
                   {orderedListGroups.map((grp, rowIdx) => {
                   const isPicked = selectedCategory === grp.index;
                   const top = categoryTopEntry(grp.entries); // the dearest vehicle in the category: its icon, name and fare stand for the category
@@ -7784,74 +7828,10 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                   </React.Fragment>
                   );
                   })}
-                  {/* VEHICLE LIST HINT (owner 2026-11-12, from the developer requirements document: under the list of vehicles it must say "कोई भी गाड़ी चुने अपने लोड के हिसाब से (कैंसल कर सकते हैं)"). */}
-                  <p data-list-hint className="text-center text-xs font-semibold pt-1" style={{ color: C.inkSoft }}>
-                    {lang === "en" ? "Choose any vehicle according to your load (you can cancel)" : lang === "mr" ? "तुमच्या लोडनुसार कोणतीही गाडी निवडा (रद्द करता येईल)" : "कोई भी गाड़ी चुने अपने लोड के हिसाब से (कैंसल कर सकते हैं)"}
-                  </p>
         </div>
         )}
       </div>
         </>
-      ) : (
-        <>
-      {/* SCREEN 2 (owner 2026-11-12: "on this screen Pickup and Drop boxes and then a 'If unable to fill Pickup and Drop, call Apna Transport to book vehicle' button underneath"): reached from Book now on the vehicle list. */}
-      {/* CONFIRM SCREEN (owner 2026-11-22: "3. Select vehicle, press Book this vehicle  4. Finally book this vehicle"): reached from "Select vehicle" under the picked category on the
-          first screen. Shows the chosen vehicle with its fare and the route distance, then "Confirm booking" sends the request (bookDriver). "Change vehicle" and "Change pickup / drop" go back. */}
-      <div data-confirm-screen>
-        <div className="px-5 pt-3">
-          <button type="button" data-back-to-vehicles disabled={!!sendingKey} onClick={() => setFlowStep("vehicle")} className="py-2 pr-2 text-sm font-extrabold flex items-center gap-1" style={{ color: C.navy }}>
-            <ChevronLeft size={18} /> {lang === "en" ? "Change vehicle" : lang === "mr" ? "गाडी बदला" : "गाड़ी बदलें"}
-          </button>
-          {selectedVehicleCardEl}
-        </div>
-        <div className="px-5 pt-3 space-y-3">
-          <div data-confirm-route-row className="flex items-center justify-between gap-3">
-            <div data-est-km className="text-base font-extrabold min-w-0 break-words" style={{ color: C.ink }}>
-              {estKm != null && `${lang === "en" ? "Distance:" : lang === "mr" ? "अंतर:" : "दूरी:"} ${estKm} ${lang === "en" ? "km" : "किमी"}`}
-            </div>
-            <button type="button" data-change-places disabled={!!sendingKey} onClick={restartPlaces} className="shrink-0 py-2 text-xs font-bold underline underline-offset-2" style={{ color: C.inkSoft }}>
-              {lang === "en" ? "Change pickup / drop" : lang === "mr" ? "पिकअप / ड्रॉप बदला" : "पिकअप / ड्रॉप बदलें"}
-            </button>
-          </div>
-          {placesReady && returnFareNote}
-          {dayButtonsEl}
-          {advance && placesReady && !scheduleReady && (
-            <div className="text-center text-sm font-bold rounded-xl py-3 px-4" style={{ color: C.marigoldDeep, background: "rgba(232,152,40,0.12)", border: `1.5px solid rgba(232,152,40,0.35)` }}>
-              👆 {lang === "en" ? "Choose the day first, then confirm the booking" : lang === "mr" ? "आधी दिवस निवडा, मग बुकिंग पक्की करा" : "पहले दिन चुनें, फिर बुकिंग पक्की करें"}
-            </div>
-          )}
-          {advance && scheduleReady && placesReady && (
-            <div data-advance-date-summary className="flex items-center justify-between gap-3 rounded-xl px-3 py-2" style={{ background: "rgba(0,82,204,0.08)", border: "1px solid rgba(0,82,204,0.2)" }}>
-              <span className="text-sm font-extrabold min-w-0 break-words" style={{ color: "#0052CC" }}>
-                📅 {(() => { const off = ADVANCE_DAY_OFFSETS.find((o) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + o); return localDateKey(d) === advanceDate; }); const dt = new Date(`${advanceDate}T12:00:00`); return `${off ? `${advanceDayLabel(off, lang)} · ` : ""}${dt.toLocaleDateString(lang === "en" ? "en-IN" : lang === "mr" ? "mr-IN" : "hi-IN", { weekday: "short", day: "numeric", month: "short" })}`; })()}
-              </span>
-              <button type="button" data-advance-date-change onClick={() => { setAdvanceDate(""); setAdvanceTime(""); setBookedMsg(false); }} className="shrink-0 py-1 text-xs font-bold underline underline-offset-2" style={{ color: "#0052CC" }}>
-                {lang === "en" ? "Change date" : lang === "mr" ? "तारीख बदला" : "तारीख बदलें"}
-              </button>
-            </div>
-          )}
-          {bookingError && (
-            <div className="rounded-lg p-2.5 text-xs font-bold text-center" style={{ background: C.safety, color: "#FFFFFF" }}>{bookingError}</div>
-          )}
-          {locationsReady && !sameLocation && !selectedTopEntry && (
-            <p data-no-vehicle-here className="text-sm text-center py-2" style={{ color: C.inkSoft }}>
-              {lang === "en" ? "No online vehicle of this type is available near this pickup right now — choose another vehicle." : lang === "mr" ? "सध्या या पिकअपजवळ या प्रकारची ऑनलाइन गाडी उपलब्ध नाही — दुसरी गाडी निवडा." : "अभी इस पिकअप के पास इस तरह की कोई ऑनलाइन गाड़ी उपलब्ध नहीं है — दूसरी गाड़ी चुनें।"}
-            </p>
-          )}
-          {locationsReady && !sameLocation && !typingField && (
-            /* The vehicle was chosen on the previous screen; with Pickup + Drop (+ the day in Advance) in, this sends the request exactly as "Book now" used to. */
-            <button type="button" data-confirm-book disabled={!canBook || !selectedTopEntry || !!sendingKey} onClick={() => selectedTopEntry && bookDriver(selectedTopEntry, selectedCategory)}
-              className="w-full rounded-2xl py-4 font-extrabold text-base flex items-center justify-center gap-2"
-              style={{ background: sendingKey ? C.inkSoft : "linear-gradient(135deg, #00A854, #00C26A)", color: "#FFFFFF", boxShadow: sendingKey ? "0 2px 6px rgba(15,27,45,0.12)" : "0 6px 14px rgba(0,168,84,0.28)" }}>
-              {sendingKey
-                ? <span className="inline-flex items-center gap-2"><Loader2 size={18} className="animate-spin" />{lang === "en" ? "Sending request…" : lang === "mr" ? "रिक्वेस्ट पाठवत आहे…" : "रिक्वेस्ट भेज रहे हैं…"}</span>
-                : <>🚚 {lang === "en" ? "Confirm booking" : lang === "mr" ? "बुकिंग पक्की करा" : "बुकिंग पक्की करें"}{selectedTopEntry ? ` · ${fmt(selectedTopEntry.fare)}` : ""}</>}
-            </button>
-          )}
-        </div>
-      </div>
-        </>
-      )}
       {/* Owner 2026-11-01: a FIXED horizontal box at the bottom with the "Round trip" checkbox (Current and Advance, one
           shared screen). Plain fixed element, z-[25]: above the page, BELOW the Pickup (z-40) / Drop (z-30) suggestion lists, the menu
           and the sheets (z-50). Visible ONLY while the Pickup/Drop boxes are on screen (returnBarVisible); it must not depend on which
