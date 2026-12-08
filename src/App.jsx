@@ -6554,15 +6554,16 @@ export const LocationField = React.forwardRef(function LocationField({ value, on
       const r = fieldWrapRef.current.getBoundingClientRect();
       const bar = typeof document !== "undefined" ? document.querySelector("[data-return-bar]") : null;
       const reserve = resized && bar ? Math.round(bar.getBoundingClientRect().height) + 8 : 8;
-      setDdMaxH(Math.max(120, Math.min(320, Math.round(usableBottom - r.bottom - reserve))));
+      // OWNER 2026-12-08 ("the suggestion box is gliding / changing its size when scrolled"): the height is measured from where the box WILL sit (FIELD_TOP_GAP below the top, after scrollFieldToTop), not from where it is
+      // right now, and it is NOT re-measured on scroll -- so the list keeps ONE height while the page scrolls under it (it used to grow / shrink with every scroll event).
+      setDdMaxH(Math.max(120, Math.min(320, Math.round(usableBottom - (FIELD_TOP_GAP + r.height) - reserve))));
     };
     fit();
     const timers = [250, 600].map((ms) => setTimeout(() => { fit(); }, ms));
     const onVv = () => { fit(); if (document.activeElement && fieldWrapRef.current && fieldWrapRef.current.contains(document.activeElement)) scrollFieldToTop(); };
     window.addEventListener("resize", onVv);
     window.visualViewport?.addEventListener("resize", onVv);
-    window.addEventListener("scroll", fit, { passive: true, capture: true }); // capture: the app scrolls inside its own container, whose scroll events do not bubble
-    return () => { timers.forEach(clearTimeout); window.removeEventListener("resize", onVv); window.visualViewport?.removeEventListener("resize", onVv); window.removeEventListener("scroll", fit, true); };
+    return () => { timers.forEach(clearTimeout); window.removeEventListener("resize", onVv); window.visualViewport?.removeEventListener("resize", onVv); };
   }, [dropdownOpen, predictions.length, value]);
   // Shown instead of the live-predictions dropdown, only while the field is
   // focused and still empty — the moment there's real input, predictions
