@@ -1056,3 +1056,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-08 -- Vehicle list header: one-line heading, 'according to the requirement'; invariant string fixes
 - changed (3): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking
+
+## 2026-12-08 -- No Change buttons; chosen Drop shown as the same short box as Pickup; Back on the vehicle list re-opens the Pickup box
+- changed (3): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking

@@ -7553,11 +7553,20 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
         <div className="text-[10px] font-bold leading-tight" style={{ color: C.inkSoft }}>{lang === "en" ? "Pickup" : "पिकअप"}</div>
         <div data-pickup-short-text className="text-xs font-semibold leading-snug break-words" style={{ color: C.ink }}>{pickup}</div>
       </div>
-      <button type="button" data-pickup-change disabled={!!sendingKey} onClick={restartPlaces} className="shrink-0 py-1.5 px-1 text-xs font-bold underline underline-offset-2" style={{ color: C.inkSoft }}>
-        {lang === "en" ? "Change" : lang === "mr" ? "बदला" : "बदलें"}
-      </button>
     </div>
   );
+  // OWNER 2026-12-08: once the Drop is chosen it looks exactly like the Pickup box above it (same short box, no Change button).
+  const dropShortEl = (
+    <div data-drop-short className="flex items-center gap-2 rounded-xl px-3 py-2" style={{ background: C.paper, border: `1.5px solid ${C.line}` }}>
+      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: C.navy, boxShadow: "0 0 0 2px rgba(0,82,204,0.18)" }} />
+      <div className="min-w-0 flex-1">
+        <div className="text-[10px] font-bold leading-tight" style={{ color: C.inkSoft }}>{lang === "en" ? "Drop" : "ड्रॉप"}</div>
+        <div data-drop-short-text className="text-xs font-semibold leading-snug break-words" style={{ color: C.ink }}>{drop}</div>
+      </div>
+    </div>
+  );
+  // There is no Change button any more: Android Back on the vehicle list lets the customer enter the Pickup again (it used to leave the app).
+  useBackHandler(flowStep === "vehicle" && pickupSelected, () => { if (!sendingKey) restartPlaces(); }, 20);
   const selectedVehicleCardEl = selectedCategory != null ? (
     /* The vehicle the customer is booking: its picture, name and weight, and the fare once the route is known (shown on the Drop step and the confirm page). */
     <div data-selected-vehicle className="mt-1 rounded-2xl p-3 flex items-center gap-3" style={{ background: "linear-gradient(160deg, rgba(0,168,84,0.12), rgba(255,255,255,0.98) 60%)", border: `2px solid ${C.success}` }}>
@@ -7681,7 +7690,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
           {pickupSelected && flowStep === "drop" && (
             <>
               {/* OWNER 2026-12-08: ONE screen after the vehicle is chosen -- the Drop box FIRST, then "Change vehicle" and the vehicle card, then the fare / distance / day, and "Book now" at the very bottom, greyed out until Pickup + Drop (+ the day in Advance) are all filled. No separate confirm page any more. */}
-              {dropFormEl}
+              {dropSelected && typingField !== "drop" && !samePlaces ? dropShortEl : dropFormEl}
               {samePlaces && (
                 // Pickup and Drop read as the same place (see isSameLocation) -- the flow cannot move on.
                 <div className="text-center text-sm font-bold rounded-xl py-3 px-4" style={{ color: C.safety, background: "rgba(139,0,0,0.08)", border: `1.5px solid rgba(139,0,0,0.3)` }}>
@@ -7695,9 +7704,6 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                 <div data-est-km className="text-base font-extrabold min-w-0 break-words" style={{ color: C.ink }}>
                   {estKm != null && `${lang === "en" ? "Distance:" : lang === "mr" ? "अंतर:" : "दूरी:"} ${estKm} ${lang === "en" ? "km" : "किमी"}`}
                 </div>
-                <button type="button" data-change-places disabled={!!sendingKey} onClick={restartPlaces} className="shrink-0 py-2 text-xs font-bold underline underline-offset-2" style={{ color: C.inkSoft }}>
-                  {lang === "en" ? "Change pickup / drop" : lang === "mr" ? "पिकअप / ड्रॉप बदला" : "पिकअप / ड्रॉप बदलें"}
-                </button>
               </div>
               {placesReady && returnFareNote}
               {dayButtonsEl}
