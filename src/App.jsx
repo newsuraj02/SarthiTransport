@@ -43,7 +43,7 @@ import { cleanNameInput, isValidPersonName, digitsOnly, cleanVehicleNumberInput,
 import { isGenericPlaceTypes, isGenericPlaceName } from "./placeSpecificity.js";
 import { isInsidePune } from "./serviceArea.js";
 import VehicleModelPicker from "./VehicleModelPicker.jsx";
-import { VEHICLE_CHOICE_SAVED, resolveVehicleChoice, isSaneCapacityKg, looksLikeVehicleName } from "./vehicleModels.js";
+import { VEHICLE_CHOICE_SAVED, resolveVehicleChoice, savedVehicleChoice, keepSavedVehicle, isSaneCapacityKg, looksLikeVehicleName } from "./vehicleModels.js";
 import { signOut } from "firebase/auth";
 import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessage, OTP_RESEND_SECONDS } from "./phoneOtp.js";
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
@@ -10670,10 +10670,14 @@ function DriverKyc({ driver, setDriver, vehicleTypes, addVehicleType, lang, step
   // typed vehicle name. "My model is not listed" asks for a weight category instead. A driver who already has a vehicle saved can keep it ("saved"), so opening
   // the form never rewrites a weight. Resolved to a vehicleTypes entry (reusing a matching one by name, or creating one) only at submit time.
   const savedVehicle = { name: existingVehicleType ? (existingVehicleType.labelEn || existingVehicleType.label) : (driver.vehicleSpec?.type || ""), kg: Number(driver.vehicleSpec?.capacityKg) || 0 };
-  const [vehicleChoice, setVehicleChoice] = usePersistedState("sarthi_driverKyc_vehicleChoice", savedVehicle.name && looksLikeVehicleName(savedVehicle.name) && isSaneCapacityKg(savedVehicle.kg) ? VEHICLE_CHOICE_SAVED : "", !deferred);
-  const [vehicleCategory, setVehicleCategory] = usePersistedState("sarthi_driverKyc_vehicleCategory", null, !deferred);
+  // OWNER 2026-12-09: there is NO "Keep my current vehicle" row any more -- the driver's saved vehicle is PRE-SELECTED in the list (savedVehicleChoice); an old vehicle that is not in the list is kept untouched
+  // while nothing is picked (keepSavedVehicle). A persisted draft from the old build may still hold the retired "saved" choice -- it is read as the pre-selected row.
   const categoryOptions = customerListCategoryOptions(lang);
-  const pickedVehicle = resolveVehicleChoice(vehicleChoice, { categoryOptions, categoryIndex: vehicleCategory, saved: savedVehicle });
+  const savedDefault = savedVehicleChoice(savedVehicle, categoryOptions);
+  const [vehicleChoiceRaw, setVehicleChoice] = usePersistedState("sarthi_driverKyc_vehicleChoice", savedDefault.choice, !deferred);
+  const vehicleChoice = vehicleChoiceRaw === VEHICLE_CHOICE_SAVED ? savedDefault.choice : vehicleChoiceRaw;
+  const [vehicleCategory, setVehicleCategory] = usePersistedState("sarthi_driverKyc_vehicleCategory", savedDefault.categoryIndex, !deferred);
+  const pickedVehicle = resolveVehicleChoice(vehicleChoice, { categoryOptions, categoryIndex: vehicleCategory, saved: savedVehicle }) || (vehicleChoice === "" ? keepSavedVehicle(savedVehicle) : null);
   const vehicleTypeName = pickedVehicle ? pickedVehicle.name : "";
   const capacityKg = pickedVehicle ? String(pickedVehicle.kg) : "";
   useEffect(() => { try { localStorage.removeItem("sarthi_driverKyc_photoSide"); sessionStorage.removeItem("sarthi_driverKyc_photoSide"); } catch { /* storage blocked: nothing to forget */ } }, []); // the side-photo draft is gone (owner 2026-11-25)

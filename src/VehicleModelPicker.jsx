@@ -1,7 +1,7 @@
 // "Which vehicle do you drive?" -- (owner 2026-11-13: NO company dropdown any more -- ONE list of "Company Model" rows, each with its weight, and a search box; the same picker everywhere.) -- (the company's models show as a list with their weights below the company box, not a second dropdown) -- the ONE picker used by the Driver KYC form and by Admin's driver edit forms (owner 2026-11-10). Company -> Model, from the sheet
 // (src/vehicleModels.js); the weight is filled in from the sheet and shown read-only, there is NO weight box. (owner 2026-11-10: the "My model is not listed" option was removed -- a vehicle must be picked from the list.) It imports nothing from App.jsx (App and AdminPanel pass the colours, styles and category options in), so there is no import cycle.
 import React from "react";
-import { VEHICLE_MODEL_CATALOG, VEHICLE_CHOICE_SAVED, VEHICLE_CHOICE_OTHER, vehicleModelChoice, isSaneCapacityKg, looksLikeVehicleName, vehicleNameWithoutCompany } from "./vehicleModels.js";
+import { VEHICLE_MODEL_CATALOG, VEHICLE_CHOICE_OTHER, vehicleModelChoice, looksLikeVehicleName, vehicleNameWithoutCompany } from "./vehicleModels.js";
 
 const T = (lang, en, hi, mr) => (lang === "en" ? en : lang === "mr" ? (mr || hi) : hi);
 
@@ -13,7 +13,6 @@ export default function VehicleModelPicker({
   inputCls, inputStyle, labelColor, requiredColor, okColor,
 }) {
   const savedNameJunk = !!(saved && String(saved.name || "").trim() && !looksLikeVehicleName(saved.name)); // 2026-11-13: free text typed before 10 Nov is never offered back
-  const hasSaved = !!(saved && String(saved.name || "").trim() && !savedNameJunk && isSaneCapacityKg(saved.kg));
   const lbl = "text-xs font-semibold mb-1 block";
   const req = <span style={{ color: requiredColor }}> *</span>;
   const rows = FLAT_MODELS;
@@ -28,9 +27,6 @@ export default function VehicleModelPicker({
       {/* ONE "Select vehicle" dropdown (owner 2026-11-15): every vehicle is an option, only the picked one shows while it is closed. A native select = the phone's own picker, identical in every form. */}
       <select data-vehicle-select value={choice || ""} onChange={(e) => setChoice(e.target.value)} className={`${inputCls} mb-2.5`} style={inputStyle}>
         <option value="">{T(lang, "Select vehicle", "गाड़ी चुनें", "गाडी निवडा")}</option>
-        {hasSaved && (
-          <option value={VEHICLE_CHOICE_SAVED} data-vehicle-keep>{T(lang, "Keep my current vehicle", "मेरी मौजूदा गाड़ी रखें", "माझी सध्याची गाडी ठेवा")}: {vehicleNameWithoutCompany(saved.name)} · {saved.kg} {T(lang, "kg", "किग्रा", "किग्रॅ")}</option>
-        )}
         {rows.map((r) => (
           <option key={r.choice} value={r.choice} data-vehicle-model={r.label} data-vehicle-model-kg={r.kg}>{r.label} · {r.kg} {T(lang, "kg", "किग्रा", "किग्रॅ")}</option>
         ))}

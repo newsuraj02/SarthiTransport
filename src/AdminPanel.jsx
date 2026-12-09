@@ -48,7 +48,7 @@ import {
   LocationField, PhotoPicker, RouteLine, ReturnTripTag, SafeImage, StatTile,
 } from "./App.jsx";
 import VehicleModelPicker from "./VehicleModelPicker.jsx";
-import { VEHICLE_CHOICE_SAVED, resolveVehicleChoice, isSaneCapacityKg, looksLikeVehicleName } from "./vehicleModels.js";
+import { resolveVehicleChoice, savedVehicleChoice, keepSavedVehicle } from "./vehicleModels.js";
 
 // ADMIN'S DRIVER EDIT FORMS USE THE SAME VEHICLE PICKER AS THE DRIVER KYC FORM (owner 2026-11-10: "make this consistent throughout the Admin and Driver, in every form where category is
 // entered"): company -> model (weight from the sheet), or "my model is not listed" + a weight category, or "keep the current vehicle" (only offered while the saved weight is sane).
@@ -57,15 +57,17 @@ function adminVehicleDraft(d, vehicleTypes) {
   const t = (vehicleTypes || []).find((v) => v.key === d.vehicleSpec?.type);
   const savedName = t ? (t.labelEn || t.label) : (d.vehicleSpec?.type || "");
   const savedKg = Number(d.vehicleSpec?.capacityKg) || 0;
-  return { savedName, savedKg, vehicleChoice: savedName && looksLikeVehicleName(savedName) && isSaneCapacityKg(savedKg) ? VEHICLE_CHOICE_SAVED : "", vehicleCategory: null };
+  const def = savedVehicleChoice({ name: savedName, kg: savedKg }, customerListCategoryOptions("en")); // the saved vehicle is PRE-SELECTED in the list (owner 2026-12-09: no "Keep my current vehicle" row)
+  return { savedName, savedKg, vehicleChoice: def.choice, vehicleCategory: def.categoryIndex };
 }
 function adminPickedVehicle(draft) {
-  return resolveVehicleChoice(draft.vehicleChoice || "", { categoryOptions: customerListCategoryOptions("en"), categoryIndex: draft.vehicleCategory, saved: { name: draft.savedName, kg: draft.savedKg } });
+  const saved = { name: draft.savedName, kg: draft.savedKg };
+  return resolveVehicleChoice(draft.vehicleChoice || "", { categoryOptions: customerListCategoryOptions("en"), categoryIndex: draft.vehicleCategory, saved }) || (!draft.vehicleChoice ? keepSavedVehicle(saved) : null);
 }
 function adminVehiclePatch(draft, vehicleTypes, addVehicleType) {
   const picked = adminPickedVehicle(draft);
   if (!picked) return null;
-  if (draft.vehicleChoice === VEHICLE_CHOICE_SAVED) return { keep: true };
+  if (!draft.vehicleChoice || draft.vehicleChoice === "saved") return { keep: true }; // nothing picked and the saved vehicle is sane = leave type + weight as they are
   return { type: vehicleTypeKeyForName(picked.name, picked.kg, vehicleTypes, addVehicleType), capacityKg: picked.kg, vehicleCompany: picked.company || null, vehicleModel: picked.model || null };
 }
 function AdminVehiclePick({ draft, setDraft, lang }) {

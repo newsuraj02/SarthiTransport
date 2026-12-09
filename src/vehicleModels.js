@@ -66,9 +66,33 @@ export function vehicleNameWithoutCompany(name) {
   for (const c of VEHICLE_MODEL_CATALOG) { const p = `${c.company} `; if (n.toLowerCase().startsWith(p.toLowerCase()) && n.length > p.length) return n.slice(p.length); }
   return n;
 }
-export const VEHICLE_CHOICE_SAVED = "saved";   // "keep my current vehicle" (a driver who already has one saved)
+export const VEHICLE_CHOICE_SAVED = "saved";   // OLD "keep my current vehicle" choice (owner 2026-12-09: the row is GONE -- nothing offers it or defaults to it; only an old persisted draft can still hold it)
 export const VEHICLE_CHOICE_OTHER = "other";   // "my model is not listed" -> a weight category is picked
 export const vehicleModelChoice = (ci, mi) => `m:${ci}:${mi}`;
+// OWNER 2026-12-09 ("Remove 'meri maujuda gaadi rakhe' permanently ... the Maxima vehicle is already in the list so why does this appear every time"): a driver who already has a vehicle used to start on a
+// separate "Keep my current vehicle: <name>" row that DUPLICATED the very model sitting in the list. Now the saved vehicle is simply PRE-SELECTED in the list: a catalogue "Company Model" (or the bare model name)
+// -> that row; a vehicle saved through "Other" (its name is a weight-category name at that category's limit) -> "Other" + that category; anything else (an old free-text name) -> nothing is pre-selected
+// (the driver picks again; Admin / the KYC form still keep an untouched sane saved vehicle, see keepSavedVehicle).
+export function savedVehicleChoice(saved, categoryOptions = []) {
+  const name = String((saved && saved.name) || "").trim().toLowerCase();
+  const kg = Number(saved && saved.kg);
+  if (!name) return { choice: "", categoryIndex: null };
+  for (let ci = 0; ci < VEHICLE_MODEL_CATALOG.length; ci++) {
+    const c = VEHICLE_MODEL_CATALOG[ci];
+    for (let mi = 0; mi < c.models.length; mi++) {
+      const full = `${c.company} ${c.models[mi].name}`.toLowerCase();
+      if (name === full || name === c.models[mi].name.toLowerCase()) return { choice: vehicleModelChoice(ci, mi), categoryIndex: null };
+    }
+  }
+  const opt = categoryOptions.find((o) => String(o.nameEn || "").toLowerCase() === name && Number(o.capacityKg) === kg);
+  if (opt) return { choice: VEHICLE_CHOICE_OTHER, categoryIndex: opt.index };
+  return { choice: "", categoryIndex: null };
+}
+// An untouched saved vehicle that is still sane is KEPT when nothing is picked (opening a form never rewrites it); junk names / insane weights are not.
+export function keepSavedVehicle(saved) {
+  const kg = Number(saved && saved.kg);
+  return saved && String(saved.name || "").trim() && looksLikeVehicleName(saved.name) && isSaneCapacityKg(kg) ? { name: String(saved.name).trim(), kg, company: null, model: null } : null;
+}
 export function parseVehicleModelChoice(choice) {
   const m = /^m:(\d+):(\d+)$/.exec(String(choice || ""));
   if (!m) return null;

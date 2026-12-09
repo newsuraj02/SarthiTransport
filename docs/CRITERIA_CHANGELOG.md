@@ -1062,3 +1062,8 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-08 -- Map pin removed; Pickup/Drop box is a growing textarea so the whole address is visible
 - changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#LocationField
+
+## 2026-12-09 -- Keep my current vehicle row removed; saved vehicle pre-selected in the list; old non-list vehicle kept untouched
+- changed (9): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#adminVehicleDraft, code:src/AdminPanel.jsx#adminPickedVehicle, code:src/AdminPanel.jsx#adminVehiclePatch, code:src/App.jsx#imports, code:src/App.jsx#DriverKyc, code:src/VehicleModelPicker.jsx
+- added (15): code:src/vehicleModels.js#VEHICLE_MODEL_CATALOG, code:src/vehicleModels.js#MIN_SANE_CAPACITY_KG, code:src/vehicleModels.js#MAX_SANE_CAPACITY_KG, code:src/vehicleModels.js#isSaneCapacityKg, code:src/vehicleModels.js#categoryIndexForKg, code:src/vehicleModels.js#VEHICLE_NAME_JUNK_WORDS, code:src/vehicleModels.js#looksLikeVehicleName, code:src/vehicleModels.js#vehicleNameWithoutCompany, code:src/vehicleModels.js#VEHICLE_CHOICE_SAVED, code:src/vehicleModels.js#VEHICLE_CHOICE_OTHER, code:src/vehicleModels.js#vehicleModelChoice, code:src/vehicleModels.js#savedVehicleChoice, code:src/vehicleModels.js#keepSavedVehicle, code:src/vehicleModels.js#parseVehicleModelChoice, code:src/vehicleModels.js#resolveVehicleChoice
+- removed (1): code:src/vehicleModels.js

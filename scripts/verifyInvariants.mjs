@@ -1084,8 +1084,8 @@ const checks = [
     const names = bad.every((n) => !vm.looksLikeVehicleName(n)) && good.every((n) => vm.looksLikeVehicleName(n));
     const resolve = vm.resolveVehicleChoice(vm.VEHICLE_CHOICE_SAVED, { saved: { name: "meri maujuda gaadi nhi hai.......", kg: 7500 } }) === null && !!vm.resolveVehicleChoice(vm.VEHICLE_CHOICE_SAVED, { saved: { name: "Tata 407", kg: 2500 } });
     const pk = stripComments(read("src/VehicleModelPicker.jsx"), "VehicleModelPicker.jsx"), a = stripComments(app, "App.jsx"), ad = stripComments(admin, "AdminPanel.jsx");
-    const ui = pk.includes("looksLikeVehicleName(saved.name)") && pk.includes("data-vehicle-junk-note") && /hasSaved = !!\(saved && String\(saved\.name \|\| ""\)\.trim\(\) && !savedNameJunk/.test(pk)
-      && a.includes("looksLikeVehicleName(savedVehicle.name) && isSaneCapacityKg(savedVehicle.kg)") && ad.includes("looksLikeVehicleName(savedName) && isSaneCapacityKg(savedKg)");
+    const ui = pk.includes("looksLikeVehicleName(saved.name)") && pk.includes("data-vehicle-junk-note") && !pk.includes("Keep my current vehicle")
+      && a.includes("keepSavedVehicle(savedVehicle)") && ad.includes("keepSavedVehicle(saved)");
     const prob = a.includes('kind: "vehicleName"') && a.includes("driverKycDetailsProblem(d, vehicleTypes)") && ad.includes("partitionDriversByInstallAndKyc(drivers, vehicleTypes)");
     return names && resolve && ui && prob;
   }],
@@ -1207,11 +1207,27 @@ const checks = [
   }],
   ["VEHICLE 'SELECT VEHICLE' DROPDOWN + NO DRIVER-ENTERED SIZES (owner 2026-11-15: 'the Company Model list must be a Select vehicle dropdown, only the selected one shows ... consistent throughout' and 'the dimension is in the Admin driver KYC approval, remove it completely even for the ones who entered it'): the ONE VehicleModelPicker is a native select (every Company Model option + Keep-my-vehicle), used by Driver KYC, both Admin driver forms and the fleet Add-vehicle form; Admin's two edit forms and the driver rows have NO length / width / height box, draft, save or display, and Admin's app deletes the stored vehicleSpec.length / width / height (removeDocFields, only those three)", () => {
     const pk = stripComments(read("src/VehicleModelPicker.jsx"), "VehicleModelPicker.jsx"); const adm = stripComments(read("src/AdminPanel.jsx"), "AdminPanel.jsx"); const app = stripComments(read("src/App.jsx"), "App.jsx"); const fo = stripComments(read("src/FleetOwner.jsx"), "FleetOwner.jsx"); const st = stripComments(read("src/firestoreStore.js"), "firestoreStore.js");
-    const dropdown = pk.includes("<select data-vehicle-select") && !pk.includes('role="radio"') && pk.includes("{rows.map((r) => (") && pk.includes("VEHICLE_CHOICE_SAVED") && app.includes("<VehicleModelPicker") && fo.includes("<VehicleModelPicker") && adm.includes("<VehicleModelPicker");
+    const dropdown = pk.includes("<select data-vehicle-select") && !pk.includes('role="radio"') && pk.includes("{rows.map((r) => (") && !pk.includes("VEHICLE_CHOICE_SAVED") && !pk.includes("data-vehicle-keep") && app.includes("<VehicleModelPicker") && fo.includes("<VehicleModelPicker") && adm.includes("<VehicleModelPicker");
     const noSizes = !/Length \(ft\)|Width \(ft\)|Height \(ft\)/.test(adm) && !/vehicleSpec\??\.(length|width|height)/.test(adm) && !/(approvalEditDraft|editDraft)\.(length|width|height)/.test(adm) && !/\blength: (d|dr)\./.test(adm);
     const purge = st.includes("export async function removeDocFields(") && st.includes("deleteField()") && /removeDocFields\("drivers", id, paths\)/.test(app) && app.includes('["length", "width", "height"].filter(') && /role === "admin" && adminAuth\)\) return;\s*drivers\.forEach/.test(app);
     const customerSizeKept = app.includes("customerListCategoryDims") && app.includes("data-category-dims"); // the customer list's catalog body size (frozen) is NOT a driver-entered size
     return dropdown && noSizes && purge && customerSizeKept;
+  }],
+  ["SAVED VEHICLE IS PRE-SELECTED IN THE LIST; THERE IS NO 'KEEP MY CURRENT VEHICLE' ROW (owner 2026-12-09: 'Remove meri maujuda gaadi rakhen permanently ... the Maxima vehicle is already in the list so why does this appear every time'): a driver whose saved vehicle is a catalogue model starts on THAT row of the list (Bajaj Maxima C -> its own row, not a second 'keep' row); a vehicle saved through 'Other' starts on Other + its category; an old free-text vehicle starts on nothing and is kept untouched while nothing is picked; a junk name is never kept; the picker has no keep option", async () => {
+    const vm = await import(pathToFileURL(join(root, "src", "vehicleModels.js")).href);
+    const cats = [{ index: 2, nameEn: "Mini pickup", capacityKg: 1000 }, { index: 3, nameEn: "Pickup", capacityKg: 1200 }];
+    const find = (company, model) => { const ci = vm.VEHICLE_MODEL_CATALOG.findIndex((c) => c.company === company); const mi = vm.VEHICLE_MODEL_CATALOG[ci].models.findIndex((m) => m.name === model); return vm.vehicleModelChoice(ci, mi); };
+    const maxima = vm.savedVehicleChoice({ name: "Bajaj Maxima C (3-wheeler)", kg: 500 }, cats).choice === find("Bajaj", "Maxima C (3-wheeler)");
+    const bare = vm.savedVehicleChoice({ name: "Maxima C (3-wheeler)", kg: 500 }, cats).choice === find("Bajaj", "Maxima C (3-wheeler)");
+    const ace = vm.savedVehicleChoice({ name: "Tata Motors Ace Gold", kg: 700 }, cats).choice === find("Tata Motors", "Ace Gold");
+    const other = JSON.stringify(vm.savedVehicleChoice({ name: "Pickup", kg: 1200 }, cats)) === JSON.stringify({ choice: vm.VEHICLE_CHOICE_OTHER, categoryIndex: 3 });
+    const legacy = vm.savedVehicleChoice({ name: "Tata 407", kg: 2500 }, cats).choice === "" && vm.savedVehicleChoice({ name: "", kg: 0 }, cats).choice === "";
+    const keep = !!vm.keepSavedVehicle({ name: "Tata 407", kg: 2500 }) && vm.keepSavedVehicle({ name: "meri maujuda gaadi nhi hai.......", kg: 2500 }) === null && vm.keepSavedVehicle({ name: "Tata 407", kg: 1.7 }) === null;
+    const pk = stripComments(read("src/VehicleModelPicker.jsx"), "VehicleModelPicker.jsx"), a = stripComments(app, "App.jsx"), ad = stripComments(admin, "AdminPanel.jsx");
+    const ui = !pk.includes("Keep my current vehicle") && !pk.includes("data-vehicle-keep") && !pk.includes("VEHICLE_CHOICE_SAVED") && !pk.includes("hasSaved");
+    const wired = a.includes('usePersistedState("sarthi_driverKyc_vehicleChoice", savedDefault.choice, !deferred)') && a.includes("vehicleChoiceRaw === VEHICLE_CHOICE_SAVED ? savedDefault.choice : vehicleChoiceRaw") && a.includes("savedVehicleChoice(savedVehicle, categoryOptions)")
+      && ad.includes("savedVehicleChoice({ name: savedName, kg: savedKg }, customerListCategoryOptions(\"en\"))") && !ad.includes("VEHICLE_CHOICE_SAVED");
+    return maxima && bare && ace && other && legacy && keep && ui && wired;
   }],
   ["EVERY PHOTO BOX OFFERS 'TAKE PHOTO' OR 'CHOOSE FROM LIBRARY' (owner 2026-11-15: the fleet 'Add new vehicle' photo boxes in the driver's profile opened a bare file picker): every photo tile goes through the one PhotoPicker sheet; no screen has its own bare <input type=file> for a photo tile (only PhotoPicker itself and the invoice dialog with its two explicit Scan / Upload buttons)", () => {
     const fo = stripComments(read("src/FleetOwner.jsx"), "FleetOwner.jsx"); const adm = stripComments(read("src/AdminPanel.jsx"), "AdminPanel.jsx"); const app = stripComments(read("src/App.jsx"), "App.jsx");
