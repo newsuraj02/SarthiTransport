@@ -1548,6 +1548,18 @@
   "code:twa/generate-project.js": "116163e7dbafccb4",
   "code:twa/package.json": "639d5468308366a6",
   "code:twa/patch-project.js": "3a338323c5b69616",
-  "code:vite.config.js": "9cfe2ea5f53d0117"
+  "code:vite.config.js": "9cfe2ea5f53d0117",
+  "code:scripts/matchAdLeadsToUsers.js#fs": "b2b48405772cc349",
+  "code:scripts/matchAdLeadsToUsers.js#path": "6b7d0275f974a07f",
+  "code:scripts/matchAdLeadsToUsers.js#last10": "f2b49a1a2a155eda",
+  "code:scripts/matchAdLeadsToUsers.js#parseCsv": "65cde7e9d80b3c0e",
+  "code:scripts/matchAdLeadsToUsers.js#pickColumn": "c6f019069fb22c2f",
+  "code:scripts/matchAdLeadsToUsers.js#toMs": "44ef7bebc650d3ad",
+  "code:scripts/matchAdLeadsToUsers.js#csvCell": "ad041cf7b60dcb97",
+  "code:scripts/matchAdLeadsToUsers.js#writeCsv": "d9e6b3db5387a5c6",
+  "code:scripts/matchAdLeadsToUsers.js#driverNeedsKyc": "8e73472c85ff39a3",
+  "code:scripts/matchAdLeadsToUsers.js#matchLeads": "32680cd94788bda4",
+  "code:scripts/matchAdLeadsToUsers.js#exportsList": "8ff5e240269ba879",
+  "code:scripts/matchAdLeadsToUsers.js#other": "4bc34a6b7c812a1b"
  }
 }
