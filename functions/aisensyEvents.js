@@ -20,7 +20,5 @@ function bookingConfirmed(booking, otpDoc, driver) {
   return { to, params: [name, plate], userName: (booking && booking.customerName) || "Customer" };
 }
 
-// "KYC reminder": "Dear <name>, ...": the driver's own name.
-const kycParams = (driver) => [text(driver && driver.name, "Driver", 20)];
 
-module.exports = { newLoadTargets, newLoadParams, bookingConfirmed, kycParams };
+module.exports = { newLoadTargets, newLoadParams, bookingConfirmed };

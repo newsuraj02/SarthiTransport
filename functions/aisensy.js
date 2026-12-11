@@ -1,6 +1,6 @@
-// WhatsApp messages through AiSensy API campaigns (owner 2026-12-03: "Add WhatsApp messages through AiSensy ... otp_login_v3, booking_confirmed_v2, driver_new_load_v2, driver_kyc_reminder_v2").
+// WhatsApp messages through AiSensy API campaigns (owner 2026-12-03: "Add WhatsApp messages through AiSensy ... otp_login_v3, booking_confirmed_v2, driver_new_load_v2").
 // Everything that decides how a WhatsApp message is built, judged and limited lives here, PURE (no Firebase; `fetch` is passed in), so scripts/serverTests/aisensy.cjs runs the real thing.
-// The sibling of functions/smsGateway.js: same four kinds, same "never throws" sender, same config-from-Firestore shape. functions/aisensyFunctions.js does the Firestore / trigger wiring.
+// The sibling of functions/smsGateway.js: same three kinds, same "never throws" sender, same config-from-Firestore shape. functions/aisensyFunctions.js does the Firestore / trigger wiring.
 //
 // THE REQUEST (what was VERIFIED from AiSensy's public pages -- via search results only; the docs sites could not be opened directly from the build sandbox):
 //   POST https://backend.aisensy.com/campaign/t1/api/v2      Content-Type: application/json      (the API key travels INSIDE the body, there is no auth header)
@@ -13,18 +13,18 @@
 //   first test and is fixed in ONE place: `buildRequest`).
 // The API KEY is only ever the Firebase secret AISENSY_API_KEY -- never in Firestore, never in this file, never in a log (`redact`).
 
-const KINDS = ["otp", "bookingConfirmed", "newLoad", "kycReminder"];
+const KINDS = ["otp", "bookingConfirmed", "newLoad"];
 // The campaign names are the template names (owner: "template has the same name").
-const DEFAULT_CAMPAIGN = { otp: "otp_login_v3", bookingConfirmed: "booking_confirmed_v2", newLoad: "driver_new_load_v2", kycReminder: "driver_kyc_reminder_v2" };
-// How many {{n}} variables each template carries (owner): OTP 1 (the code), booking confirmed 2 (driver name, vehicle number), new load 2 (pickup, drop), KYC reminder 1 (driver name).
-const VAR_COUNT = { otp: 1, bookingConfirmed: 2, newLoad: 2, kycReminder: 1 };
+const DEFAULT_CAMPAIGN = { otp: "otp_login_v3", bookingConfirmed: "booking_confirmed_v2", newLoad: "driver_new_load_v2" };
+// How many {{n}} variables each template carries (owner): OTP 1 (the code), booking confirmed 2 (driver name, vehicle number), new load 2 (pickup, drop).
+const VAR_COUNT = { otp: 1, bookingConfirmed: 2, newLoad: 2 };
 // Meta's category of each template (what the owner told us). Only the opt-in rule below depends on it.
-const CATEGORY = { otp: "authentication", bookingConfirmed: "utility", newLoad: "utility", kycReminder: "marketing" };
+const CATEGORY = { otp: "authentication", bookingConfirmed: "utility", newLoad: "utility" };
 // OTP is requested by the person themselves (they typed their number to log in) -> no stored opt-in needed. Everything else is sent ONLY to someone who ticked the WhatsApp box.
-const NEEDS_OPT_IN = { otp: false, bookingConfirmed: true, newLoad: true, kycReminder: true };
+const NEEDS_OPT_IN = { otp: false, bookingConfirmed: true, newLoad: true };
 
 const DEFAULT_API_URL = "https://backend.aisensy.com/campaign/t1/api/v2";
-const DEFAULT_DAILY_LIMIT = 200;      // booking confirmed + new load + KYC reminder together, per India day
+const DEFAULT_DAILY_LIMIT = 200;      // booking confirmed + new load together, per India day
 const DEFAULT_DAILY_OTP_LIMIT = 300;  // OTPs per India day (over it -> the app uses Firebase / SMS instead)
 const SOURCE = "apna-transport-app";
 

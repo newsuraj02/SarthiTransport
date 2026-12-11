@@ -1,7 +1,6 @@
 // DLT SMS Cloud Functions (owner 2026-11-25). Wired into functions/index.js as `Object.assign(exports, require("./smsFunctions")(deps))` -- the dependencies (db, auth, role lookup) are
 // passed in so this file never needs to import index.js. The rules are in smsGateway.js / smsOtp.js / smsEvents.js (pure, tested); this file only reads / writes Firestore and calls the gateway.
 //   requestSmsOtp / verifySmsOtp   -- the sign-up / login OTP (used by the app only while Admin has switched "SMS OTP" on; otherwise the app keeps using Firebase Phone Auth)
-//   sendBulkDriverSms              -- Admin's bulk buttons (KYC reminder); same reply shape as the old WhatsApp bulk callable
 //   sendTestSms                    -- Admin's "Send test SMS" (shows the gateway's own reply)
 //   smsBookingConfirmed            -- trigger: the customer is texted when a driver accepts (the pickup OTP is made)
 //   smsNewLoad                     -- trigger: drivers the ring chose are texted (separate from the frozen ring code; reads `ringTargets`, never writes the ring fields)
@@ -12,7 +11,6 @@ const crypto = require("crypto");
 const gw = require("./smsGateway");
 const otp = require("./smsOtp");
 const ev = require("./smsEvents");
-const wa = require("./whatsappStatus");
 
 const SMS_API_USER = defineSecret("SMS_API_USER");
 const SMS_API_PASSWORD = defineSecret("SMS_API_PASSWORD");
@@ -89,40 +87,13 @@ module.exports = function register({ db, FieldValue, lookupMobileRoles, mobileHa
   Object.defineProperty(out, "__smsProof", { value: { checkSmsProof, consumeSmsProof }, enumerable: false });
 
   // ---- Admin ----
-  const BULK_KINDS = { kycIncomplete: "kycReminder" }; // the other old WhatsApp buttons have no DLT template (yet)
-  out.sendBulkDriverSms = onCall({ region: REGION, secrets: SECRETS, timeoutSeconds: 300 }, async (request) => {
-    if (!isAdmin(request)) throw new HttpsError("permission-denied", "Admin access required.");
-    const { kind, mobiles } = request.data || {};
-    const list = [...new Set((Array.isArray(mobiles) ? mobiles : []).map(gw.cleanMobile).filter(gw.isIndianMobile))].slice(0, 500);
-    if (!list.length) throw new HttpsError("invalid-argument", "mobiles is required.");
-    const smsKind = BULK_KINDS[kind];
-    if (!smsKind) return { ok: false, sent: 0, requested: list.length, reason: "no_template", detail: "There is no DLT SMS template for this message yet -- only the KYC reminder is set up." };
-    const cfg = await loadConfig();
-    const t = gw.templateFor(cfg, smsKind);
-    if (!t.ok) return { ok: false, sent: 0, requested: list.length, reason: t.reason, detail: t.detail };
-    const batchId = `${Date.now()}`; let sent = 0; let failure = null;
-    for (let i = 0; i < list.length; i += 5) {
-      await Promise.all(list.slice(i, i + 5).map(async (m) => {
-        let dsnap = null; try { dsnap = await db.collection("drivers").doc(m).get(); } catch { /* the name is only a greeting */ }
-        const r = await sendOne(cfg, smsKind, m, ev.kycVars(dsnap && dsnap.exists ? dsnap.data() : null));
-        if (r.ok) sent++; else failure = { reason: r.reason, detail: String(r.detail || "").slice(0, 220) };
-        try {
-          const at = Date.now(); const ref = db.collection("whatsappStatus").doc(m); // the ticks / red "!" in Admin's driver rows read this record (delivery receipts are not available, so "accepted by the gateway" = one tick)
-          await ref.set({ mobile: m, lastKind: kind, updatedAt: at }, { merge: true });
-          await ref.update({ [`byKind.${kind}`]: r.ok ? { status: "sent", batchId, submittedAt: at, sentAt: at } : wa.failedSendState(batchId, String(r.detail || r.reason).slice(0, 220), at) });
-        } catch (e) { console.error("[sendBulkDriverSms] could not record the tick:", e.message); }
-      }));
-    }
-    return { ok: sent > 0, sent, requested: list.length, ...(sent < list.length && failure ? failure : {}) };
-  });
-
   out.sendTestSms = onCall({ region: REGION, secrets: SECRETS }, async (request) => {
     if (!isAdmin(request)) throw new HttpsError("permission-denied", "Admin access required.");
     const { kind, mobile } = request.data || {};
     if (!gw.KINDS.includes(kind)) throw new HttpsError("invalid-argument", "Unknown message kind.");
     const cfg = await loadConfig();
     const n = gw.countVars(cfg.templates[kind].text);
-    const sample = { otp: ["123456"], bookingConfirmed: ["Test Driver", "MH12AB1234"], newLoad: ["Pune", "Mumbai"], kycReminder: ["Test Driver"] }[kind].slice(0, n);
+    const sample = { otp: ["123456"], bookingConfirmed: ["Test Driver", "MH12AB1234"], newLoad: ["Pune", "Mumbai"] }[kind].slice(0, n);
     while (sample.length < n) sample.push("test");
     const r = await sendOne(cfg, kind, mobile, sample);
     if (r.ok && kind === "otp") await db.collection("smsConfig").doc("main").set({ otpTestedAt: Date.now() }, { merge: true });

@@ -12443,10 +12443,6 @@ export default function App() {
   // Customer flow sessions (owner 2026-11-12): every tap / step the customers make, newest 400 sessions, Admin only (see src/customerFlow.js).
   const [flowSessions, setFlowSessions] = useState([]);
   useEffect(() => (firestoreReady && role === "admin" && adminAuth ? subscribeRecent("customerFlow", setFlowSessions, "updatedAt", 400) : undefined), authDeps);
-  // WHATSAPP DELIVERY TICKS (owner 2026-11-14): whatsappStatus/{mobile} (written by the Cloud Functions) -> a { mobile: record } map for the ticks in Admin's driver rows.
-  const [waStatusList, setWaStatusList] = useState([]);
-  useEffect(() => (firestoreReady && role === "admin" && adminAuth ? subscribeCollection("whatsappStatus", setWaStatusList, null) : undefined), authDeps);
-  const waStatus = useMemo(() => Object.fromEntries((waStatusList || []).filter((x) => x && x.mobile).map((x) => [x.mobile, x])), [waStatusList]);
   useEffect(() => (firestoreReady ? subscribeCollection("bookings", (rows) => { setBookings(rows); markBookingsLoaded(); }) : undefined), authDeps);
   // Admin reads every alert (see AdminAlerts); customers/drivers now also
   // subscribe so SosScreen's "My Complaints" list can show their own
@@ -13488,7 +13484,7 @@ export default function App() {
         {role === "admin" && adminAuth && (!isNativeApp || adminUnlocked) && (
           <div className="flex-1 overflow-y-auto">
             <Suspense fallback={<AdminLoadingFallback />}>
-              <AdminPanel waStatus={waStatus} deleteEveryRide={deleteEveryRide} deleteRideIds={deleteRideIds} flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} drivers={drivers} customers={allCustomers} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} bookings={bookings} tripLog={tripLog} deleteAllRideHistory={deleteAllRideHistory} deleteSelectedRides={deleteSelectedRides} toggleBlacklist={toggleBlacklist} deleteDriver={deleteDriver} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock}
+              <AdminPanel deleteEveryRide={deleteEveryRide} deleteRideIds={deleteRideIds} flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} drivers={drivers} customers={allCustomers} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} bookings={bookings} tripLog={tripLog} deleteAllRideHistory={deleteAllRideHistory} deleteSelectedRides={deleteSelectedRides} toggleBlacklist={toggleBlacklist} deleteDriver={deleteDriver} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock}
                 commissionPct={commissionPct} setCommissionPct={setCommissionPct} minWallet={minWallet} setMinWallet={setMinWallet}
                 returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct}
                 dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre}

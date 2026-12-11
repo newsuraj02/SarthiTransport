@@ -1,4 +1,4 @@
-// Which SMS goes out when (pure; scripts/serverTests/smsEvents.cjs). Owner 2026-11-25: Booking confirmed, New load, KYC reminder.
+// Which SMS goes out when (pure; scripts/serverTests/smsEvents.cjs). Owner 2026-11-25: Booking confirmed, New load.
 // A DLT variable is usually limited to about 30 characters, so every place name is shortened to its first part.
 const { cleanMobile, isIndianMobile } = require("./smsGateway");
 
@@ -36,7 +36,4 @@ function bookingConfirmedSms(booking, otpDoc, driver) {
   return { to, vars: [shortText(name, 20), shortText(plate, 15)] };
 }
 
-// "KYC reminder": Admin's bulk button. "Dear <name>, ...": the driver's own name (Devanagari names cannot go in an alphanumeric slot, so they become "Driver").
-const kycVars = (driver) => [shortText(latinOr(driver && driver.name, "Driver"), 20)];
-
-module.exports = { VAR_MAX, shortText, latinOr, newLoadTargets, newLoadVars, bookingConfirmedSms, kycVars };
+module.exports = { VAR_MAX, shortText, latinOr, newLoadTargets, newLoadVars, bookingConfirmedSms };

@@ -44,11 +44,11 @@ let bad = 0; const ok = (n, c) => { if (!c) bad++; console.log(`${c ? "ok  " : "
 const req = (data, extra = {}) => ({ data, rawRequest: { headers: { "x-forwarded-for": extra.ip || "1.1.1.1" } }, ...extra });
 const admin = { auth: { token: { admin: true } } };
 const KEY = "secret-AISENSY_API_KEY";
-const cfg = (over = {}, t = {}) => col("aisensyConfig").set("main", { otpTestedAt: 5, templates: { otp: { enabled: true }, bookingConfirmed: { enabled: true }, newLoad: { enabled: true }, kycReminder: { enabled: true }, ...t }, ...over });
+const cfg = (over = {}, t = {}) => col("aisensyConfig").set("main", { otpTestedAt: 5, templates: { otp: { enabled: true }, bookingConfirmed: { enabled: true }, newLoad: { enabled: true }, ...t }, ...over });
 const dayDoc = () => { const k = new Date(T + 5.5 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, ""); return col("waDaily").get("day_" + k); };
 const DAY = 25 * 3600 * 1000;
 (async () => {
-  for (const n of ["requestWhatsappOtp", "sendTestWhatsapp", "sendBulkDriverWhatsapp", "aisensyBookingConfirmed", "aisensyNewLoad", "requestSmsOtp", "smsNewLoad", "smsBookingConfirmed", "verifySmsOtp", "otpSignIn"]) ok(`${n} is exported`, typeof fns[n] === "function");
+  for (const n of ["requestWhatsappOtp", "sendTestWhatsapp", "aisensyBookingConfirmed", "aisensyNewLoad", "requestSmsOtp", "smsNewLoad", "smsBookingConfirmed", "verifySmsOtp", "otpSignIn"]) ok(`${n} is exported`, typeof fns[n] === "function");
 
   // ALL OFF BY DEFAULT
   let r = await fns.requestWhatsappOtp(req({ mobile: "9876543210", role: "customer", mode: "signup" }));
@@ -97,28 +97,17 @@ const DAY = 25 * 3600 * 1000;
   col("aisensyConfig").clear(); const nt = calls.length;
   r = await fns.sendTestWhatsapp({ ...req({ kind: "bookingConfirmed", mobile: "9555555559" }), ...admin });
   ok("a test works while every switch is still OFF (that is the point), with the campaign's own two variables", r.ok === true && calls.length === nt + 1 && calls[nt].body.campaignName === "booking_confirmed_v2" && calls[nt].body.templateParams.length === 2);
-  r = await fns.sendTestWhatsapp({ ...req({ kind: "kycReminder", mobile: "9555555559" }), ...admin }); ok("KYC reminder test uses driver_kyc_reminder_v2 with ONE variable", r.ok && calls[calls.length - 1].body.campaignName === "driver_kyc_reminder_v2" && calls[calls.length - 1].body.templateParams.length === 1);
+  e1 = null; try { await fns.sendTestWhatsapp({ ...req({ kind: "kycReminder", mobile: "9555555559" }), ...admin }); } catch (e) { e1 = e.code; } ok("the KYC reminder message kind is gone (owner 2026-12-11)", e1 === "invalid-argument");
   r = await fns.sendTestWhatsapp({ ...req({ kind: "newLoad", mobile: "9555555559" }), ...admin }); ok("new load test uses driver_new_load_v2 with pickup + drop", r.ok && calls[calls.length - 1].body.campaignName === "driver_new_load_v2" && calls[calls.length - 1].body.templateParams.join("|") === "Pune|Mumbai");
   ok("the OTP switch stays locked until the OTP test succeeds", !(col("aisensyConfig").get("main") || {}).otpTestedAt);
   r = await fns.sendTestWhatsapp({ ...req({ kind: "otp", mobile: "9555555559" }), ...admin }); ok("the OTP test unlocks the OTP switch (otpTestedAt)", r.ok === true && col("aisensyConfig").get("main").otpTestedAt === T);
   global.__noSecrets = true; r = await fns.sendTestWhatsapp({ ...req({ kind: "otp", mobile: "9555555559" }), ...admin }); ok("a test without the secret names AISENSY_API_KEY", r.ok === false && r.reason === "no_api_key" && /AISENSY_API_KEY/.test(r.detail)); global.__noSecrets = false;
 
-  // bulk KYC reminder: opt-in only, daily limit, off switch
-  col("drivers").set("9800000001", { name: "Pooja Shah", whatsappOptIn: true }); col("drivers").set("9800000002", { name: "No Consent" }); col("drivers").set("9800000003", { name: "सुरेश", whatsappOptIn: true });
-  col("drivers").set("9800000004", { name: "Opted4", whatsappOptIn: true }); col("drivers").set("9800000005", { name: "Opted5", whatsappOptIn: true });
-  col("aisensyConfig").clear(); let nb2 = calls.length; r = await fns.sendBulkDriverWhatsapp({ ...req({ kind: "kycIncomplete", mobiles: ["9800000001"] }), ...admin });
-  ok("KYC reminder switched off (the default) -> nothing sent, says why", r.ok === false && r.reason === "disabled" && calls.length === nb2);
-  e1 = null; try { await fns.sendBulkDriverWhatsapp(req({ kind: "kycIncomplete", mobiles: ["9800000001"] })); } catch (e) { e1 = e.code; } ok("bulk needs Admin", e1 === "permission-denied");
-  cfg(); nb2 = calls.length; r = await fns.sendBulkDriverWhatsapp({ ...req({ kind: "kycIncomplete", mobiles: ["9800000001", "9800000002", "9800000003", "bad", "9800000001"] }), ...admin });
-  const sentTo = calls.slice(nb2).map((c) => c.body.templateParams[0]).sort();
-  ok("KYC reminder reaches ONLY opted-in drivers (marketing class), once each, greeting each by name", r.ok === true && r.sent === 2 && r.skippedNoOptIn === 1 && calls.length - nb2 === 2 && sentTo.join("|") === ["Pooja Shah", "सुरेश"].sort().join("|") && calls.slice(nb2).every((c) => c.body.campaignName === "driver_kyc_reminder_v2" && c.body.userName));
-  ok("those messages carry no OTP button", calls.slice(nb2).every((c) => !("buttons" in c.body)));
-  r = await fns.sendBulkDriverWhatsapp({ ...req({ kind: "reinstall", mobiles: ["9800000001"] }), ...admin }); ok("other bulk kinds have no WhatsApp template", r.ok === false && r.reason === "no_template");
-  T += DAY; cfg({ dailyLimit: 2 }); nb2 = calls.length;
-  r = await fns.sendBulkDriverWhatsapp({ ...req({ kind: "kycIncomplete", mobiles: ["9800000001", "9800000003", "9800000004", "9800000005"] }), ...admin });
-  ok("daily limit 2 -> exactly 2 sent, 2 skipped as over the limit (counted), the call does not fail", r.sent === 2 && r.skippedOverLimit === 2 && calls.length - nb2 === 2 && dayDoc().sent === 2 && dayDoc().skipped === 2);
-  T += DAY; nb2 = calls.length; r = await fns.sendBulkDriverWhatsapp({ ...req({ kind: "kycIncomplete", mobiles: ["9800000001", "9800000003"] }), ...admin }); ok("the limit resets on the next India day", r.sent === 2 && calls.length - nb2 === 2 && dayDoc().sent === 2 && dayDoc().skipped === 0);
-  global.__noSecrets = true; nb2 = calls.length; r = await fns.sendBulkDriverWhatsapp({ ...req({ kind: "kycIncomplete", mobiles: ["9800000001"] }), ...admin }); ok("bulk without the secret -> no_api_key, nothing sent", r.ok === false && r.reason === "no_api_key" && calls.length === nb2); global.__noSecrets = false;
+  // the KYC bulk button is gone (owner 2026-12-11): no callable, no kind
+  ok("the bulk KYC WhatsApp callable is gone", !fns.sendBulkDriverWhatsapp && !fns.sendBulkDriverSms);
+  { const wk = require(path.join(__dirname, "../../functions/aisensy.js")); ok("the KYC reminder kind is gone from the WhatsApp message kinds", !wk.KINDS.includes("kycReminder") && !("kycReminder" in wk.DEFAULT_CAMPAIGN) && !("kycReminder" in wk.NEEDS_OPT_IN));
+    const c2 = wk.normalizeConfig({ dailyLimit: 2 }); let d = null; let okN = 0; for (let i = 0; i < 4; i++) { const pl = wk.planDaily(d, c2, "newLoad", T); d = pl.doc; if (pl.ok) okN++; }
+    ok("daily limit 2 -> exactly 2 allowed, the rest skipped and counted (the limit logic the triggers use)", okN === 2 && d.sent === 2 && d.skipped === 2); }
 
   // trigger: booking confirmed
   cfg(); col("customers").set("9123456789", { name: "Asha Patil", whatsappOptIn: true }); col("customers").set("9123456780", { name: "NoConsent" });

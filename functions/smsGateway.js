@@ -9,18 +9,17 @@
 // description but could NOT be tested from here against a live account -- Admin -> Settings -> "Send test SMS" shows the gateway's own reply, so a wrong field shows up as a readable
 // error on the first test and is fixed in ONE place (`buildRequest`). A different DLT gateway only needs `buildRequest` / `judgeGatewayReply` changed.
 
-const KINDS = ["otp", "bookingConfirmed", "newLoad", "kycReminder"];
+const KINDS = ["otp", "bookingConfirmed", "newLoad"];
 
 // The wording suggested for registration on the DLT portal (owner may have registered different words -- paste the REAL registered text in Admin; this is only the default).
-// These are the REGISTERED templates (APTRNS, owner 2026-11-25): OTP_LOGIN_V3 (Transactional), BOOKING_CONFIRMED_V2, DRIVER_NEW_LOAD_V2, DRIVER_KYC_REMINDER_V2 (Service Implicit).
+// These are the REGISTERED templates (APTRNS, owner 2026-11-25): OTP_LOGIN_V3 (Transactional), BOOKING_CONFIRMED_V2, DRIVER_NEW_LOAD_V2 (Service Implicit).
 const DEFAULT_TEXT = {
   otp: "{#numeric#} is your OTP for Apna Transport. Do not share it with anyone. Valid for 10 minutes.",
   bookingConfirmed: "Your Apna Transport booking is confirmed. Driver {#alphanumeric#} and vehicle {#alphanumeric#}. Open the app to track your trip.",
   newLoad: "New load on Apna Transport: pickup {#alphanumeric#}, drop {#alphanumeric#}. Open the app to accept.",
-  kycReminder: "Dear {#alphanumeric#}, your Apna Transport KYC is incomplete. Complete it in the app to start getting loads.",
 };
 // DLT message type per kind (what the gateway calls it); a saved per-message value in Admin wins.
-const DEFAULT_TYPE = { otp: "TRANSACTIONAL", bookingConfirmed: "SERVICE_IMPLICIT", newLoad: "SERVICE_IMPLICIT", kycReminder: "SERVICE_IMPLICIT" };
+const DEFAULT_TYPE = { otp: "TRANSACTIONAL", bookingConfirmed: "SERVICE_IMPLICIT", newLoad: "SERVICE_IMPLICIT" };
 
 const DEFAULT_API_URL = "https://iqsms.airtel.in/api/v1/send-prepaid-sms";
 

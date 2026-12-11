@@ -3,7 +3,6 @@
 //   requestWhatsappOtp        -- the sign-up / login OTP by WhatsApp (used by the app only while Admin switched "WhatsApp OTP" on after a successful test; otherwise / on any failure the app uses SMS, then Firebase)
 //                                The code is CHECKED by the existing verifySmsOtp (same hashed `smsOtps` document, same proof, same otpSignIn) -- nothing about the OTP check changed.
 //   sendTestWhatsapp          -- Admin's "Send test WhatsApp" (works while the switch is still off; shows AiSensy's own reply)
-//   sendBulkDriverWhatsapp    -- Admin's KYC reminder button (opted-in drivers only)
 //   aisensyBookingConfirmed   -- trigger: the customer gets "booking confirmed" when a driver accepts (the pickup OTP is made)
 //   aisensyNewLoad            -- trigger: drivers the ring chose (`ringTargets`, READ ONLY -- the frozen ring code is not touched) get "new load"
 // EVERY switch is OFF until Admin turns it on. The API key is the Firebase secret AISENSY_API_KEY only. A failed / skipped WhatsApp never blocks a login, a booking or the ring.
@@ -100,31 +99,11 @@ module.exports = function register({ db, FieldValue, lookupMobileRoles, mobileHa
     const { kind, mobile } = request.data || {};
     if (!wa.KINDS.includes(kind)) throw new HttpsError("invalid-argument", "Unknown message kind.");
     const cfg = await loadConfig();
-    const sample = { otp: ["123456"], bookingConfirmed: ["Test Driver", "MH12AB1234"], newLoad: ["Pune", "Mumbai"], kycReminder: ["Test Driver"] }[kind];
+    const sample = { otp: ["123456"], bookingConfirmed: ["Test Driver", "MH12AB1234"], newLoad: ["Pune", "Mumbai"] }[kind];
     // A test works while the switch is still off, ignores the opt-in and the daily limit (it goes only to the number Admin typed).
     const r = await send(cfg, kind, mobile, "Apna Transport Test", sample, { ignoreSwitch: true });
     if (r.ok && kind === "otp") await db.collection("aisensyConfig").doc("main").set({ otpTestedAt: Date.now() }, { merge: true });
     return r.ok ? { ok: true, detail: r.detail } : { ok: false, reason: r.reason, detail: r.detail };
-  });
-
-  out.sendBulkDriverWhatsapp = onCall({ region: REGION, secrets: SECRETS, timeoutSeconds: 300 }, async (request) => {
-    if (!isAdmin(request)) throw new HttpsError("permission-denied", "Admin access required.");
-    const { kind, mobiles } = request.data || {};
-    const list = [...new Set((Array.isArray(mobiles) ? mobiles : []).map(wa.cleanMobile).filter(wa.isIndianMobile))].slice(0, 500);
-    if (!list.length) throw new HttpsError("invalid-argument", "mobiles is required.");
-    if (kind !== "kycIncomplete") return { ok: false, sent: 0, requested: list.length, reason: "no_template", detail: "Only the KYC reminder has a WhatsApp template." };
-    const cfg = await loadConfig();
-    if (!cfg.templates.kycReminder.enabled) return { ok: false, sent: 0, requested: list.length, reason: "disabled", detail: "The KYC reminder WhatsApp message is switched off in Admin -> Settings -> WhatsApp (AiSensy)." };
-    if (!apiKey()) return { ok: false, sent: 0, requested: list.length, reason: "no_api_key", detail: "The AiSensy API key is not set (Firebase secret AISENSY_API_KEY)." };
-    let sent = 0, noOptIn = 0, overLimit = 0; let failure = null;
-    for (let i = 0; i < list.length; i += 5) {
-      await Promise.all(list.slice(i, i + 5).map(async (m) => {
-        const d = await readDoc("drivers", m);
-        const r = await guardedSend(cfg, "kycReminder", m, d, (d && d.name) || "Driver", ev.kycParams(d));
-        if (r.ok) sent++; else if (r.reason === "no_opt_in") noOptIn++; else if (r.reason === "over_limit") overLimit++; else failure = { reason: r.reason, detail: String(r.detail || "").slice(0, 220) };
-      }));
-    }
-    return { ok: sent > 0, sent, requested: list.length, skippedNoOptIn: noOptIn, skippedOverLimit: overLimit, ...(failure ? failure : {}) };
   });
 
   // ---- Triggers ----

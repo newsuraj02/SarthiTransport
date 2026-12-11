@@ -23,7 +23,6 @@ import { BOOKING_GROUP_KEYS, groupLiveBookings } from "./bookingGroups";
 import AdminBookForCustomer from "./AdminBookForCustomer.jsx";
 import AdminPickupOtp, { needsAdminPickupOtp } from "./AdminPickupOtp.jsx";
 import { useBackHandler } from "./backButton.js";
-import { WaStatusContext, WaTicks, WaSummary } from "./waTicks.jsx";
 import AdminSmsSettings from "./AdminSmsSettings.jsx";
 import AdminAiSensySettings from "./AdminAiSensySettings.jsx";
 import SettingsDropdown from "./SettingsDropdown.jsx";
@@ -33,7 +32,7 @@ import AdminCustomerFlow from "./AdminCustomerFlow.jsx";
 import AdminHelperLog from "./AdminHelperLog.jsx";
 import AdminSwitchRole from "./AdminSwitchRole.jsx";
 import { buildContactRows, contactsToCsv } from "./contactsExport.js";
-import { adminFirebaseAuth, sendAdminNotification, resolveChangeLogEntry, sendBulkDriverSms, createCsvDownloadLink, runHealthCheckNow, sendBulkDriverWhatsapp } from "./firebaseClient";
+import { adminFirebaseAuth, sendAdminNotification, resolveChangeLogEntry, createCsvDownloadLink, runHealthCheckNow } from "./firebaseClient";
 import { createDoc, removeDoc, subscribeDoc } from "./firestoreStore";
 import {
   C, DEFAULT_EXPENSE_CATEGORIES, DIESEL_BASELINE_PRICE_PER_LITRE, DIESEL_MILEAGE_BY_TIER_MAX_KG, EN_LABELS, FARE_TIER_MAX_KG_UNCAPPED, MR_LABELS,
@@ -168,8 +167,6 @@ function AdminTripRouteLine({ booking, driver, selected, onSelect, mapsOk }) {
     </>
   );
 }
-// Why a bulk SMS send failed, as one short line shown under the red message (owner 2026-11-08: it used to say only "Couldn't send").
-function whatsappFailDetail(r) { return r && !r.ok && (r.reason || r.detail) ? [r.reason, r.detail].filter(Boolean).join(": ").slice(0, 240) : ""; }
 // Fleet owners (owner 2026-11-08): the owner's own record has no vehicle number, so lists show the fleet instead.
 function fleetTag(b) { return b && b.fleetBooking && b.fleetVehicleNumber ? ` · 🚛 ${b.fleetVehicleNumber}` : ""; }
 function driverPlateText(d, lang) {
@@ -833,7 +830,7 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
           <span className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold" style={{ background: C.bg, color: C.inkSoft }}>{i + 1}</span>
           <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{d.name}</div>
         </div>
-        <div className="text-[11px] mt-0.5" style={{ color: C.inkSoft, fontFamily: monoFont }}>{d.mobile}{driverPlateText(d, lang) && driverPlateText(d, lang) !== "—" ? ` · ${driverPlateText(d, lang)}` : ""}<span className="ml-1.5 align-middle"><WaTicks mobile={d.mobile} lang={lang} compact /></span></div>
+        <div className="text-[11px] mt-0.5" style={{ color: C.inkSoft, fontFamily: monoFont }}>{d.mobile}{driverPlateText(d, lang) && driverPlateText(d, lang) !== "—" ? ` · ${driverPlateText(d, lang)}` : ""}<span className="ml-1.5 align-middle"></span></div>
         {reasonText ? <div className="text-[10px] font-bold mt-0.5" style={{ color: reasonColor }}>{reasonText}</div> : null}
       </div>
       {d.mobile && <a href={`tel:${d.mobile}`} className="shrink-0 p-2 rounded-full" style={{ background: C.navy }} aria-label="Call"><Phone size={14} color="#FFFFFF" /></a>}
@@ -858,7 +855,7 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
       renderItem: (d) => (
         <div key={d.id} className="rounded-lg p-2.5 flex items-center justify-between" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
           <div>
-            <div className="text-xs font-bold flex items-center gap-1.5" style={{ color: C.ink }}>{d.name}<WaTicks mobile={d.mobile} lang={lang} compact /></div>
+            <div className="text-xs font-bold flex items-center gap-1.5" style={{ color: C.ink }}>{d.name}</div>
             <div className="text-[11px]" style={{ color: C.inkSoft, fontFamily: monoFont }}>{driverPlateText(d, lang)}</div>
           </div>
         </div>
@@ -915,7 +912,7 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
                     : (lang === "en" ? "Driver" : lang === "mr" ? "ड्रायव्हर" : "ड्राइवर")}
                 </span>
               </div>
-              <div className="text-[10px] flex items-center gap-1.5" style={{ color: C.inkSoft, fontFamily: monoFont }}>{d.mobile}<WaTicks mobile={d.mobile} lang={lang} compact /></div>
+              <div className="text-[10px] flex items-center gap-1.5" style={{ color: C.inkSoft, fontFamily: monoFont }}>{d.mobile}</div>
               <div className="text-[11px]" style={{ color: C.inkSoft, fontFamily: monoFont }}>{driverPlateText(d, lang)}</div>
             </div>
             {d.blacklisted ? (
@@ -3187,16 +3184,6 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   const [boxPick, setBoxPick] = useState({ gps: "on", kyc: "incomplete", status: "on" });
   const [openBox, setOpenBox] = useState(null); // null = the boxes screen | gps | kyc | status | wallet | all
   useBackHandler(!!openBox, () => setOpenBox(null), 10);
-  // MESSAGE ALL (owner 2026-11-03, handwritten note; since 2026-11-25 a DLT SMS, MSG91 was removed): the KYC "Incomplete" side gets one bulk SMS button (the approved template
-  // DRIVER_KYC_REMINDER_V2, see sendBulkDriverSms). Drivers already messaged TODAY are skipped; the count is shown first. (The Off Duty / Uninstalled / GPS-off buttons were
-  // removed: they have no approved template.)
-  const [kycMsgSentMap, setKycMsgSentMap] = usePersistedState("sarthi_driverListKycMsgSent", {});
-  const [msgSending, setMsgSending] = useState(false);
-  const [msgResult, setMsgResult] = useState(null);
-  // WhatsApp KYC reminder (owner 2026-12-03, AiSensy campaign driver_kyc_reminder_v2): its own button and its own "messaged today" memory, next to the SMS one. Reaches only drivers who agreed to WhatsApp.
-  const [kycWaSentMap, setKycWaSentMap] = usePersistedState("sarthi_driverListKycWaSent", {});
-  const [waSending, setWaSending] = useState(false);
-  const [waResult, setWaResult] = useState(null);
   // "Called this round" tracking for every driver card's Call button (see
   // renderRow) -- same round-robin pattern as detailPages.uninstalled in
   // AdminFleet (owner request, 2026-10-25): tapping Call disables that
@@ -3299,7 +3286,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
           <SafeImage src={d.photo?.url || d.docs?.photo?.url} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" fallback={<div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ background: C.marigoldDeep }}><UserCircle2 size={20} color="#FFFFFF" /></div>} />
           <div className="flex-1 min-w-0">
             <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{d.name || "—"}</div>
-            <div className="text-[10px] font-bold flex items-center gap-1.5" style={{ color: C.ink, fontFamily: monoFont }}>{d.mobile}<WaTicks mobile={d.mobile} lang={lang} compact /></div>
+            <div className="text-[10px] font-bold flex items-center gap-1.5" style={{ color: C.ink, fontFamily: monoFont }}>{d.mobile}</div>
           </div>
           {called ? (
             <div onDoubleClick={() => unmarkDriverCalled(d.mobile)} className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: "#9AA3B0" }}>
@@ -3452,30 +3439,6 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   const openOpt = openDef?.opts?.find((o) => o.v === boxPick[openBox]);
   const shownList = openBox === "all" ? bySection(totalInstalled) : openDef ? (openOpt ? openOpt.list : openDef.list) : [];
   const shownTitle = openBox === "all" ? L3("All Drivers", "सर्व ड्रायव्हर", "सभी ड्राइवर") : openDef?.title;
-  const msgKind = openBox === "kyc" && boxPick.kyc === "incomplete" ? "kycIncomplete" : null;
-  const msgSentMap = kycMsgSentMap;
-  const msgToday = localDateKey();
-  const msgTargets = msgKind ? shownList.filter((d) => d.mobile && msgSentMap[d.mobile] !== msgToday) : [];
-  const sendDriverListMessage = async () => {
-    if (msgSending || !msgKind || msgTargets.length === 0) return;
-    setMsgSending(true); setMsgResult(null);
-    const result = await sendBulkDriverSms(msgKind, msgTargets.map((d) => d.mobile));
-    if (result.ok) {
-      const stamp = Object.fromEntries(msgTargets.map((d) => [d.mobile, msgToday]));
-      setKycMsgSentMap((prev) => ({ ...prev, ...stamp }));
-    }
-    setMsgResult({ kind: msgKind, ...result });
-    setMsgSending(false);
-  };
-  const waTargets = msgKind ? shownList.filter((d) => d.mobile && kycWaSentMap[d.mobile] !== msgToday) : [];
-  const sendDriverListWhatsapp = async () => {
-    if (waSending || !msgKind || waTargets.length === 0) return;
-    setWaSending(true); setWaResult(null);
-    const result = await sendBulkDriverWhatsapp(msgKind, waTargets.map((d) => d.mobile));
-    if (result.ok) setKycWaSentMap((prev) => ({ ...prev, ...Object.fromEntries(waTargets.map((d) => [d.mobile, msgToday])) }));
-    setWaResult({ kind: msgKind, ...result });
-    setWaSending(false);
-  };
 
   if (openBox) {
     return (
@@ -3496,52 +3459,6 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
                 </button>
               );
             })}
-          </div>
-        )}
-        {msgKind && shownList.length > 0 && (
-          <div data-driver-message-bar className="mb-3">
-            {msgTargets.length > 0 ? (
-              <button type="button" disabled={msgSending} onClick={sendDriverListMessage}
-                className="w-full rounded-lg py-3 font-bold text-sm flex items-center justify-center gap-1.5 text-white" style={{ background: msgSending ? "#9AA3B0" : C.success }}>
-                <MessageCircle size={14} />
-                {msgSending
-                  ? L3("Sending…", "पाठवत आहे…", "भेजा जा रहा है…")
-                  : L3(`SMS all ${msgTargets.length} drivers`, `सर्व ${msgTargets.length} ड्रायव्हर्सना SMS पाठवा`, `सभी ${msgTargets.length} ड्राइवरों को SMS भेजें`)}
-              </button>
-            ) : (
-              <div className="w-full rounded-lg py-3 font-bold text-sm flex items-center justify-center gap-1.5" style={{ background: "#E5EAF2", color: "#9AA3B0" }}>
-                <CheckCircle2 size={14} />
-                {L3("Everyone messaged today", "आज सर्वांना मेसेज केला", "आज सभी को मेसेज किया गया")}
-              </div>
-            )}
-            {msgKind && <WaSummary mobiles={shownList.map((x) => x.mobile)} kind={msgKind} lang={lang} />}
-            {msgResult?.kind === msgKind && (
-              <div className="rounded-lg p-2 mt-2 text-xs font-bold text-center" style={{ background: msgResult.ok ? C.success : C.safety, color: "#fff" }}>
-                {msgResult.ok
-                  ? L3(`Sent to ${msgResult.sent} drivers.`, `${msgResult.sent} ड्रायव्हर्सना पाठवले.`, `${msgResult.sent} ड्राइवरों को भेजा गया।`)
-                  : L3("Couldn't send — try again.", "पाठवता आले नाही — पुन्हा प्रयत्न करा.", "भेजा नहीं जा सका — फिर कोशिश करें।")}
-                {whatsappFailDetail(msgResult) && <div data-whatsapp-fail-detail className="mt-1 text-[10px] font-normal break-words opacity-90">{whatsappFailDetail(msgResult)}</div>}
-              </div>
-            )}
-            {/* WhatsApp (AiSensy) KYC reminder: ONLY drivers who agreed to WhatsApp are messaged; the switch lives in Settings -> WhatsApp (AiSensy) and is OFF until Admin turns it on. */}
-            {waTargets.length > 0 && (
-              <button type="button" data-kyc-whatsapp-button disabled={waSending} onClick={sendDriverListWhatsapp}
-                className="w-full mt-2 rounded-lg py-3 font-bold text-sm flex items-center justify-center gap-1.5 text-white" style={{ background: waSending ? "#9AA3B0" : "#25D366" }}>
-                <MessageCircle size={14} />
-                {waSending
-                  ? L3("Sending…", "पाठवत आहे…", "भेजा जा रहा है…")
-                  : L3(`WhatsApp reminder (agreed drivers only)`, `WhatsApp रिमाइंडर (फक्त सहमत ड्रायव्हर्सना)`, `WhatsApp रिमाइंडर (सिर्फ़ सहमत ड्राइवरों को)`)}
-              </button>
-            )}
-            {waResult?.kind === msgKind && (
-              <div data-kyc-whatsapp-result className="rounded-lg p-2 mt-2 text-xs font-bold text-center" style={{ background: waResult.ok ? C.success : C.safety, color: "#fff" }}>
-                {waResult.ok
-                  ? L3(`WhatsApp sent to ${waResult.sent} drivers.`, `${waResult.sent} ड्रायव्हर्सना WhatsApp पाठवले.`, `${waResult.sent} ड्राइवरों को WhatsApp भेजा गया।`)
-                  : L3("WhatsApp not sent.", "WhatsApp पाठवले नाही.", "WhatsApp नहीं भेजा गया।")}
-                {(waResult.skippedNoOptIn > 0 || waResult.skippedOverLimit > 0) && <div className="mt-1 text-[10px] font-normal">{L3(`${waResult.skippedNoOptIn || 0} skipped: did not agree to WhatsApp · ${waResult.skippedOverLimit || 0} skipped: daily limit`, `${waResult.skippedNoOptIn || 0} वगळले: WhatsApp ला सहमती नाही · ${waResult.skippedOverLimit || 0} वगळले: दैनिक मर्यादा`, `${waResult.skippedNoOptIn || 0} छोड़े: WhatsApp की सहमति नहीं · ${waResult.skippedOverLimit || 0} छोड़े: दैनिक सीमा`)}</div>}
-                {!waResult.ok && (waResult.detail || waResult.reason) && <div data-kyc-whatsapp-fail className="mt-1 text-[10px] font-normal break-words opacity-90">{String(waResult.detail || waResult.reason).slice(0, 220)}</div>}
-              </div>
-            )}
           </div>
         )}
         <div className="space-y-2">
@@ -4795,7 +4712,7 @@ function AdminExpenses({ expenses, expenseCategories, addExpense, addExpenseCate
   );
 }
 
-export function AdminPanel({ deleteEveryRide, deleteRideIds, toggleCustomerBlock, waStatus, flowSessions, deleteCustomerFlowSessions, drivers, customers, updateDriverKyc, updateDriverVehicleSpec, bookings, tripLog, deleteAllRideHistory, deleteSelectedRides, toggleBlacklist, deleteDriver, deleteCustomer, commissionPct, setCommissionPct, minWallet, setMinWallet, returnPct, setReturnPct, marketAdjustPct, setMarketAdjustPct, bonusPct, setBonusPct, latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, fareTiers, lang, onLogout, withdrawals, approveWithdrawal, rechargeRequests, approveRecharge, rejectRecharge, vehicleTypes, addVehicleType, addManualDriver, expenses, expenseCategories, addExpense, addExpenseCategory, adminNotifications, deleteAdminNotification, bugs, setBugStatus, addBug, routeFares, adminRouteFares, adminRouteFaresError, systemHealth, dieselPricePerLitre, setDieselPricePerLitre, fleetVehicles, fleetPrivate, setFleetKyc }) {
+export function AdminPanel({ deleteEveryRide, deleteRideIds, toggleCustomerBlock, flowSessions, deleteCustomerFlowSessions, drivers, customers, updateDriverKyc, updateDriverVehicleSpec, bookings, tripLog, deleteAllRideHistory, deleteSelectedRides, toggleBlacklist, deleteDriver, deleteCustomer, commissionPct, setCommissionPct, minWallet, setMinWallet, returnPct, setReturnPct, marketAdjustPct, setMarketAdjustPct, bonusPct, setBonusPct, latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, fareTiers, lang, onLogout, withdrawals, approveWithdrawal, rechargeRequests, approveRecharge, rejectRecharge, vehicleTypes, addVehicleType, addManualDriver, expenses, expenseCategories, addExpense, addExpenseCategory, adminNotifications, deleteAdminNotification, bugs, setBugStatus, addBug, routeFares, adminRouteFares, adminRouteFaresError, systemHealth, dieselPricePerLitre, setDieselPricePerLitre, fleetVehicles, fleetPrivate, setFleetKyc }) {
   const [tab, setTab] = useState("fleet");
   useBackHandler(tab !== "fleet", () => setTab("fleet"), 0); // Android Back from any Admin tab = the Live Dashboard
   // Launcher-icon number (owner 2026-11-25): pending withdrawal / recharge requests + drivers waiting for KYC approval + live bookings. Needs the native badge plugin.
@@ -4815,7 +4732,6 @@ export function AdminPanel({ deleteEveryRide, deleteRideIds, toggleCustomerBlock
   // a separate "Pending KYC approvals" tile.
   const tabs = [["fleet", "लाइव डैशबोर्ड", MapPinned], ["bookings", "बुकिंग्स", CalendarCheck], ["drivers", "ड्राइवर", ClipboardList], ["customers", "कस्टमर", UserCircle2], ["finance", "फायनान्स", BarChart3], ["rates", "रेट्स व डीज़ल", Fuel], ["changelog", "चेंज लॉग", History], ["notify", "सूचना भेजें", Bell], ["settings", "सिस्टम सेटिंग्स", Settings2]];
   return (
-    <WaStatusContext.Provider value={waStatus || {}}>
     <div className="p-5">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
@@ -4853,6 +4769,5 @@ export function AdminPanel({ deleteEveryRide, deleteRideIds, toggleCustomerBlock
       {tab === "notify" && <AdminNotify drivers={drivers} customers={customers} adminNotifications={adminNotifications} deleteAdminNotification={deleteAdminNotification} lang={lang} />}
       {tab === "settings" && <AdminSettings drivers={drivers} customers={customers} bookings={bookings} latestVersionCode={latestVersionCode} setLatestVersionCode={setLatestVersionCode} updateUrl={updateUrl} setUpdateUrl={setUpdateUrl} lang={lang} />}
     </div>
-    </WaStatusContext.Provider>
   );
 }

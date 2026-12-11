@@ -185,22 +185,6 @@ export async function sendAdminNotification(target, message, audience = "driver"
   }
 }
 
-// Sends the DLT SMS to every driver in `mobiles` (functions/smsFunctions.js: sendBulkDriverSms). Only kind "kycIncomplete" has an approved template.
-// Always resolves (never throws) with { ok, sent?, requested?, reason?, detail? }.
-export async function sendBulkDriverSms(kind, mobiles) {
-  const functions = functionsByRole[activeRole];
-  if (!functions) return { ok: false, reason: "not_configured" };
-  try {
-    const call = httpsCallable(functions, "sendBulkDriverSms"); // DLT SMS (owner 2026-11-25: MSG91 / WhatsApp bulk was removed)
-    const result = await call({ kind, mobiles });
-    return result.data;
-  } catch (e) {
-    console.error("[bulkSms] callable failed", e);
-    // The real reason (permission, SMS not set up, network ...) travels to Admin's screen instead of a bare "error".
-    return { ok: false, reason: String(e?.code || "error").replace("functions/", ""), detail: String(e?.message || "").slice(0, 220) };
-  }
-}
-
 // ADMIN BOOKS ON BEHALF OF A CUSTOMER (owner 2026-11-12; functions/index.js: adminBookForCustomer). Creates the trip already assigned to the driver Admin phoned and
 // who agreed; the customer pays the driver directly. Never throws: { ok, bookingId? , reason?, message? }.
 export async function adminBookForCustomer(data) {
@@ -703,19 +687,6 @@ export async function sendTestWhatsapp(kind, mobile) {
     return { ok: false, reason: String(e?.code || "error").replace("functions/", ""), detail: String(e?.message || "").slice(0, 220) };
   }
 }
-// Admin's KYC-reminder WhatsApp button: only drivers who agreed to WhatsApp are messaged. { ok, sent?, requested?, skippedNoOptIn?, skippedOverLimit?, reason?, detail? }.
-export async function sendBulkDriverWhatsapp(kind, mobiles) {
-  const functions = functionsByRole[activeRole];
-  if (!functions) return { ok: false, reason: "not_configured" };
-  try {
-    const result = await httpsCallable(functions, "sendBulkDriverWhatsapp")({ kind, mobiles });
-    return result.data;
-  } catch (e) {
-    console.error("[bulkWhatsapp] callable failed", e);
-    return { ok: false, reason: String(e?.code || "error").replace("functions/", ""), detail: String(e?.message || "").slice(0, 220) };
-  }
-}
-
 // DLT SMS (owner 2026-11-25; functions/smsFunctions.js): Admin's "Send test SMS". Never throws: { ok, detail?, reason? }.
 export async function sendTestSms(kind, mobile) {
   const functions = functionsByRole[activeRole];

@@ -1,6 +1,6 @@
 // WhatsApp consent box (owner 2026-12-03, AiSensy). UNTICKED by default and never required: nobody is blocked from signing up for refusing it.
 // Saved as `whatsappOptIn` (true / false) + `whatsappOptInAt` (ms, or null) on the customer's / driver's own profile. The server (functions/aisensy.js `optInVerdict`) sends booking-confirmed, new-load and
-// KYC-reminder WhatsApp messages ONLY to profiles with whatsappOptIn === true; the login OTP is the person's own request and needs no stored consent.
+// booking-confirmed / new-load WhatsApp messages ONLY to profiles with whatsappOptIn === true; the login OTP is the person's own request and needs no stored consent.
 // One component + one text table, shared by the customer sign-up, the driver sign-up and both profile screens, so the wording cannot drift.
 import React from "react";
 // (No import of the colour tokens from App.jsx: App.jsx imports THIS file, and a statically imported component must not import App back. Same values as C.paper / C.line / C.inkSoft.)

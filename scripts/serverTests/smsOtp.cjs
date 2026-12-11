@@ -40,9 +40,9 @@ const fns = require(path.join(__dirname, "../../functions/index.js"));
 let bad = 0; const ok = (n, c) => { if (!c) bad++; console.log(`${c ? "ok  " : "FAIL"}  ${n}`); };
 const req = (data, extra = {}) => ({ data, rawRequest: { headers: { "x-forwarded-for": extra.ip || "1.1.1.1" } }, ...extra });
 const lastCode = () => { const m = /^(\d{6}) is your OTP/.exec(gwCalls[gwCalls.length - 1].message); return m && m[1]; };
-const smsConfig = (over = {}) => col("smsConfig").set("main", { entityId: "1101", header: "APNATR", otpEnabled: true, otpTestedAt: 5, templates: { otp: { id: "T1" }, bookingConfirmed: { id: "T2" }, newLoad: { id: "T3" }, kycReminder: { id: "T4" } }, ...over });
+const smsConfig = (over = {}) => col("smsConfig").set("main", { entityId: "1101", header: "APNATR", otpEnabled: true, otpTestedAt: 5, templates: { otp: { id: "T1" }, bookingConfirmed: { id: "T2" }, newLoad: { id: "T3" } }, ...over });
 (async () => {
-  for (const n of ["requestSmsOtp", "verifySmsOtp", "sendBulkDriverSms", "sendTestSms", "smsBookingConfirmed", "smsNewLoad", "otpSignIn"]) ok(`${n} is exported`, typeof fns[n] === "function");
+  for (const n of ["requestSmsOtp", "verifySmsOtp", "sendTestSms", "smsBookingConfirmed", "smsNewLoad", "otpSignIn"]) ok(`${n} is exported`, typeof fns[n] === "function");
   ok("the old MSG91 functions are gone", !fns.sendBulkDriverWhatsApp && !fns.msg91WhatsAppStatus && !fns.getWhatsAppWebhookInfo && !fns.initiateMaskedCall);
 
   // switch OFF -> the app falls back to Firebase Phone Auth
@@ -110,15 +110,9 @@ const smsConfig = (over = {}) => col("smsConfig").set("main", { entityId: "1101"
   r = await fns.requestSmsOtp(req({ mobile: "9444444444", role: "customer", mode: "login" }, { ip: "7.7.7.7" })); ok("gateway refusal -> sms_failed (the app falls back to Firebase), nothing stored", r.reason === "sms_failed" && !col("smsOtps").has("9444444444")); gwReply = { status: 200, body: '{"status":"SUCCESS"}' };
 
   // Admin
-  let e1; try { await fns.sendBulkDriverSms(req({ kind: "kycIncomplete", mobiles: ["9555555555"] })); } catch (e) { e1 = e.code; } ok("bulk SMS needs Admin", e1 === "permission-denied");
+  ok("the bulk KYC SMS callable is gone (owner 2026-12-11)", !fns.sendBulkDriverSms);
   const admin = { auth: { token: { admin: true } } };
-  r = await fns.sendBulkDriverSms({ ...req({ kind: "reinstall", mobiles: ["9555555555"] }), ...admin }); ok("buttons without a DLT template say so", r.ok === false && r.reason === "no_template");
-  col("drivers").set("9555555555", { name: "Pooja Shah" }); const nb = gwCalls.length; r = await fns.sendBulkDriverSms({ ...req({ kind: "kycIncomplete", mobiles: ["9555555555", "9555555556", "bad", "9555555555"] }), ...admin });
-  ok("KYC reminder goes to each valid number once, greeting the driver by name", r.ok === true && r.sent === 2 && gwCalls.length - nb === 2 && gwCalls.slice(nb).every((c) => /^Dear (Pooja Shah|Driver), your Apna Transport KYC is incomplete\./.test(c.message)) && gwCalls[nb].dltTemplateId === "T4" && gwCalls[nb].messageType === "SERVICE_IMPLICIT");
-  ok("the sent state is recorded for the Admin ticks", col("whatsappStatus").get("9555555555").byKind.kycIncomplete.status === "sent" && col("whatsappStatus").get("9555555555").lastKind === "kycIncomplete");
-  gwReply = { status: 200, body: '{"status":"FAILED","message":"Template mismatch"}' }; r = await fns.sendBulkDriverSms({ ...req({ kind: "kycIncomplete", mobiles: ["9555555557"] }), ...admin });
-  ok("a refused KYC reminder reports why and records the failure (red !)", r.ok === false && r.sent === 0 && /Template mismatch/.test(r.detail) && col("whatsappStatus").get("9555555557").byKind.kycIncomplete.status === "failed" && /Template mismatch/.test(col("whatsappStatus").get("9555555557").byKind.kycIncomplete.reason)); gwReply = { status: 200, body: '{"status":"SUCCESS"}' };
-  global.__noSecrets = true; r = await fns.sendBulkDriverSms({ ...req({ kind: "kycIncomplete", mobiles: ["9555555558"] }), ...admin }); ok("missing gateway login names the secrets", r.ok === false && /SMS_API_USER/.test(r.detail)); global.__noSecrets = false;
+  let e1; try { await fns.sendTestSms({ ...req({ kind: "kycReminder", mobile: "9555555559" }), ...admin }); } catch (e) { e1 = e.code; } ok("the KYC reminder kind is gone from the test SMS", e1 === "invalid-argument");
   col("smsConfig").get("main").otpTestedAt = 0; r = await fns.sendTestSms({ ...req({ kind: "otp", mobile: "9555555559" }), ...admin });
   ok("the test OTP SMS works and unlocks the OTP switch (otpTestedAt)", r.ok === true && col("smsConfig").get("main").otpTestedAt === T);
   e1 = null; try { await fns.sendTestSms(req({ kind: "otp", mobile: "9555555559" })); } catch (e) { e1 = e.code; } ok("test SMS needs Admin", e1 === "permission-denied");

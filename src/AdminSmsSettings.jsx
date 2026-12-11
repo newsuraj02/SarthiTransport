@@ -14,17 +14,15 @@ const KINDS = [
   { k: "otp", en: "Sign-up / login OTP", hi: "साइन-अप / लॉगिन OTP", mr: "साइन-अप / लॉगिन OTP", vars: 1 },
   { k: "bookingConfirmed", en: "Booking confirmed (to the customer)", hi: "बुकिंग कन्फर्म (ग्राहक को)", mr: "बुकिंग कन्फर्म (ग्राहकाला)", vars: 2 },
   { k: "newLoad", en: "New load (to drivers)", hi: "नया लोड (ड्राइवर को)", mr: "नवीन लोड (ड्रायव्हरला)", vars: 2 },
-  { k: "kycReminder", en: "KYC reminder (Admin's bulk button)", hi: "KYC रिमाइंडर (एडमिन का बटन)", mr: "KYC रिमाइंडर (अ‍ॅडमिन बटण)", vars: 1 },
 ];
 // The registered templates of the APTRNS header (owner 2026-11-25). Shown prefilled the first time, so they only have to be checked and saved.
 const DEFAULT_TEXT = {
   otp: "{#numeric#} is your OTP for Apna Transport. Do not share it with anyone. Valid for 10 minutes.",
   bookingConfirmed: "Your Apna Transport booking is confirmed. Driver {#alphanumeric#} and vehicle {#alphanumeric#}. Open the app to track your trip.",
   newLoad: "New load on Apna Transport: pickup {#alphanumeric#}, drop {#alphanumeric#}. Open the app to accept.",
-  kycReminder: "Dear {#alphanumeric#}, your Apna Transport KYC is incomplete. Complete it in the app to start getting loads.",
 };
-const DEFAULT_ID = { otp: "1077167510003843516", bookingConfirmed: "1077397930014615345", newLoad: "1077583850014046823", kycReminder: "1077200630014989738" };
-const DEFAULT_TYPE = { otp: "TRANSACTIONAL", bookingConfirmed: "SERVICE_IMPLICIT", newLoad: "SERVICE_IMPLICIT", kycReminder: "SERVICE_IMPLICIT" };
+const DEFAULT_ID = { otp: "1077167510003843516", bookingConfirmed: "1077397930014615345", newLoad: "1077583850014046823" };
+const DEFAULT_TYPE = { otp: "TRANSACTIONAL", bookingConfirmed: "SERVICE_IMPLICIT", newLoad: "SERVICE_IMPLICIT" };
 const VAR_RE = /\{#[a-z0-9_]+#\}/gi;
 const blank = () => ({ entityId: "1001728310189530441", header: "APTRNS", customerId: "", apiUrl: "", otpEnabled: false, otpTestedAt: 0, templates: Object.fromEntries(KINDS.map(({ k }) => [k, { id: DEFAULT_ID[k], text: DEFAULT_TEXT[k], enabled: true, type: DEFAULT_TYPE[k] }])) });
 const fromDoc = (d) => { const b = blank(); if (!d) return b; for (const f of ["entityId", "header", "customerId", "apiUrl"]) b[f] = String(d[f] || ""); b.otpEnabled = d.otpEnabled === true; b.otpTestedAt = Number(d.otpTestedAt) || 0; for (const { k } of KINDS) { const t = (d.templates && d.templates[k]) || {}; b.templates[k] = { id: String(t.id || ""), text: String(t.text || "") || DEFAULT_TEXT[k], enabled: t.enabled !== false, type: String(t.type || "") || DEFAULT_TYPE[k] }; } return b; };

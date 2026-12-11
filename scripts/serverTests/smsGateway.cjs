@@ -7,20 +7,20 @@ const ok = (name) => console.log("ok", name);
 // ---- templates (the REGISTERED APTRNS texts) ----
 assert.strictEqual(gw.renderTemplate(gw.DEFAULT_TEXT.otp, ["482913"]), "482913 is your OTP for Apna Transport. Do not share it with anyone. Valid for 10 minutes."); ok("otp text (numeric slot)");
 assert.strictEqual(gw.renderTemplate(gw.DEFAULT_TEXT.bookingConfirmed, ["Ravi", "MH12AB1234"]), "Your Apna Transport booking is confirmed. Driver Ravi and vehicle MH12AB1234. Open the app to track your trip."); ok("booking text, values in order");
-assert.strictEqual(gw.renderTemplate(gw.DEFAULT_TEXT.newLoad, ["Hinjewadi", "Mumbai"]), "New load on Apna Transport: pickup Hinjewadi, drop Mumbai. Open the app to accept."); assert.strictEqual(gw.renderTemplate(gw.DEFAULT_TEXT.kycReminder, ["Ravi Kumar"]), "Dear Ravi Kumar, your Apna Transport KYC is incomplete. Complete it in the app to start getting loads."); ok("new load + KYC reminder texts");
+assert.strictEqual(gw.renderTemplate(gw.DEFAULT_TEXT.newLoad, ["Hinjewadi", "Mumbai"]), "New load on Apna Transport: pickup Hinjewadi, drop Mumbai. Open the app to accept."); ok("new load + KYC reminder texts");
 assert.throws(() => gw.renderTemplate(gw.DEFAULT_TEXT.newLoad, ["only one"]), /needs 2/); assert.throws(() => gw.renderTemplate(gw.DEFAULT_TEXT.otp, []), /needs 1/); ok("wrong number of values is refused, never half-filled");
 assert.strictEqual(gw.renderTemplate("{#var#} x", ["a\n  b"]), "a b x"); ok("line breaks inside a value are flattened");
 assert.strictEqual(gw.cleanVar("12 34-5", "numeric"), "12345"); assert.strictEqual(gw.cleanVar("Plot 4, Baner (Pune)", "alphanumeric"), "Plot 4 Baner Pune"); assert.strictEqual(gw.cleanVar("x".repeat(60), "alphanumeric").length, 30); assert.strictEqual(gw.cleanVar("पुणे", "alphanumeric"), ""); ok("values are cleaned to what the slot allows (numeric = digits, alphanumeric = letters / digits / spaces, 30 max)");
 assert.throws(() => gw.renderTemplate(gw.DEFAULT_TEXT.newLoad, ["पुणे", "Mumbai"]), /empty/); ok("a value with nothing the slot accepts is refused, never sent blank");
-assert.deepStrictEqual(gw.KINDS, ["otp", "bookingConfirmed", "newLoad", "kycReminder"]); ok("the four message kinds");
-assert.deepStrictEqual(gw.DEFAULT_TYPE, { otp: "TRANSACTIONAL", bookingConfirmed: "SERVICE_IMPLICIT", newLoad: "SERVICE_IMPLICIT", kycReminder: "SERVICE_IMPLICIT" }); ok("OTP is Transactional, the rest Service Implicit (as registered)");
+assert.deepStrictEqual(gw.KINDS, ["otp", "bookingConfirmed", "newLoad"]); ok("the three message kinds (the KYC reminder is gone)");
+assert.deepStrictEqual(gw.DEFAULT_TYPE, { otp: "TRANSACTIONAL", bookingConfirmed: "SERVICE_IMPLICIT", newLoad: "SERVICE_IMPLICIT" }); ok("OTP is Transactional, the rest Service Implicit (as registered)");
 
 // ---- configuration ----
 const empty = gw.normalizeConfig(null);
 assert.strictEqual(empty.otpEnabled, false); assert.strictEqual(empty.apiUrl, gw.DEFAULT_API_URL); assert.strictEqual(empty.templates.otp.text, gw.DEFAULT_TEXT.otp); assert.strictEqual(empty.templates.otp.type, "TRANSACTIONAL");
 assert.strictEqual(gw.templateFor(empty, "otp").reason, "not_configured"); ok("nothing saved -> not configured, OTP switch off");
-const cfg = gw.normalizeConfig({ entityId: " 1101234567890 ", header: "APNATR", customerId: "C1", otpEnabled: true, templates: { otp: { id: "11007", text: "{#numeric#} is your OTP." }, newLoad: { id: "11009", enabled: false }, kycReminder: { id: "11010", type: "SERVICE_EXPLICIT" } } });
-assert.strictEqual(cfg.entityId, "1101234567890"); assert.strictEqual(cfg.templates.otp.text, "{#numeric#} is your OTP."); assert.strictEqual(cfg.templates.bookingConfirmed.id, ""); assert.strictEqual(cfg.templates.kycReminder.type, "SERVICE_EXPLICIT");
+const cfg = gw.normalizeConfig({ entityId: " 1101234567890 ", header: "APNATR", customerId: "C1", otpEnabled: true, templates: { otp: { id: "11007", text: "{#numeric#} is your OTP." }, newLoad: { id: "11009", enabled: false } } });
+assert.strictEqual(cfg.entityId, "1101234567890"); assert.strictEqual(cfg.templates.otp.text, "{#numeric#} is your OTP."); assert.strictEqual(cfg.templates.bookingConfirmed.id, ""); assert.strictEqual(cfg.templates.kycReminder, undefined);
 assert.strictEqual(gw.templateFor(cfg, "bookingConfirmed").reason, "no_template"); assert.strictEqual(gw.templateFor(cfg, "newLoad").reason, "disabled"); assert.strictEqual(gw.templateFor(cfg, "otp").ok, true);
 assert.strictEqual(gw.templateFor(cfg, "nope").ok, false); ok("template lookup: missing id / switched off / unknown kind / saved message type wins");
 
@@ -67,7 +67,6 @@ ok("a refusal hidden inside HTTP 200 is a failure; a plain success is not");
   assert.strictEqual(ev.bookingConfirmedSms({}, { otp: "4821", customerMobile: "12" }, null), null); assert.strictEqual(ev.bookingConfirmedSms({}, null, null), null);
   assert.deepStrictEqual(ev.bookingConfirmedSms({ fleetBooking: true, fleetDriverName: "Sonu", fleetVehicleNumber: "MH14XY9999" }, { otp: "1111", customerMobile: "9123456789" }, null).vars, ["Sonu", "MH14XY9999"]);
   assert.deepStrictEqual(ev.bookingConfirmedSms({ driverName: "रवि" }, { otp: "1", customerMobile: "9123456789" }, null).vars, ["your driver", "assigned"]); ok("booking confirmed: customer number, driver and vehicle (fleet vehicles too; a Devanagari name falls back to plain words)");
-  assert.deepStrictEqual(ev.kycVars({ name: "Ravi Kumar" }), ["Ravi Kumar"]); assert.deepStrictEqual(ev.kycVars({ name: "रवि" }), ["Driver"]); assert.deepStrictEqual(ev.kycVars(null), ["Driver"]); ok("KYC reminder greets the driver by name (Devanagari / unknown -> Driver)");
   assert.deepStrictEqual(ev.newLoadVars({ pickup: "पुणे स्टेशन", drop: "Mumbai" }), ["the pickup point", "Mumbai"]); ok("a Devanagari address becomes plain words in the new-load SMS");
   console.log("ALL OK");
 })().catch((e) => { console.error("FAIL", e.message); process.exit(1); });

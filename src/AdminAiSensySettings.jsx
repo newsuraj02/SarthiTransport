@@ -13,7 +13,6 @@ const KINDS = [
   { k: "otp", en: "Sign-up / login OTP", hi: "साइन-अप / लॉगिन OTP", mr: "साइन-अप / लॉगिन OTP", cat: "Authentication", campaign: "otp_login_v3" },
   { k: "bookingConfirmed", en: "Booking confirmed (to the customer)", hi: "बुकिंग कन्फर्म (ग्राहक को)", mr: "बुकिंग कन्फर्म (ग्राहकाला)", cat: "Utility", campaign: "booking_confirmed_v2" },
   { k: "newLoad", en: "New load (to drivers)", hi: "नया लोड (ड्राइवर को)", mr: "नवीन लोड (ड्रायव्हरला)", cat: "Utility", campaign: "driver_new_load_v2" },
-  { k: "kycReminder", en: "KYC reminder (Admin's bulk button)", hi: "KYC रिमाइंडर (एडमिन का बटन)", mr: "KYC रिमाइंडर (अ‍ॅडमिन बटण)", cat: "Marketing", campaign: "driver_kyc_reminder_v2" },
 ];
 // EVERYTHING IS OFF by default (owner): a switch only turns on when Admin ticks it and saves.
 const blank = () => ({ dailyLimit: "200", dailyOtpLimit: "300", otpTestedAt: 0, templates: Object.fromEntries(KINDS.map(({ k, campaign }) => [k, { enabled: false, campaignName: campaign }])) });
@@ -80,7 +79,7 @@ const AdminAiSensySettings = forwardRef(function AdminAiSensySettings({ lang = "
         </p>
         {!loaded && <div className="text-[11px]" style={{ color: C.inkSoft }}>{T("Loading...", "लोड हो रहा है...", "लोड होत आहे...")}</div>}
         <div className="grid grid-cols-2 gap-2">
-          <div><label className={lbl} style={{ color: C.inkSoft }}>{T("Daily limit: booking / new load / KYC (together)", "रोज़ की सीमा: बुकिंग / नया लोड / KYC (कुल)", "रोजची मर्यादा: बुकिंग / नवीन लोड / KYC (एकूण)")}</label><input data-wa-daily-limit className={inp} style={inpStyle} inputMode="numeric" value={cfg.dailyLimit} onChange={(e) => upd({ dailyLimit: e.target.value.replace(/\D/g, "").slice(0, 6) })} /></div>
+          <div><label className={lbl} style={{ color: C.inkSoft }}>{T("Daily limit: booking / new load (together)", "रोज़ की सीमा: बुकिंग / नया लोड (कुल)", "रोजची मर्यादा: बुकिंग / नवीन लोड / KYC (एकूण)")}</label><input data-wa-daily-limit className={inp} style={inpStyle} inputMode="numeric" value={cfg.dailyLimit} onChange={(e) => upd({ dailyLimit: e.target.value.replace(/\D/g, "").slice(0, 6) })} /></div>
           <div><label className={lbl} style={{ color: C.inkSoft }}>{T("Daily limit: OTP", "रोज़ की सीमा: OTP", "रोजची मर्यादा: OTP")}</label><input data-wa-daily-otp-limit className={inp} style={inpStyle} inputMode="numeric" value={cfg.dailyOtpLimit} onChange={(e) => upd({ dailyOtpLimit: e.target.value.replace(/\D/g, "").slice(0, 6) })} /></div>
         </div>
         <div data-wa-today className="text-[11px] font-bold" style={{ color: C.ink }}>

@@ -300,12 +300,7 @@ service cloud.firestore {
     }
 
     // (The `leads` / `leadClicks` collections were REMOVED 2026-11-23 with Admin -> Leads; old documents just sit unread in Firestore, and with no rule nobody can read them.)
-    // MESSAGE TICKS (owner 2026-11-14, now the DLT SMS result): one doc per driver number, written ONLY by the Cloud Functions (Admin SDK); Admin reads them for the
-    // one tick / red ! in the driver rows. Nobody can write them from an app.
-    match /whatsappStatus/{mobile} {
-      allow read: if isAdmin();
-      allow write: if false;
-    }
+    // (The `whatsappStatus` ticks collection was REMOVED 2026-12-11 with Admin's KYC bulk SMS / WhatsApp buttons; old documents just sit unread in Firestore, and with no rule nobody can read them.)
 
     // DLT SMS (owner 2026-11-25). smsConfig/main = Entity ID, header, template ids + texts, the OTP switch: only Admin reads / writes it (the server reads it with the Admin SDK).
     // smsOtps/* = the salted OTP hashes, one-time proofs and send counters: NOBODY reads or writes them from an app (only the Cloud Functions, which bypass these rules).

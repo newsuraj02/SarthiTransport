@@ -1599,11 +1599,11 @@ exports.otpSignIn = onCall({ region: "asia-south1" }, async (request) => {
   }
 });
 
-// DLT SMS (owner 2026-11-25): requestSmsOtp / verifySmsOtp / sendBulkDriverSms / sendTestSms / smsBookingConfirmed / smsNewLoad -- see functions/smsFunctions.js.
+// DLT SMS (owner 2026-11-25): requestSmsOtp / verifySmsOtp / sendTestSms / smsBookingConfirmed / smsNewLoad -- see functions/smsFunctions.js.
 const smsFns = require("./smsFunctions")({ db, FieldValue, lookupMobileRoles, mobileHasRoleAccount });
 const smsProofs = smsFns.__smsProof;
 Object.assign(exports, smsFns);
-// WhatsApp through AiSensy (owner 2026-12-03): requestWhatsappOtp / sendTestWhatsapp / sendBulkDriverWhatsapp / aisensyBookingConfirmed / aisensyNewLoad -- see functions/aisensyFunctions.js (all switches OFF until Admin turns them on; key = secret AISENSY_API_KEY).
+// WhatsApp through AiSensy (owner 2026-12-03): requestWhatsappOtp / sendTestWhatsapp / aisensyBookingConfirmed / aisensyNewLoad -- see functions/aisensyFunctions.js (all switches OFF until Admin turns them on; key = secret AISENSY_API_KEY).
 Object.assign(exports, require("./aisensyFunctions")({ db, FieldValue, lookupMobileRoles, mobileHasRoleAccount }));
 
 // OPTIONAL hard lock (off until the owner turns it on, because it needs Google Identity Platform): with ENFORCE_OTP_SIGNUP=1 in functions/.env, this blocking function refuses every

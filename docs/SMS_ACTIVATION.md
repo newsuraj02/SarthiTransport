@@ -1,5 +1,8 @@
 # DLT SMS — PARKED, ready to switch on (owner 2026-11-25)
 
+> **2026-12-11 (owner): the KYC reminder (SMS and WhatsApp), Admin's bulk KYC buttons and the delivery ticks were REMOVED from the app and the functions (contract N81). Read every KYC-reminder line below as history; do not activate or re-register it.**
+
+
 **To recall this: tell Claude "activate SMS" (or "continue the SMS setup"). Claude must read THIS file first, then follow the standing rule in CLAUDE.md
 ("BRUTAL HONESTY + FULL CONSEQUENCES BEFORE ANY PLAN") before touching anything.**
 
