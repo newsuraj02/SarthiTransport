@@ -11085,7 +11085,7 @@ export function routeFixedRate(tier, zone, exactMatch, scaleRatio) {
     : (scaleRatio != null && baseFix != null ? Math.round(baseFix * mkt * scaleRatio / 10) * 10 : baseFix != null ? Math.round(baseFix * mkt) : baseFix);
 }
 
-function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre, fareTiers, lang, onClose }) {
+function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre, fareTiers, lang, onClose, fleetVehicles }) {
   const [pickup, setPickup] = useState("");
   const [drop, setDrop] = useState("");
   const [pickupCoords, setPickupCoords] = useState(null);
@@ -11100,6 +11100,12 @@ function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre,
   const [perTonTouched, setPerTonTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
+  // TRANSPORTER ONLY (owner 2026-12-11: "in kiraya set kare of Drivers, I want a select vehicle only for transporter so they can set price correctly according to the vehicle category"):
+  // a fleet owner has several vehicles in different categories, so he picks WHICH vehicle (= which category) the fare is for. An ordinary driver has one vehicle and sees no such box.
+  const isOwner = !!driver.fleetOwner;
+  const ownerVehicles = isOwner ? (fleetVehicles || []).filter((v) => v.ownerMobile === driver.mobile && Number(v.capacityKg) > 0) : [];
+  const [selectedVehicleId, setSelectedVehicleId] = useState("");
+  const chosenVehicle = isOwner ? ownerVehicles.find((v) => v.id === selectedVehicleId) || null : null;
   const { isLoaded: mapsLoaded, hasKey: mapsHasKey } = useGoogleMaps();
   const mapsReady = mapsHasKey && mapsLoaded;
 
@@ -11126,7 +11132,7 @@ function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre,
   // so Admin can see it on every entry, and so the crowd-sourced average
   // (getRouteAverageFare) only ever blends quotes from similarly-sized
   // vehicles instead of mixing a mini-truck's number with a big truck's.
-  const myCapacityKg = driver.vehicleSpec?.capacityKg || null;
+  const myCapacityKg = isOwner ? (chosenVehicle ? Number(chosenVehicle.capacityKg) : null) : (driver.vehicleSpec?.capacityKg || null);
   // Owner 2026-11-10: the driver is in the SAME category as on the customer list / the ring / the Admin calculator, and Set Fare prices that category's tier (categoryTopTier), exactly the row Admin sets.
   const myTier = myCapacityKg != null ? categoryTopTier(customerListCategoryIndex(myCapacityKg), fareTiers) : null;
 
@@ -11181,6 +11187,7 @@ function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre,
   const editRoute = (r) => {
     setPickup(r.pickupName || ""); setDrop(r.dropName || "");
     setPickupCoords(null); setDropCoords(null);
+    if (isOwner) setSelectedVehicleId(r.fleetVehicleId && ownerVehicles.some((v) => v.id === r.fleetVehicleId) ? r.fleetVehicleId : "");
     setTotalFare(r.totalFare != null ? String(r.totalFare) : "");
     setRateBasis(r.rateBasis === "ton" ? "ton" : "km");
     if (r.rateBasis === "ton") { setTons(r.tons != null ? String(r.tons) : ""); setTonsTouched(true); setPerTon(r.perTon != null ? String(r.perTon) : ""); setPerTonTouched(true); }
@@ -11197,11 +11204,12 @@ function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre,
   // allowed with no coords at all if Maps genuinely isn't loaded, matching
   // the text-fallback this was always meant to cover.
   const locationResolved = !mapsReady || (pickupCoords != null && dropCoords != null);
-  const canSave = pickup.trim() && drop.trim() && effectiveTotal !== "" && !saving && locationResolved;
+  const canSave = pickup.trim() && drop.trim() && effectiveTotal !== "" && !saving && locationResolved && (!isOwner || !!myTier);
   const save = async () => {
     if (!canSave) return;
     setSaving(true);
-    const docId = `${driver.mobile}__${sanitizeForDocId(pickup)}__${sanitizeForDocId(drop)}`;
+    // A transporter can quote the same route for several categories, so the category is part of his entry's id (an ordinary driver's id is unchanged).
+    const docId = `${driver.mobile}__${sanitizeForDocId(pickup)}__${sanitizeForDocId(drop)}${isOwner && myTier ? `__${myTier.maxKg}` : ""}`;
     try {
       await createDoc("routeFares", docId, {
         driverMobile: driver.mobile,
@@ -11225,6 +11233,7 @@ function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre,
         perKmRate,
         capacityKg: myCapacityKg,
         tierMaxKg: myTier?.maxKg ?? null,
+        ...(isOwner ? { fleetVehicleId: selectedVehicleId } : {}),
       });
       setPickup(""); setDrop(""); setPickupCoords(null); setDropCoords(null); setDistance(null);
       setTotalFare(""); setRateBasis("km"); setTons(""); setTonsTouched(false); setPerTon(""); setPerTonTouched(false);
@@ -11249,16 +11258,40 @@ function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre,
               : "आप जहां-जहां सफर करते हैं/आना-जाना करते हैं, वहां का यह फॉर्म भरें ताकि हम बेहतर तरीके से राइड्स दे सकें।"}
           </div>
 
-          <LocationField lang={lang} value={pickup} citiesOnly
+          {isOwner && (
+            <div data-set-fare-vehicle-box>
+              <label className="block text-[11px] font-bold mb-1" style={{ color: C.inkSoft }}>{lang === "en" ? "Vehicle" : lang === "mr" ? "गाडी" : "गाड़ी"}</label>
+              <select data-set-fare-vehicle value={selectedVehicleId} onChange={(e) => { setSelectedVehicleId(e.target.value); setTotalFare(""); setTons(""); setTonsTouched(false); setPerTon(""); setPerTonTouched(false); setSavedFlash(false); }}
+                className="w-full rounded-lg px-3 py-3 text-sm font-bold" style={{ background: C.bg, border: `1.5px solid ${chosenVehicle ? C.line : C.marigoldDeep}`, color: C.ink }}>
+                <option value="">{lang === "en" ? "Select vehicle" : lang === "mr" ? "गाडी निवडा" : "गाड़ी चुनें"}</option>
+                {ownerVehicles.map((v) => (
+                  <option key={v.id} value={v.id}>{[v.vehicleNumber, vehicleCategoryText(v.capacityKg, lang)].filter(Boolean).join(" · ")}</option>
+                ))}
+              </select>
+              {!chosenVehicle && (
+                <div data-set-fare-vehicle-note className="text-[11px] font-semibold mt-1" style={{ color: C.marigoldDeep }}>
+                  {ownerVehicles.length === 0
+                    ? (lang === "en" ? "Add a vehicle first (menu → My vehicles), then set its fare." : lang === "mr" ? "आधी गाडी जोडा (मेनू → माझ्या गाड्या), मग त्याचे भाडे सेट करा." : "पहले गाड़ी जोड़ें (मेनू → मेरी गाड़ियाँ), फिर उसका किराया सेट करें।")
+                    : (lang === "en" ? "Select the vehicle first - the fare is set for its category." : lang === "mr" ? "आधी गाडी निवडा - भाडे त्या श्रेणीसाठी सेट होते." : "पहले गाड़ी चुनें - किराया उसी कैटेगरी के लिए सेट होगा।")}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Owner 2026-12-11: "match the pickup drop (only) with the Customers flow so that the suggestions for them is exactly same as it is for Customer": the SAME LocationField the customer uses, with the
+              same props (no city-only mode -> the server's Google-Maps-style specific-place suggestions with km labels, same placeholders, the soft bias around the driver's own last position, and around the Pickup for Drop). */}
+          <LocationField lang={lang} value={pickup}
             onChange={(e) => { setPickup(e.target.value); setPickupCoords(null); setSavedFlash(false); }}
             onPlaceSelected={(p) => { setPickup(p.name); setPickupCoords({ lat: p.lat, lng: p.lng }); setSavedFlash(false); }}
             mapsReady={mapsReady}
-            placeholder={lang === "en" ? "Pickup city (e.g. Pune)" : lang === "mr" ? "पिकअप शहर (उदा. पुणे)" : "पिकअप शहर (उदा. पुणे)"} />
-          <LocationField lang={lang} value={drop} citiesOnly
+            placeholder={lang === "en" ? "Pickup" : lang === "mr" ? "सामान कुठून उचलायचे आहे? (पिकअप)" : "सामान उठाने का पता"}
+            biasLat={driver.lastKnownLocation?.lat ?? undefined} biasLng={driver.lastKnownLocation?.lng ?? undefined} />
+          <LocationField lang={lang} value={drop}
             onChange={(e) => { setDrop(e.target.value); setDropCoords(null); setSavedFlash(false); }}
             onPlaceSelected={(p) => { setDrop(p.name); setDropCoords({ lat: p.lat, lng: p.lng }); setSavedFlash(false); }}
             mapsReady={mapsReady}
-            placeholder={lang === "en" ? "Drop city (e.g. Kolhapur)" : lang === "mr" ? "ड्रॉप शहर (उदा. कोल्हापूर)" : "ड्रॉप शहर (उदा. कोल्हापुर)"} />
+            placeholder={lang === "en" ? "Drop" : lang === "mr" ? "सामान कुठे उतरवायचे आहे? (ड्रॉप)" : "सामान छोड़ने का पता"}
+            biasLat={(pickupCoords?.lat ?? driver.lastKnownLocation?.lat) ?? undefined} biasLng={(pickupCoords?.lng ?? driver.lastKnownLocation?.lng) ?? undefined} />
 
           {routeSuggestion && (
             <div className="rounded-lg p-3 flex items-center justify-between gap-2" style={{ background: C.bg, border: `1.5px solid ${C.marigoldDeep}` }}>
@@ -11345,7 +11378,7 @@ function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre,
                   <button key={r.id} onClick={() => editRoute(r)} className="w-full text-left rounded-lg p-2.5" style={{ background: C.bg, border: `1px solid ${C.line}` }}>
                     <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{r.pickupName}</div>
                     <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>→ {r.dropName}</div>
-                    <div className="text-[11px] mt-0.5" style={{ color: C.inkSoft }}>{fmt(r.totalFare)}</div>
+                    <div className="text-[11px] mt-0.5" style={{ color: C.inkSoft }}>{fmt(r.totalFare)}{isOwner && r.capacityKg ? ` · ${vehicleCategoryText(r.capacityKg, lang)}` : ""}</div>
                   </button>
                 ))}
               </div>
@@ -11569,7 +11602,7 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
           <span className="text-xs font-bold" style={{ color: "#fff" }}>{lang === "en" ? "Set Fare" : lang === "mr" ? "भाडे सेट करा" : "किराया सेट करें"}</span>
         </button>
       )}
-      {setFareOpen && <SetFareForm driver={driver} routeFares={routeFares} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} fareTiers={fareTiers} lang={lang} onClose={() => setSetFareOpen(false)} />}
+      {setFareOpen && <SetFareForm driver={driver} fleetVehicles={fleetVehicles} routeFares={routeFares} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} fareTiers={fareTiers} lang={lang} onClose={() => setSetFareOpen(false)} />}
       {/* Owner 2026-10-31: the hamburger row is FIXED at the top (outside the scrolling area). */}
         {realHamburgerVisible && (
           <div className="relative z-20 shrink-0 flex items-center justify-between gap-2 px-5 pt-3 pb-1" style={{ background: C.bg }}>
