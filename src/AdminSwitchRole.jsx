@@ -50,7 +50,7 @@ export function showSwitchToast(text, ok = true) {
 }
 
 // `role` = the role the number HAS today ("driver" | "customer"); the button moves it to the other one.
-export default function AdminSwitchRole({ mobile, name, role, lang, compact = false }) {
+export default function AdminSwitchRole({ mobile, name, role, lang }) {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const to = role === "driver" ? "customer" : "driver";
@@ -87,7 +87,7 @@ export default function AdminSwitchRole({ mobile, name, role, lang, compact = fa
     );
   }
   return (
-    <button type="button" data-switch-role-btn={to} onClick={() => setConfirm(true)} className={`${compact ? "px-2.5 py-1.5" : "w-full py-2"} rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5`} style={{ background: C.paper, border: `1px solid ${C.navy}`, color: C.navy }}>
+    <button type="button" data-switch-role-btn={to} onClick={() => setConfirm(true)} className={`w-full py-2 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5`} style={{ background: C.paper, border: `1px solid ${C.navy}`, color: C.navy }}>
       <ArrowLeftRight size={13} /> {T(lang, `Switch to ${roleName(to, "en")}`, `${roleName(to, "hi")} बनाएँ`, `${roleName(to, "mr")} करा`)}
     </button>
   );

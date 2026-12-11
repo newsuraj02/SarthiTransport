@@ -28,7 +28,7 @@ import {
   AlertTriangle, Volume2, Square, Plus, Mic,
 } from "lucide-react";
 import {
-  firestoreReady, subscribeCollection, subscribeDoc, getOrCreateDoc, getDocOnce, createDoc, replaceDoc, patchDoc, removeDoc, seedIfEmpty, bulkDeleteDocs,
+  firestoreReady, subscribeCollection, subscribeDoc, getOrCreateDoc, createDoc, replaceDoc, patchDoc, removeDoc, seedIfEmpty, bulkDeleteDocs,
   claimBooking, addDeclinedBy, subscribeWhere, mergeDoc, subscribeRecent, removeDocFields,
 } from "./firestoreStore";
 import { createFlowRecorder, tapLabel } from "./customerFlow";
@@ -175,7 +175,7 @@ export const monoFont = "'JetBrains Mono','Courier New',monospace";
 // appears, in-app or on a home screen. Built as inline SVG (not an image
 // file) so it stays crisp at any size; gradient ids are namespaced per
 // instance via useId so multiple Logos on one page don't clash.
-function Logo({ size = 64, showText = true }) {
+function Logo({ size = 64 }) {
   const uid = useId();
   const g = (name) => `${uid}-${name}`;
   return (
@@ -197,7 +197,7 @@ function Logo({ size = 64, showText = true }) {
       {/* truck, a bold 2-tone silhouette — window/hubs are yellow
           negative-space cutouts rather than a 3rd color, so it stays
           legible even shrunk down to a small header icon */}
-      <g transform={showText ? "translate(0,-14)" : "translate(0,20) scale(1.28) translate(-56,-46)"}>
+      <g transform="translate(0,-14)">
         <rect x="70" y="196" width="238" height="120" rx="16" fill="#0B3D91" />
         <rect x="90" y="214" width="150" height="30" rx="8" fill="#FFD93D" opacity="0.85" />
 
@@ -210,13 +210,11 @@ function Logo({ size = 64, showText = true }) {
         <circle cx="356" cy="330" r="16" fill="#FFD93D" opacity="0.85" />
       </g>
 
-      {showText && (
-        <g>
-          <rect x="46" y="382" width="420" height="88" rx="20" fill="#0B3D91" />
-          <text x="256" y="424" textAnchor="middle" fontFamily={bodyFont} fontWeight="900" fontSize="40" letterSpacing="1" fill="#FFFFFF">APNA</text>
-          <text x="256" y="458" textAnchor="middle" fontFamily={bodyFont} fontWeight="900" fontSize="30" letterSpacing="3" fill="#FFFFFF">TRANSPORT</text>
-        </g>
-      )}
+      <g>
+        <rect x="46" y="382" width="420" height="88" rx="20" fill="#0B3D91" />
+        <text x="256" y="424" textAnchor="middle" fontFamily={bodyFont} fontWeight="900" fontSize="40" letterSpacing="1" fill="#FFFFFF">APNA</text>
+        <text x="256" y="458" textAnchor="middle" fontFamily={bodyFont} fontWeight="900" fontSize="30" letterSpacing="3" fill="#FFFFFF">TRANSPORT</text>
+      </g>
     </svg>
   );
 }
@@ -3295,25 +3293,9 @@ function BackgroundLocationDisclosure({ lang, onContinue, onDismiss }) {
   );
 }
 
-// Re-added for the driver "new load posted" push carve-out — see
-// useRideNotifications above. Also used on the Customer side now (see
-// context="customer") so they're told when their driver accepts/starts the
-// trip even while the app is backgrounded.
-// Both of these used to render a persistent in-app nag (a tappable
-// "Turn on notifications/location" button, or — once actually denied — a
-// banner linking to phone Settings) on every relevant screen. Removed per
-// explicit request: the one-time native OS prompt from
-// usePrimePermissionsOnce (fired silently, up front, before role
-// selection) is the only ask now. Still called from every existing site
-// with the same props, so this is the only change needed — no call sites
-// to touch. Tradeoff: a denial at that one prompt now fails silently
-// again (map/GPS matching or push alerts just don't work, nothing on
-// screen explains why), same as before this priming/these banners
-// existed at all.
-function NotificationBanner() {
-  return null;
-}
-
+// The persistent in-app "Turn on location" nag was removed per explicit request: the one-time native OS prompt from usePrimePermissionsOnce
+// (fired silently, up front, before role selection) is the only ask now. This empty stand-in stays ONLY because the (frozen) customer booking
+// screen still mounts it; the notification twin and the driver / customer-app mounts were deleted in the 2026-12-11 clean-up.
 function LocationBanner() {
   return null;
 }
@@ -6150,11 +6132,11 @@ async function uploadRawFile(file, path) {
 // Renders an <img>, falling back to `fallback` if there's no src yet or the
 // image fails to load (e.g. a stale blob: URL from an older upload that no
 // longer resolves on this device) — avoids the browser's broken-image glyph.
-export function SafeImage({ src, alt = "", className, style, fallback = null }) {
+export function SafeImage({ src, alt = "", className, fallback = null }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => { setFailed(false); }, [src]);
   if (!src || failed) return fallback;
-  return <img src={src} alt={alt} className={className} style={style} onError={() => setFailed(true)} />;
+  return <img src={src} alt={alt} className={className} onError={() => setFailed(true)} />;
 }
 
 export function PhotoPicker({ label, lang = "hi", onSelect, children }) {
@@ -8791,7 +8773,6 @@ function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cance
               )}
           </div>
         )}
-        <NotificationBanner permission={rideNotifications.permission} onEnable={rideNotifications.enable} lang={lang} context="customer" />
         <ForegroundToast toast={rideNotifications.toast} />
         <AnnouncementAlertBanner announcement={announcementAlerts.latestUnread}
           onView={() => { announcementAlerts.markSeen(); setSettingsView("messages"); }} lang={lang} />
@@ -9058,7 +9039,7 @@ function tripStretch(b) {
     ? { pickup: b.drop, drop: b.pickup, pickupLat: b.dropLat, pickupLng: b.dropLng, dropLat: b.pickupLat, dropLng: b.pickupLng }
     : { pickup: b.pickup, drop: b.drop, pickupLat: b.pickupLat, pickupLng: b.pickupLng, dropLat: b.dropLat, dropLng: b.dropLng };
 }
-function LoadingTimer({ trip, completeBooking, lang, onEnded, startReturnTrip }) {
+function LoadingTimer({ trip, completeBooking, lang, onEnded }) {
   const clock = useTripClock(trip.loadingStartedAt, trip.hours, trip.extraHourRate, trip.pausedMs, trip.travelPausedAt);
 
   // Entering the OTP itself now happens up top, next to the Online/Offline
@@ -9069,7 +9050,7 @@ function LoadingTimer({ trip, completeBooking, lang, onEnded, startReturnTrip })
 
   // Return trip, still on the way to the drop: the only button is "Reached drop -- start return" (it does NOT end the trip).
   if (trip.returnTrip && !trip.returnStartedAt) {
-    const startReturn = () => (startReturnTrip ? startReturnTrip(trip.id) : patchDoc("bookings", trip.id, { returnStartedAt: Date.now() }).catch((e) => console.error("[start return]", e)));
+    const startReturn = () => patchDoc("bookings", trip.id, { returnStartedAt: Date.now() }).catch((e) => console.error("[start return]", e));
     return (
       <div className="mt-3 space-y-2.5" data-return-stage="outward">
         <button onClick={startReturn} className="w-full rounded-lg py-3.5 font-bold text-base text-white shadow-lg" style={{ background: C.navy }}>
@@ -11621,8 +11602,6 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
             <X size={14} color="#000000" strokeWidth={3} />
           </button>
         )}
-        {tab === "home" && <LocationBanner permission={locationPermission.permission} onEnable={locationPermission.enable} lang={lang} context="driver" />}
-        {tab === "home" && <NotificationBanner permission={rideNotifications.permission} onEnable={rideNotifications.enable} lang={lang} context="driver" />}
         <ForegroundToast toast={rideNotifications.toast} />
         <AnnouncementAlertBanner announcement={announcementAlerts.latestUnread}
           onView={() => { announcementAlerts.markSeen(); setSettingsView("messages"); }} lang={lang} />
@@ -11791,21 +11770,13 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
 // (shared while they're on an active trip) when Google Maps is configured
 // and at least one driver has reported one; otherwise falls back to the
 // old fake hashed-position layout so the panel still shows something.
-export function StatTile({ label, value, color, onClick }) {
-  const content = (
-    <>
+export function StatTile({ label, value, color }) {
+  return (
+    <div className="rounded-xl p-4 shadow-sm" style={{ background: C.paper, border: `1.5px solid ${color}` }}>
       <div className="text-xs font-bold" style={{ color: C.ink }}>{label}</div>
       <div className="text-3xl font-bold mt-1" style={{ color, fontFamily: monoFont }}>{value}</div>
-    </>
+    </div>
   );
-  if (onClick) {
-    return (
-      <button onClick={onClick} className="rounded-xl p-5 shadow-sm text-left w-full" style={{ background: C.paper, border: `1.5px solid ${color}` }}>
-        {content}
-      </button>
-    );
-  }
-  return <div className="rounded-xl p-4 shadow-sm" style={{ background: C.paper, border: `1.5px solid ${color}` }}>{content}</div>;
 }
 
 // Renders one KYC/vehicle document thumbnail with View (opens full-size in
@@ -12684,30 +12655,6 @@ export default function App() {
 
   const addVehicleType = (v) => createDoc("vehicleTypes", v.key, v).catch((e) => console.error(e));
 
-  // Admin-side manual registration — lets admin add a customer/driver
-  // straight into the database without them going through OTP signup
-  // themselves. Keyed by mobile (same identity model as self-signup), so
-  // once that number logs in for real it lands on an already-complete
-  // profile instead of the onboarding flow.
-  // Checks Firestore directly for the duplicate-mobile guard, not the
-  // locally subscribed allCustomers/drivers array — that array can briefly
-  // hold an optimistic local write from a rapid double-click before the
-  // server confirms (or rejects) it, which was falsely tripping this check
-  // even when nothing had actually been saved.
-  const addManualDriver = async (fields) => {
-    const mobile = (fields.mobile || "").trim();
-    if (!mobile) return Promise.reject(new Error("duplicate-or-missing-mobile"));
-    const existing = await getDocOnce("drivers", mobile);
-    if (existing) return Promise.reject(new Error("duplicate-or-missing-mobile"));
-    return replaceDoc("drivers", mobile, {
-      mobile, name: fields.name.trim(), online: false, kyc: "Approved", rating: 4.5,
-      wallet: 500, bonus: 0, heldCredit: 0, blacklisted: false, docs: null,
-      address: fields.address || "", city: fields.city || "", state: fields.state || "", pincode: fields.pincode || "",
-      vehicleSpec: { type: fields.vehicleTypeKey, vehicleNumber: fields.vehicleNumber.trim().toUpperCase(), capacityKg: Number(fields.capacityKg) || null },
-      createdAt: serverTimestamp(),
-    });
-  };
-
   // Trip history is just every booking that's been assigned to a driver —
   // no separate collection to keep in sync.
   const tripLog = bookings.filter((b) => b.driverName);
@@ -13499,7 +13446,7 @@ export default function App() {
                
                 fareTiers={fareTiers} lang={lang} onLogout={logout}
                 withdrawals={withdrawals} approveWithdrawal={approveWithdrawal} rechargeRequests={rechargeRequests} approveRecharge={approveRecharge} rejectRecharge={rejectRecharge}
-                vehicleTypes={vehicleTypes} addVehicleType={addVehicleType} addManualDriver={addManualDriver}
+                vehicleTypes={vehicleTypes} addVehicleType={addVehicleType}
                 expenses={expenses} expenseCategories={expenseCategories} addExpense={addExpense} addExpenseCategory={addExpenseCategory} adminNotifications={adminNotifications} deleteAdminNotification={deleteAdminNotification}
                 bugs={bugs} setBugStatus={setBugStatus} addBug={addBug} routeFares={routeFares} adminRouteFares={adminRouteFares} adminRouteFaresError={adminRouteFaresError} systemHealth={systemHealth}
                 fleetVehicles={fleetVehicles} fleetPrivate={fleetPrivate} setFleetKyc={(id, status) => patchDoc("fleetVehicles", id, { kyc: status }).catch((e) => console.error(e))} />

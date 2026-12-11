@@ -118,7 +118,7 @@ function FleetVehicleForm({ ownerMobile, lang, onSaved, onCancel }) {
 // Setup (the gate right after a fleet owner signs up) and "My vehicles" (manage later) in one component.
 // mode "setup": form -> "Add another vehicle?" Yes/No loop -> onFinish() on No (needs at least one vehicle).
 // mode "manage": the list with Add / on-off / remove.
-export function FleetSetup({ owner, vehicles, privateById, lang, mode = "setup", openForm = false, onFinish, onClose, onCountChange }) {
+export function FleetSetup({ owner, vehicles, privateById, lang, mode = "setup", openForm = false, onFinish, onCountChange }) {
   const mine = (vehicles || []).filter((x) => x.ownerMobile === owner.mobile);
   const [view, setView] = useState(openForm || (mode === "setup" && mine.length === 0) ? "form" : mode === "setup" ? "ask" : "list");
   const afterSave = (n) => { onCountChange && onCountChange(n); setView(mode === "setup" ? "ask" : "list"); };
@@ -127,7 +127,6 @@ export function FleetSetup({ owner, vehicles, privateById, lang, mode = "setup",
     <div className="flex-1 overflow-y-auto" data-fleet-setup>
       <div className="px-5 py-4 flex items-center justify-between" style={{ background: C.navy }}>
         <h3 className="text-sm font-bold text-white">{mode === "setup" ? T(lang, "Add your vehicles and drivers", "अपनी गाड़ियाँ और ड्राइवर जोड़ें", "तुमच्या गाड्या व ड्रायव्हर जोडा") : T(lang, "My vehicles", "मेरी गाड़ियाँ", "माझ्या गाड्या")}</h3>
-        {mode === "manage" && onClose && <button onClick={onClose} className="text-base font-bold text-white">✕</button>}
       </div>
       <div className="mx-4 mt-3 rounded-lg p-3 text-xs font-semibold" style={{ background: C.metallicGold, color: "#000000" }}>
         {T(lang, "Only you need the app. Your drivers need no app: when you accept a booking and pick a vehicle, the driver gets pickup, drop and the numbers on WhatsApp.",
@@ -186,7 +185,7 @@ export function FleetSetup({ owner, vehicles, privateById, lang, mode = "setup",
 }
 
 // Accept -> pick the vehicle for this trip. `vehicles` = the owner's free, eligible vehicle pseudo-drivers (fleetPseudoDrivers filtered by the same rule that rang the owner).
-export function FleetAssignSheet({ booking, vehicles, privateById, lang, onPick, onClose, busy }) {
+export function FleetAssignSheet({ booking, vehicles, privateById, lang, onPick, onClose }) {
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center" style={{ background: "rgba(15,27,45,0.55)" }} onClick={onClose} data-fleet-assign>
       <div className="w-full max-w-sm rounded-t-2xl overflow-hidden max-h-[85vh] flex flex-col" style={{ background: C.paper }} onClick={(e) => e.stopPropagation()}>
@@ -200,7 +199,7 @@ export function FleetAssignSheet({ booking, vehicles, privateById, lang, onPick,
           {vehicles.map((v) => {
             const p = (privateById || {})[v.fleetVehicleId] || {};
             return (
-              <button key={v.fleetVehicleId} data-fleet-pick={v.fleetVehicleId} disabled={busy} onClick={() => onPick(v)} className="w-full text-left rounded-xl p-3" style={{ background: C.bg, border: `1.5px solid ${C.line}` }}>
+              <button key={v.fleetVehicleId} data-fleet-pick={v.fleetVehicleId} onClick={() => onPick(v)} className="w-full text-left rounded-xl p-3" style={{ background: C.bg, border: `1.5px solid ${C.line}` }}>
                 <div className="text-sm font-extrabold" style={{ color: C.ink }}>{p.vehicleNumber || v.vehicleSpec.type} · {vehicleCategoryText(v.vehicleSpec.capacityKg, lang) || `${v.vehicleSpec.capacityKg} kg`}</div>
                 <div className="text-xs" style={{ color: C.inkSoft }}>{v.vehicleSpec.type}{p.driverName ? ` · ${T(lang, "Driver", "ड्राइवर", "ड्रायव्हर")}: ${p.driverName}` : ""}</div>
               </button>

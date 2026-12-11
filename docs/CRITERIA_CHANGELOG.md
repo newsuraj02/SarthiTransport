@@ -1097,3 +1097,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-11 -- Clean-up batch 2: invariant pins re-pointed to the removed props / lists (behaviour unchanged)
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-11 -- Clean-up batch 3: dead stubs / branches removed (NotificationBanner + 3 mounts of the two do-nothing banners, addManualDriver chain + getDocOnce, Logo showText branch, StatTile onClick branch, FleetSetup onClose button, FleetAssignSheet busy, LoadingTimer startReturnTrip, AdminSwitchRole compact, SafeImage style, unused sheet-up / step-enter CSS, phoneSignup OTP_MAX_AGE_SEC alias)
+- changed (15): file:src/firestoreStore.js, code:functions/phoneSignup.js, code:src/AdminPanel.jsx#AdminPanel, code:src/AdminSwitchRole.jsx, code:src/App.jsx#imports, code:src/App.jsx#Logo, code:src/App.jsx#SafeImage, code:src/App.jsx#CustomerApp, code:src/App.jsx#LoadingTimer, code:src/App.jsx#DriverApp, code:src/App.jsx#StatTile, code:src/App.jsx#App, code:src/FleetOwner.jsx#FleetSetup, code:src/FleetOwner.jsx#FleetAssignSheet, code:src/index.css
+- removed (2): code:src/App.jsx#NotificationBanner, code:src/firestoreStore.js#getDocOnce

@@ -79,10 +79,6 @@ input, textarea { text-overflow: ellipsis; }
 }
 .live-pulse { animation: livePulse 2.2s ease-out infinite; }
 
-/* Bottom sheets (time picker, etc.) slide up instead of popping in. */
-@keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-.sheet-up { animation: sheetUp 0.22s ease-out; }
-
 /* Native date field: quieter, tinted calendar icon that matches the clock
    icon on the time field next to it. */
 input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.6; cursor: pointer; }
@@ -149,13 +145,6 @@ input, select, textarea { min-width: 0; max-width: 100%; }
 @keyframes confBurst { 0% { opacity: 0; transform: translate(0, 0) scale(0.3) rotate(0); } 12% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0); } 65% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot)); } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 46px)) scale(0.9) rotate(calc(var(--rot) * 1.6)); } }
 .sb-conf i { position: absolute; left: -4px; top: -4px; border-radius: 2px; opacity: 0; animation: confBurst 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) 0.25s both; }
 
-/* Booking steps (Pickup -> Drop -> Weight) ease in instead of popping. */
-@keyframes stepIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.step-enter { animation: stepIn 0.35s ease-out both; }
-
 /* Follows the phone's "Remove animations" setting. A phone can opt back in with
    html.force-motion (set from /motion-check.html, stored in localStorage). */
 @media (prefers-reduced-motion: reduce) {
@@ -166,8 +155,6 @@ input, select, textarea { min-width: 0; max-width: 100%; }
   :root:not(.force-motion) .current-location-blink,
   :root:not(.force-motion) .driver-selected-bounce,
   :root:not(.force-motion) .live-pulse,
-  :root:not(.force-motion) .sheet-up,
-  :root:not(.force-motion) .step-enter,
   :root:not(.force-motion) .refresh-turn,
   :root:not(.force-motion) .anim-rise,
   :root:not(.force-motion) .anim-drop-in,

@@ -9,7 +9,6 @@
 
 const OTP_LOGIN_MAX_AGE_SEC = 15 * 60;
 const OTP_SIGNUP_MAX_AGE_SEC = 3 * 60 * 60;
-const OTP_MAX_AGE_SEC = OTP_SIGNUP_MAX_AGE_SEC;
 
 // roles = { exists, otherRoleExists } for the number (functions/roleLock.js lookupMobileRoles): `exists` = this role already has the number (a login OR a profile document).
 // -> { ok: true, mobile } | { ok: false, reason }
@@ -37,4 +36,4 @@ function planOtpSignIn({ token, nowSec, mode, roles }) {
 const PIN_EMAIL_RE = /@(customer|driver)\.apnatransport\.local$/i;
 function isClientPinSignup(email) { return PIN_EMAIL_RE.test(String(email || "")); }
 
-module.exports = { OTP_MAX_AGE_SEC, OTP_LOGIN_MAX_AGE_SEC, OTP_SIGNUP_MAX_AGE_SEC, planOtpSignIn, isClientPinSignup };
+module.exports = { OTP_LOGIN_MAX_AGE_SEC, OTP_SIGNUP_MAX_AGE_SEC, planOtpSignIn, isClientPinSignup };
