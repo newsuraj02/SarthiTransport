@@ -90,10 +90,10 @@ export function groupSessionsByCustomer(sessions, groupKey = null, now = Date.no
 // shortened. Shown: the screen mode (Current / Advance), Round trip ticked / unticked, Pickup, Drop, vehicle, day, Book tapped, an error, Booked, and a place typed but never found.
 // Hidden: every raw tap (each tap already has its own line: the suggestion tap = the Pickup / Drop line, the Round-trip tap = the Round trip line), the internal "Drop screen" /
 // "Pickup & vehicle list screen" step rows, and the screen id ("booking-current") that was added to every row. A run of the same kind in a row (tick / untick / tick; the same place twice)
-// shows only its LAST line, and a long address is cut to its first three parts (the full address is in the try's Pickup / Drop line above the timeline).
+// shows only its LAST line. A Pickup / Drop address is shown IN FULL (owner 2026-12-11: "keep the address full ... nothing else needs to be full").
 const CONCISE_KINDS = ["screen", "round_trip", "vehicle", "pickup", "drop", "pickup_typed", "drop_typed", "day", "book_tap", "book_error", "booked"];
 const PLACE_KINDS = ["pickup", "drop", "pickup_typed", "drop_typed"];
-export const shortPlace = (v) => { const parts = String(v == null ? "" : v).split(",").map((x) => x.trim()).filter(Boolean); const out = parts.slice(0, 3).join(", "); return out.length > 60 ? out.slice(0, 57).trim() + "..." : out; };
+export const shortPlace = (v) => String(v == null ? "" : v).split(",").map((x) => x.trim()).filter(Boolean).join(", ");
 export function conciseTimeline(events) {
   const rows = [];
   (events || []).forEach((ev) => {
