@@ -1583,7 +1583,7 @@ function DeleteRideControls({ ids, onDelete, lang }) {
   );
 }
 
-function AdminBookings({ flowSessions, deleteCustomerFlowSessions, customers, bookings, tripLog, lang, drivers, fleetVehicles, fleetPrivate, fareTiers, adminRouteFares, dieselPricePerLitre, returnPct, deleteRideIds }) {
+function AdminBookings({ flowSessions, deleteCustomerFlowSessions, bookings, tripLog, lang, drivers, fleetVehicles, fleetPrivate, fareTiers, adminRouteFares, dieselPricePerLitre, returnPct, deleteRideIds }) {
   const [bookForCustomer, setBookForCustomer] = useState(null); // the prefill (from Customer activity) of the open "Book for this customer" sheet, or null
   const [customerActivityOpen, setCustomerActivityOpen] = useState(false);
   const [openLiveGroup, setOpenLiveGroup] = useState(null); // the ONE live group (Current / Current Return / Advance / Advance Return) whose list is open (owner 2026-11-23); null = all closed
@@ -4746,7 +4746,7 @@ export function AdminPanel({ deleteEveryRide, deleteRideIds, toggleCustomerBlock
         ))}
       </div>
       {tab === "fleet" && <AdminFleet drivers={drivers} customers={customers} bookings={bookings} tripLog={tripLog} expenses={expenses} minWallet={minWallet} lang={lang} onNavigate={setTab} onLogout={onLogout} toggleBlacklist={toggleBlacklist} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} vehicleTypes={vehicleTypes} addVehicleType={addVehicleType} bugs={bugs} systemHealth={systemHealth} />}
-      {tab === "bookings" && <AdminBookings flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} customers={customers} bookings={bookings} tripLog={tripLog} lang={lang} drivers={drivers} fleetVehicles={fleetVehicles} fleetPrivate={fleetPrivate} fareTiers={fareTiers} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} returnPct={returnPct} deleteRideIds={deleteRideIds} />}
+      {tab === "bookings" && <AdminBookings flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} bookings={bookings} tripLog={tripLog} lang={lang} drivers={drivers} fleetVehicles={fleetVehicles} fleetPrivate={fleetPrivate} fareTiers={fareTiers} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} returnPct={returnPct} deleteRideIds={deleteRideIds} />}
       {tab === "drivers" && (showTransporters
         ? (<div data-transporters-screen className="p-4">
             <button onClick={() => setShowTransporters(false)} aria-label={lang === "en" ? "Back" : lang === "mr" ? "मागे" : "वापस"} className="flex items-center gap-1 mb-1 p-3 rounded-full shadow-sm" style={{ background: C.marigold, color: "#000000", border: `1.5px solid ${C.marigoldDeep}` }}>

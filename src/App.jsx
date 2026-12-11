@@ -2934,7 +2934,7 @@ function useLocationPermission() {
 // with AnnouncementAlertBanner (auto-popup) and a hamburger-menu badge —
 // either one calling markSeen() clears both at once, since they're the same
 // underlying "have you seen the latest one" state.
-function useAnnouncementAlerts(adminNotifications, myMobile, toRole, lang) {
+function useAnnouncementAlerts(adminNotifications, myMobile, toRole) {
   const mine = myMobile
     ? (adminNotifications || []).filter((n) => n.toRole === toRole && (n.target === "all" || n.target === myMobile || (Array.isArray(n.target) && n.target.includes(myMobile))))
       .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0))
@@ -5154,7 +5154,7 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
           {photoError && (
             <p className="text-[10px] font-semibold text-center" style={{ color: C.safety }}>{lang === "en" ? "Photo upload failed — please try another photo" : lang === "mr" ? "फोटो अपलोड झाला नाही — कृपया दुसरा फोटो वापरा" : "फोटो अपलोड नहीं हुई — कृपया दूसरी फोटो लें"}</p>
           )}
-          <GuidedStep {...regStepProps(0)} lang={lang}>
+          <GuidedStep {...regStepProps(0)}>
             <label className="text-xs font-semibold mb-1 block" style={{ color: C.inkSoft }}>{lang === "en" ? "Full Name" : lang === "mr" ? "पूर्ण नाव" : "पूरा नाम"}</label>
             <input className={fieldCls} style={fieldStyle} placeholder={lang === "en" ? "e.g. Ramesh Patel" : lang === "mr" ? "उदा: रमेश पटेल" : "जैसे: रमेश पटेल"} value={name} onChange={(e) => setName(cleanNameInput(e.target.value))} />
           </GuidedStep>
@@ -5256,7 +5256,7 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
             </div>
           </PhotoPicker>
         </div>
-        <GuidedStep {...regStepProps(0)} lang={lang}>
+        <GuidedStep {...regStepProps(0)}>
           <label className="text-xs font-semibold mb-1 block" style={{ color: C.inkSoft }}>{lang === "en" ? "Full Name" : lang === "mr" ? "पूर्ण नाव" : "पूरा नाम"}</label>
           <input className={fieldCls} style={fieldStyle} placeholder={lang === "en" ? "e.g. Ramesh Patel" : lang === "mr" ? "उदा: रमेश पटेल" : "जैसे: रमेश पटेल"} value={name} onChange={(e) => setName(cleanNameInput(e.target.value))} />
         </GuidedStep>
@@ -5670,7 +5670,7 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
         <h2 className="text-lg font-bold mb-1" style={{ color: C.ink }}>{lang === "en" ? "Driver Registration" : lang === "mr" ? "ड्रायव्हर रजिस्ट्रेशन" : "ड्राइवर रजिस्ट्रेशन"}</h2>
         <p className="text-xs mb-5" style={{ color: C.inkSoft }}>{lang === "en" ? "Just this once — fill in your details to finish setting up." : lang === "mr" ? "फक्त एकदाच — सेटअप पूर्ण करण्यासाठी तुमची माहिती भरा." : "बस एक बार — सेटअप पूरा करने के लिए अपनी जानकारी भरें।"}</p>
         <div className="space-y-3">
-          <GuidedStep {...regStepProps(0)} lang={lang}>
+          <GuidedStep {...regStepProps(0)}>
             <label className="text-xs font-semibold mb-1 block" style={{ color: C.inkSoft }}>{lang === "en" ? "Your Name" : lang === "mr" ? "तुमचे नाव" : "आपका नाम"}</label>
             <input className={fieldCls} style={fieldStyle} placeholder={lang === "en" ? "e.g. Ramesh Patel" : lang === "mr" ? "उदा: रमेश पटेल" : "जैसे: रमेश पटेल"} value={name} onChange={(e) => setName(cleanNameInput(e.target.value))} />
           </GuidedStep>
@@ -5778,7 +5778,7 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
       </p>
 
       <div className="space-y-3">
-        <GuidedStep {...regStepProps(0)} lang={lang}>
+        <GuidedStep {...regStepProps(0)}>
           <label className="text-xs font-semibold mb-1 block" style={{ color: C.inkSoft }}>{lang === "en" ? "Your Name" : lang === "mr" ? "तुमचे नाव" : "आपका नाम"}</label>
           <input className={fieldCls} style={fieldStyle} placeholder={lang === "en" ? "e.g. Ramesh Patel" : lang === "mr" ? "उदा: रमेश पटेल" : "जैसे: रमेश पटेल"} value={name} onChange={(e) => setName(cleanNameInput(e.target.value))} />
         </GuidedStep>
@@ -6665,7 +6665,7 @@ export const LocationField = React.forwardRef(function LocationField({ value, on
 // already-filled field at any time — editing one back to incomplete just
 // re-activates it (via activeStep's findIndex in the parent) and re-locks
 // whatever comes after until it's filled again.
-function GuidedStep({ active, completed, stepRef, children, lang, onFocusStep, onBlurStep, onFieldInput }) {
+function GuidedStep({ active, completed, stepRef, children, onFocusStep, onBlurStep, onFieldInput }) {
   const locked = !active && !completed;
   // Border and padding are reserved at all times (transparent/see-through
   // when inactive) instead of only appearing once a step goes active --
@@ -7998,7 +7998,7 @@ function BookedVehiclePanel({ b, v, VEHICLES, driverVehicle, drivers, lang }) {
 
 // Shows a single active (AwaitingDriver or Ongoing) booking — the customer's
 // main page focuses on this one card instead of a separate "My Rides" tab.
-function ActiveRide({ booking: b, vehicleTypes, cancelBooking, driverVehicle, drivers, lang, onAddAnother, customerMobile, bookingExtras }) {
+function ActiveRide({ booking: b, vehicleTypes, cancelBooking, driverVehicle, drivers, lang, onAddAnother }) {
   const VEHICLES = vehicleTypes;
   const T = (en, mr, hi) => (lang === "en" ? en : lang === "mr" ? mr : hi);
   const [cancelError, setCancelError] = useState("");
@@ -8450,7 +8450,7 @@ function CustomerTripSummary({ trip, lang, onDone }) {
   );
 }
 
-function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cancelBooking, rateBooking, lang, onChangeLang, onLogout, customerProfile, customerMobile, onUpdateProfile, raiseAlert, onOpenTerms, adminNotifications, fareTiers, routeFares, adminRouteFares, bookingExtras, dieselPricePerLitre, returnPct }) {
+function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cancelBooking, rateBooking, lang, onChangeLang, onLogout, customerProfile, customerMobile, onUpdateProfile, raiseAlert, onOpenTerms, adminNotifications, fareTiers, adminRouteFares, dieselPricePerLitre, returnPct }) {
   const [menuOpen, setMenuOpen] = useState(false);
   // Whether the booking-creation screen shown below is CustomerBooking
   // (current/immediate ride) or CustomerAdvanceBooking (scheduled ride) —
@@ -8499,22 +8499,6 @@ function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cance
   // load to bid on) — a customer must only ever see their own, so every
   // lookup below filters to this customer's mobile number first.
   const myBookings = bookings.filter((b) => b.customerMobile === customerMobile);
-  // Last 3 distinct pickup addresses this customer has actually used
-  // before, coordinates included (from that booking's own pickupLat/Lng —
-  // no re-geocoding needed) — shown as a quick "recent" list the moment
-  // they tap into the Pickup field, before typing anything, mirroring the
-  // common ride-hailing-app pattern. myBookings is already newest-first
-  // (see subscribeCollection's default createdAt-desc ordering), so the
-  // first occurrence of a given address is always its most recent use.
-  const recentPickups = [];
-  const seenPickupNames = new Set();
-  for (const b of myBookings) {
-    const name = b.pickup?.trim();
-    if (!name || seenPickupNames.has(name) || b.pickupLat == null || b.pickupLng == null || isGenericPlaceName(name) || !isInsidePune(b.pickupLat, b.pickupLng)) continue;
-    seenPickupNames.add(name);
-    recentPickups.push({ name, lat: b.pickupLat, lng: b.pickupLng });
-    if (recentPickups.length >= 5) break;
-  }
   // The last 3 whole trips (pickup AND drop, with coordinates) -- the booking screen's suggestions.
   const recentTrips = [];
   const seenTripKeys = new Set();
@@ -8528,20 +8512,6 @@ function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cance
     recentTrips.push({ key, pickup: pickupName, drop: dropName, pickupLat: b.pickupLat, pickupLng: b.pickupLng, dropLat: b.dropLat, dropLng: b.dropLng,
       pickupPlaceId: b.pickupPlaceId || null, dropPlaceId: b.dropPlaceId || null, placeLang: b.placeLang || null });
     if (recentTrips.length >= 3) break;
-  }
-  // Places used as a pickup OR a drop, newest first, de-duplicated -- offered at
-  // both steps so a return trip (last time's drop is now the pickup, and vice
-  // versa) is one tap, no searching again. (owner 2026-10-29)
-  const recentPlaces = [];
-  const seenPlaceNames = new Set();
-  outer: for (const b of myBookings) {
-    for (const [name0, lat, lng] of [[b.pickup, b.pickupLat, b.pickupLng], [b.drop, b.dropLat, b.dropLng]]) {
-      const name = name0?.trim();
-      if (!name || seenPlaceNames.has(name) || lat == null || lng == null || isGenericPlaceName(name)) continue;
-      seenPlaceNames.add(name);
-      recentPlaces.push({ name, lat, lng });
-      if (recentPlaces.length >= 8) break outer;
-    }
   }
   // Posting a new ride while another one is already active/advance-booked —
   // see the "Back" button on ActiveRide below, which flips this back on to
@@ -8593,7 +8563,7 @@ function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cance
   // list by name, not this device's own driver session (a customer's phone
   // usually isn't also logged in as the driver who accepted their load).
   const activeDriverVehicle = findBookingDriver(drivers, activeBooking)?.vehicleSpec;
-  const announcementAlerts = useAnnouncementAlerts(adminNotifications, customerMobile, "customer", lang);
+  const announcementAlerts = useAnnouncementAlerts(adminNotifications, customerMobile, "customer");
   // Launcher-icon number (owner 2026-11-25): unread notices + the current ride / request + every advance ride. Needs the native badge plugin (next native build); a no-op until then.
   useAppBadge(badgeTotal({ announcements: announcementAlerts.unreadCount, rides: (activeBooking ? 1 : 0) + advanceBookings.length }));
   // Lifted up here (rather than owned inside CustomerBooking) so the same
@@ -8875,21 +8845,20 @@ function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cance
         {rideView === "current" ? (
           activeBooking && !addingAnother ? (
             <ActiveRide booking={activeBooking} vehicleTypes={vehicleTypes} cancelBooking={cancelBooking} driverVehicle={activeDriverVehicle} drivers={drivers} lang={lang}
-              customerMobile={customerMobile} bookingExtras={bookingExtras}
               onAddAnother={() => setAddingAnother(true)} />
           ) : advanceOpen ? (
-            <CustomerAdvanceBooking requestByCategory={requestByCategory} vehicleTypes={vehicleTypes} recentPickups={recentPickups} recentTrips={recentTrips} lang={lang} drivers={drivers}
-              locationPermission={locationPermission} fareTiers={fareTiers} routeFares={routeFares} adminRouteFares={adminRouteFares} bookings={bookings} dieselPricePerLitre={dieselPricePerLitre} returnPct={returnPct} flowTrack={flowTrack} />
+            <CustomerAdvanceBooking requestByCategory={requestByCategory} vehicleTypes={vehicleTypes} recentTrips={recentTrips} lang={lang} drivers={drivers}
+              locationPermission={locationPermission} fareTiers={fareTiers} adminRouteFares={adminRouteFares} bookings={bookings} dieselPricePerLitre={dieselPricePerLitre} returnPct={returnPct} flowTrack={flowTrack} />
           ) : (
-            <CustomerBooking requestByCategory={requestByCategory} vehicleTypes={vehicleTypes} recentPickups={recentPickups} recentPlaces={recentPlaces} recentTrips={recentTrips} lang={lang} drivers={drivers}
-              locationPermission={locationPermission} fareTiers={fareTiers} routeFares={routeFares} adminRouteFares={adminRouteFares} bookings={bookings} dieselPricePerLitre={dieselPricePerLitre} returnPct={returnPct} flowTrack={flowTrack} />
+            <CustomerBooking requestByCategory={requestByCategory} vehicleTypes={vehicleTypes} recentTrips={recentTrips} lang={lang} drivers={drivers}
+              locationPermission={locationPermission} fareTiers={fareTiers} adminRouteFares={adminRouteFares} bookings={bookings} dieselPricePerLitre={dieselPricePerLitre} returnPct={returnPct} flowTrack={flowTrack} />
           )
         ) : (
           <div>
             {selectedAdvanceId && advanceBookings.find((ab) => ab.id === selectedAdvanceId) ? (
               <ActiveRide booking={advanceBookings.find((ab) => ab.id === selectedAdvanceId)} vehicleTypes={vehicleTypes} cancelBooking={cancelBooking}
                 driverVehicle={findBookingDriver(drivers, advanceBookings.find((ab) => ab.id === selectedAdvanceId))?.vehicleSpec}
-                drivers={drivers} lang={lang} customerMobile={customerMobile} bookingExtras={bookingExtras} />
+                drivers={drivers} lang={lang} />
             ) : (
               <div className="px-5 py-5">
                 {advanceBookings.length === 0 ? (
@@ -9246,7 +9215,7 @@ function DriverTripSummary({ trip, lang, onDone }) {
   );
 }
 
-function DriverHome({ driver, setDriver, bookings, driverRespondBooking, completeBooking, startLoading, cancelBooking, vehicleTypes, fareTiers, lang, onOpenWallet, raiseAlert, locationPermission, bookingExtras, fleetVehicles, walletBadge = 0 }) {
+function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, startLoading, cancelBooking, vehicleTypes, fareTiers, lang, onOpenWallet, raiseAlert, locationPermission, fleetVehicles, walletBadge = 0 }) {
   const [cancelError, setCancelError] = useState("");
   const myTrip = bookings.find((b) => b.status === "Ongoing" && isDriverRecord(b, driver) && !isFutureAdvance(b.scheduledFor));
   // Snapshot of the trip End Trip was just tapped on — the booking flips to
@@ -10824,7 +10793,7 @@ function DriverKyc({ driver, setDriver, vehicleTypes, addVehicleType, lang, step
         {[
           ["photo", docLabels.photo, photo, setPhoto], ["dl", docLabels.dl, dl, setDl],
         ].map(([key, label, val, setVal], i) => (
-          <GuidedStep key={key} {...kycStepProps(i)} lang={lang}>
+          <GuidedStep key={key} {...kycStepProps(i)}>
             <PhotoPicker label={label} lang={lang} onSelect={startPhotoUpload(setVal, key)}>
               <div className="rounded-lg overflow-hidden flex flex-col items-center justify-center text-center cursor-pointer" style={{ border: `1.5px dashed ${C.line}`, background: C.paper, minHeight: 86 }}>
                 {uploadingKeys[key] ? (
@@ -10869,7 +10838,7 @@ function DriverKyc({ driver, setDriver, vehicleTypes, addVehicleType, lang, step
         ))}
       </div>
 
-      <GuidedStep {...kycStepProps(2)} lang={lang}>
+      <GuidedStep {...kycStepProps(2)}>
         <label className="text-xs font-semibold mb-1 block" style={{ color: C.inkSoft }}>{lang === "en" ? "Vehicle Registered Number" : lang === "mr" ? "गाडी रजिस्टर्ड नंबर" : "गाड़ी रजिस्टर्ड नंबर"} <span style={{ color: C.safety }}>*</span></label>
         <input className={inputCls} style={{ ...inputStyle, fontFamily: monoFont, textTransform: "uppercase", marginBottom: 4 }} placeholder="MH12AB1234" value={vehicleNumber} maxLength={10} autoCapitalize="characters" autoComplete="off" data-vehicle-number
           onChange={(e) => setVehicleNumber(cleanVehicleNumberInput(e.target.value))} />
@@ -10880,7 +10849,7 @@ function DriverKyc({ driver, setDriver, vehicleTypes, addVehicleType, lang, step
       <div className="rounded-xl p-3 mb-4 shadow-lg" style={{ border: `2px solid ${C.marigoldDeep}`, background: C.metallicGold }}>
         <div className="text-xs font-bold mb-2 flex items-center gap-1.5" style={{ color: "#000000" }}><Truck size={14} /> {lang === "en" ? "Fill this clearly — customer will see this" : lang === "mr" ? "स्पष्ट भरा — कस्टमरला हीच दिसेल" : "साफ-साफ भरें — कस्टमर को यही दिखेगी"}</div>
 
-        <GuidedStep {...kycStepProps(3)} lang={lang}>
+        <GuidedStep {...kycStepProps(3)}>
           <VehicleModelPicker lang={lang} choice={vehicleChoice} setChoice={setVehicleChoice} categoryIndex={vehicleCategory} setCategoryIndex={setVehicleCategory}
             categoryOptions={categoryOptions} saved={savedVehicle} resolved={pickedVehicle} inputCls={inputCls} inputStyle={inputStyle}
             labelColor={C.inkSoft} requiredColor={C.safety} okColor={C.success} />
@@ -11425,7 +11394,7 @@ function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre,
 // send NO ring / full-screen push for that driver (functions/index.js isAppOpenNow, 30 s window); the in-app load card + sound (untouched)
 // do the job. The stamp is cleared the moment the app is hidden, closed or leaves Home. No stamp / an old stamp = the ring works as before.
 const APP_OPEN_BEAT_MS = 15000;
-function DriverApp({ driver, setDriver, bookings, driverRespondBooking, completeBooking, startLoading, cancelBooking, tripLog, vehicleTypes, addVehicleType, raiseAlert, minWallet, lang, onChangeLang, onLogout, withdrawals, requestWithdrawal, rechargeRequests, requestRecharge, onOpenTerms, adminNotifications, routeFares, adminRouteFares, dieselPricePerLitre, fareTiers, bookingExtras, fleetVehicles, fleetPrivateById }) {
+function DriverApp({ driver, setDriver, bookings, driverRespondBooking, completeBooking, startLoading, cancelBooking, tripLog, vehicleTypes, addVehicleType, raiseAlert, minWallet, lang, onChangeLang, onLogout, withdrawals, requestWithdrawal, rechargeRequests, requestRecharge, onOpenTerms, adminNotifications, routeFares, adminRouteFares, dieselPricePerLitre, fareTiers, fleetVehicles, fleetPrivateById }) {
   const [tab, setTab] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [setFareOpen, setSetFareOpen] = useState(false);
@@ -11471,7 +11440,7 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
   const rideNotifications = useRideNotifications("drivers", driver.mobile, lang);
   useReportInstalledVersion("drivers", driver.mobile);
   const locationPermission = useLocationPermission();
-  const announcementAlerts = useAnnouncementAlerts(adminNotifications, driver.mobile, "driver", lang);
+  const announcementAlerts = useAnnouncementAlerts(adminNotifications, driver.mobile, "driver");
   // Launcher-icon number (owner 2026-11-25): unread notices, open loads this driver can accept, KYC incomplete (1), the current trip + advance rides, trips completed since Earnings was
   // last opened, and a wallet below the minimum (1). Read-only: it only READS what the screens already hold (the load filter is the same one DriverHome uses). Needs the native badge plugin.
   const [earningsSeenAt, setEarningsSeenAt] = usePersistedState(`sarthi_earningsSeen_${driver.mobile}`, 0);
@@ -11725,7 +11694,7 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
             <div className="flex-1" style={{ background: "rgba(15,27,45,0.5)" }} />
           </div>
         )}
-        {tab === "home" && rideView === "current" && <DriverHome driver={driver} setDriver={setDriver} bookings={bookings} driverRespondBooking={driverRespondBooking} completeBooking={completeBooking} startLoading={startLoading} cancelBooking={cancelBooking} vehicleTypes={vehicleTypes} fareTiers={fareTiers} lang={lang} onOpenWallet={() => setTab("wallet")} raiseAlert={raiseAlert} locationPermission={locationPermission} bookingExtras={bookingExtras}  fleetVehicles={fleetVehicles} walletBadge={badgeWallet}/>}
+        {tab === "home" && rideView === "current" && <DriverHome driver={driver} bookings={bookings} driverRespondBooking={driverRespondBooking} completeBooking={completeBooking} startLoading={startLoading} cancelBooking={cancelBooking} vehicleTypes={vehicleTypes} fareTiers={fareTiers} lang={lang} onOpenWallet={() => setTab("wallet")} raiseAlert={raiseAlert} locationPermission={locationPermission}  fleetVehicles={fleetVehicles} walletBadge={badgeWallet}/>}
         {tab === "home" && rideView === "advance" && (
           selectedAdvanceId && advanceBookings.find((ab) => ab.id === selectedAdvanceId) ? (() => {
             const ab = advanceBookings.find((x) => x.id === selectedAdvanceId);
@@ -11893,7 +11862,7 @@ export function KycDocThumb({ url, label, lang, fileName, height = "h-24" }) {
 }
 
 // ---------------- Terms ----------------
-function TermsModal({ open, onClose, commissionPct, bonusPct, lang, role }) {
+function TermsModal({ open, onClose, lang, role }) {
   if (!open) return null;
   // Cancellation and Vehicle Documents & Legal Compliance are driver-only
   // concerns (commission/advance-fare holdback, driving license/RC/KYC) —
@@ -13411,7 +13380,7 @@ export default function App() {
           <CustomerApp bookings={bookings} requestByCategory={requestByCategory} drivers={driversForCustomer} vehicleTypes={vehicleTypes}
             cancelBooking={cancelBooking} rateBooking={rateBooking} lang={lang} onChangeLang={chooseLang} onLogout={logout}
             customerProfile={customer} customerMobile={customerAuth.mobile} onUpdateProfile={updateCustomerProfile} raiseAlert={raiseAlert} onOpenTerms={() => setShowTerms(true)}
-            adminNotifications={adminNotifications} fareTiers={fareTiers} routeFares={routeFares} adminRouteFares={adminRouteFares} bookingExtras={bookingExtras} dieselPricePerLitre={dieselPricePerLitre} returnPct={returnPct} />
+            adminNotifications={adminNotifications} fareTiers={fareTiers} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} returnPct={returnPct} />
         )}
         {role === "driver" && !driverResubmitting && (!driverAuth.verified || !driver || !driver.vehicleSpec) && (
           <DriverOnboarding lang={lang} authInstance={driverFirebaseAuth}
@@ -13482,7 +13451,7 @@ export default function App() {
             tripLog={tripLog} vehicleTypes={vehicleTypes} addVehicleType={addVehicleType} raiseAlert={raiseAlert}
             minWallet={minWallet} lang={lang} onChangeLang={chooseLang} onLogout={logout}
             withdrawals={withdrawals} requestWithdrawal={requestWithdrawal} rechargeRequests={rechargeRequests} requestRecharge={requestRecharge}
-            onOpenTerms={() => setShowTerms(true)} adminNotifications={adminNotifications} routeFares={routeFares} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} fareTiers={fareTiers} bookingExtras={bookingExtras}
+            onOpenTerms={() => setShowTerms(true)} adminNotifications={adminNotifications} routeFares={routeFares} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} fareTiers={fareTiers}
             fleetVehicles={fleetVehicles} fleetPrivateById={fleetPrivateById} />
         )}
         {/* IN-APP HELPER (owner 2026-11-24): the helper ("Your Helper" / "अपना मददगार" / "आपला मददगार"), bottom right of every signed-in Customer / Driver screen (not Admin). Mounted once here, so no screen's own code is edited. */}
@@ -13538,7 +13507,7 @@ export default function App() {
           </div>
         )}
       </div>
-      <TermsModal open={showTerms} onClose={() => setShowTerms(false)} commissionPct={commissionPct} bonusPct={bonusPct} lang={lang} role={role} />
+      <TermsModal open={showTerms} onClose={() => setShowTerms(false)} lang={lang} role={role} />
     </div>
   );
 }

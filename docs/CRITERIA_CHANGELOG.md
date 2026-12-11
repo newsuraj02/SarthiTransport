@@ -1091,3 +1091,9 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-11 -- Dead-code clean-up batch 1: unused imports / locals (alertTypeLabel + ALERT_TYPE_LABELS_EN, todayStrUninstalled, isSaneCapacityKg import, groupFlowSessions import, refusesSecondRole import, unused fleet-dispatch driverMobile + its Firestore read); invariant slice marker re-pointed
 - changed (7): code:functions/index.js#other, code:functions/index.js#sendFleetDispatch, code:scripts/verifyInvariants.mjs#checks, code:src/AdminCustomerFlow.jsx#imports, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminFleet, code:src/App.jsx#imports
 - removed (2): code:src/App.jsx#ALERT_TYPE_LABELS_EN, code:src/App.jsx#alertTypeLabel
+
+## 2026-12-11 -- Dead-code clean-up batch 2: props / params nothing reads (AdminBookings customers, useAnnouncementAlerts lang, TermsModal commissionPct / bonusPct, ActiveRide customerMobile / bookingExtras, GuidedStep lang, CustomerApp routeFares / bookingExtras, DriverHome setDriver / bookingExtras, DriverApp bookingExtras) and CustomerApp's recentPickups / recentPlaces lists that CustomerBooking ignored
+- changed (13): code:src/AdminPanel.jsx#AdminBookings, code:src/AdminPanel.jsx#AdminPanel, code:src/App.jsx#useAnnouncementAlerts, code:src/App.jsx#CustomerOnboarding, code:src/App.jsx#DriverOnboarding, code:src/App.jsx#GuidedStep, code:src/App.jsx#ActiveRide, code:src/App.jsx#CustomerApp, code:src/App.jsx#DriverHome, code:src/App.jsx#DriverKyc, code:src/App.jsx#DriverApp, code:src/App.jsx#TermsModal, code:src/App.jsx#App
+
+## 2026-12-11 -- Clean-up batch 2: invariant pins re-pointed to the removed props / lists (behaviour unchanged)
+- changed (1): code:scripts/verifyInvariants.mjs#checks
