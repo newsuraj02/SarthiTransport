@@ -209,7 +209,7 @@ async function sendDirectRequestAlert(token, load, bookingId, driverMobile) {
 // references it; that function is frozen (CLAUDE.md), so this declaration
 // isn't removed along with the rest.
 const { buildFleetConversion } = require("./fleetConvert");
-const { lookupMobileRoles, refusesSecondRole } = require("./roleLock");
+const { lookupMobileRoles } = require("./roleLock");
 const { planOtpSignIn, isClientPinSignup } = require("./phoneSignup");
 const { planRoleSwitch, plainSnapshot } = require("./roleSwitch");
 const { validateAdminBookingInput, driverBlockReason, fleetBlockReason, buildAdminBookingDoc, buildAdminRingDoc } = require("./adminBooking");
@@ -944,11 +944,8 @@ exports.convertDriverToFleetOwner = onCall({ region: "asia-south1" }, async (req
 // Sends the trip to a transporter's driver (who has no app) on WhatsApp -- shared by the owner's own Accept (dispatchFleetTrip below) and an Admin booking
 // (adminBookForCustomer). Never throws for a send problem: { link, sent, text } -- `sent` false means the owner / Admin shares `text` by hand.
 async function sendFleetDispatch(bookingId, booking) {
-  const privSnap = await db.collection("fleetVehiclePrivate").doc(booking.fleetVehicleId).get();
-  const priv = privSnap.exists ? privSnap.data() : null;
   const token = await fleetLinkFor(bookingId);
   const link = `${FLEET_TRIP_PAGE}?b=${encodeURIComponent(bookingId)}&k=${token}`;
-  const driverMobile = fleetCleanMobile(priv?.driverMobile || booking.fleetDriverMobile);
   // The driver has no app: since MSG91 was removed (2026-11-25) nothing is sent from here, so `sent` is false and the owner's / Admin's screen offers the one-tap WhatsApp button with `text`.
   const sent = false;
   return { link, sent, text: buildFleetDispatchText({ booking, ownerName: booking.ownerName, ownerMobile: booking.driverMobile, link }) };

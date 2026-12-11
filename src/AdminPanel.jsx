@@ -36,7 +36,7 @@ import { adminFirebaseAuth, sendAdminNotification, resolveChangeLogEntry, create
 import { createDoc, removeDoc, subscribeDoc } from "./firestoreStore";
 import {
   C, DEFAULT_EXPENSE_CATEGORIES, DIESEL_BASELINE_PRICE_PER_LITRE, DIESEL_MILEAGE_BY_TIER_MAX_KG, EN_LABELS, FARE_TIER_MAX_KG_UNCAPPED, MR_LABELS,
-  NEARBY_MAP_DEFAULT_CENTER, useDrivingRoute, PLAY_STORE_URL, alertTypeLabel, calculateFare,
+  NEARBY_MAP_DEFAULT_CENTER, useDrivingRoute, PLAY_STORE_URL, calculateFare,
   describeAdminRateSaveError,
   syncRouteDistance, formatTripKm, fareKmText, formatKgLabel, bookingCategoryText, vehicleCategoryText, customerListCategoryOptions, vehicleTypeKeyForName, findExactAdminRoute, findFareTier, fmt, genId, geocodeAddress,
   suggestPerTonRate, tonRouteTotal, clampTonsToCapacity, routeFixedRate, categoryLoadCapacityKg,
@@ -769,10 +769,6 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
     : lang === "mr"
     ? { photo: "ड्रायव्हर फोटो", dl: "ड्रायव्हिंग लायसन्स" }
     : { photo: "ड्राइवर फोटो", dl: "ड्राइविंग लाइसेंस" };
-
-  // Shared timestamp helper for the "already contacted today" trackers
-  // below.
-  const todayStrUninstalled = () => localDateKey();
 
   // "Called this round" tracking for Uninstalled/Blocked (see
   // detailPages.uninstalled) -- owner request (2026-10-24, revised): once

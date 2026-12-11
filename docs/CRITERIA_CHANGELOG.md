@@ -1087,3 +1087,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-11 -- Set Fare: By ton boxes never locked, one-vehicle transporter auto-picked, Save hint (owner 2026-12-11 bug report, contract N82)
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#SetFareForm
+
+## 2026-12-11 -- Dead-code clean-up batch 1: unused imports / locals (alertTypeLabel + ALERT_TYPE_LABELS_EN, todayStrUninstalled, isSaneCapacityKg import, groupFlowSessions import, refusesSecondRole import, unused fleet-dispatch driverMobile + its Firestore read); invariant slice marker re-pointed
+- changed (7): code:functions/index.js#other, code:functions/index.js#sendFleetDispatch, code:scripts/verifyInvariants.mjs#checks, code:src/AdminCustomerFlow.jsx#imports, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminFleet, code:src/App.jsx#imports
+- removed (2): code:src/App.jsx#ALERT_TYPE_LABELS_EN, code:src/App.jsx#alertTypeLabel

@@ -43,7 +43,7 @@ import { cleanNameInput, isValidPersonName, digitsOnly, cleanVehicleNumberInput,
 import { isGenericPlaceTypes, isGenericPlaceName } from "./placeSpecificity.js";
 import { isInsidePune } from "./serviceArea.js";
 import VehicleModelPicker from "./VehicleModelPicker.jsx";
-import { VEHICLE_CHOICE_SAVED, resolveVehicleChoice, savedVehicleChoice, keepSavedVehicle, isSaneCapacityKg, looksLikeVehicleName } from "./vehicleModels.js";
+import { VEHICLE_CHOICE_SAVED, resolveVehicleChoice, savedVehicleChoice, keepSavedVehicle, looksLikeVehicleName } from "./vehicleModels.js";
 import { signOut } from "firebase/auth";
 import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessage, OTP_RESEND_SECONDS } from "./phoneOtp.js";
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
@@ -287,8 +287,6 @@ function advanceDayLabel(offset, lang) {
   const L = { en: ["Tomorrow", "Day after tomorrow", "In 3 days"], hi: ["कल", "परसों", "परसों के बाद"], mr: ["उद्या", "परवा", "परवा नंतर"] };
   return (L[lang] || L.hi)[offset - 1];
 }
-const ALERT_TYPE_LABELS_EN = { "पुलिस सहायता": "Police Help", "इमरजेंसी कॉल": "Emergency Call", "व्हाट्सएप सपोर्ट": "WhatsApp Support", "शिकायत": "Complaint" };
-export const alertTypeLabel = (t, lang) => (lang === "en" && ALERT_TYPE_LABELS_EN[t]) ? ALERT_TYPE_LABELS_EN[t] : t;
 
 export const EN_LABELS = {
   book: "Book Now", rides: "My Rides", home: "Home", wallet: "Wallet", history: "History",
