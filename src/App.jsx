@@ -11106,6 +11106,8 @@ function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre,
   const ownerVehicles = isOwner ? (fleetVehicles || []).filter((v) => v.ownerMobile === driver.mobile && Number(v.capacityKg) > 0) : [];
   const [selectedVehicleId, setSelectedVehicleId] = useState("");
   const chosenVehicle = isOwner ? ownerVehicles.find((v) => v.id === selectedVehicleId) || null : null;
+  // A transporter with just ONE vehicle has nothing to choose: it is picked for him (owner 2026-12-11: the By ton form must be fillable).
+  useEffect(() => { if (isOwner && !selectedVehicleId && ownerVehicles.length === 1) setSelectedVehicleId(ownerVehicles[0].id); }, [isOwner, selectedVehicleId, ownerVehicles.length]);
   const { isLoaded: mapsLoaded, hasKey: mapsHasKey } = useGoogleMaps();
   const mapsReady = mapsHasKey && mapsLoaded;
 
@@ -11330,14 +11332,14 @@ function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre,
             <div data-rate-ton-fields className="grid grid-cols-2 gap-3">
               <div>
                 <div className="text-[11px] font-bold mb-1" style={{ color: C.inkSoft }}>{lang === "en" ? "Load weight (tons)" : lang === "mr" ? "मालाचे वजन (टन)" : "माल का वजन (टन)"}</div>
-                <input type="number" inputMode="decimal" step="0.01" min="0" value={tonsValue} disabled={!myTier}
+                <input type="number" inputMode="decimal" step="0.01" min="0" value={tonsValue}
                   onChange={(e) => { setTons(clampTonsToCapacity(e.target.value, myLoadKg)); setTonsTouched(true); setSavedFlash(false); }}
                   className="w-full rounded-lg p-2.5 text-sm font-bold outline-none" style={{ background: C.bg, border: `1px solid ${C.line}`, color: C.ink }} placeholder={lang === "en" ? "e.g. 0.75" : "उदा. 0.75"} />
                 {myTier && <div className="text-[10px] mt-1" style={{ color: C.inkSoft }}>{lang === "en" ? `Not above your vehicle's ${capacityTons} t` : lang === "mr" ? `तुमच्या गाडीच्या ${capacityTons} टनांपेक्षा जास्त नाही` : `आपकी गाड़ी की ${capacityTons} टन क्षमता से ज़्यादा नहीं`}</div>}
               </div>
               <div>
                 <div className="text-[11px] font-bold mb-1" style={{ color: C.inkSoft }}>{lang === "en" ? "Rate per ton (₹)" : "प्रति टन दर (₹)"}</div>
-                <input type="number" inputMode="numeric" min="0" value={perTonValue} disabled={!myTier}
+                <input type="number" inputMode="numeric" min="0" value={perTonValue}
                   onChange={(e) => { setPerTon(e.target.value); setPerTonTouched(true); setSavedFlash(false); }}
                   className="w-full rounded-lg p-2.5 text-sm font-bold outline-none" style={{ background: C.bg, border: `1px solid ${perTonTouched ? C.marigoldDeep : C.line}`, color: perTonTouched ? C.marigoldDeep : C.ink }} placeholder={lang === "en" ? "Rate" : "दर"} />
                 {myTier && perTonSuggested != null && <div className="text-[10px] mt-1" style={{ color: C.inkSoft }}>{lang === "en" ? `System suggestion ₹${perTonSuggested}/t` : lang === "mr" ? `सिस्टम सुचवलेले ₹${perTonSuggested}/टन` : `सिस्टम सुझाव ₹${perTonSuggested}/टन`}</div>}
@@ -11397,6 +11399,11 @@ function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre,
           {!locationResolved && pickup.trim() && drop.trim() && (
             <div className="text-[11px] font-semibold text-center mb-1.5" style={{ color: C.marigoldDeep }}>
               {lang === "en" ? "Resolving exact location — wait a moment before saving" : lang === "mr" ? "नेमके ठिकाण शोधले जात आहे — सेव्ह करण्यापूर्वी थोडे थांबा" : "सटीक स्थान खोजा जा रहा है — सेव करने से पहले थोड़ा रुकें"}
+            </div>
+          )}
+          {isOwner && !chosenVehicle && ownerVehicles.length > 0 && (
+            <div data-set-fare-vehicle-save-hint className="text-[11px] font-semibold text-center mb-1.5" style={{ color: C.marigoldDeep }}>
+              {lang === "en" ? "Select the vehicle at the top to save this fare." : lang === "mr" ? "हे भाडे सेव्ह करण्यासाठी वरती गाडी निवडा." : "यह किराया सेव करने के लिए ऊपर गाड़ी चुनें।"}
             </div>
           )}
           <button onClick={save} disabled={!canSave} className="w-full rounded-lg py-3 font-bold text-sm"

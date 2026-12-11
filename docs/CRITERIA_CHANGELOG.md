@@ -1084,3 +1084,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-11 -- Set Fare comment wording only (contract N82)
 - changed (1): code:src/App.jsx#SetFareForm
+
+## 2026-12-11 -- Set Fare: By ton boxes never locked, one-vehicle transporter auto-picked, Save hint (owner 2026-12-11 bug report, contract N82)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#SetFareForm
