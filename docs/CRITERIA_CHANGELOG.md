@@ -1104,3 +1104,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-11 -- Clean-up batch 4: dead keys of EN_LABELS / MR_LABELS (book, rides, home, wallet, history, kyc, sos, expenses -- no Admin tab uses them)
 - changed (2): code:src/App.jsx#EN_LABELS, code:src/App.jsx#MR_LABELS
+
+## 2026-12-11 -- Clean-up: memory paragraph + contract N83 (docs only)
+- changed (2): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md
