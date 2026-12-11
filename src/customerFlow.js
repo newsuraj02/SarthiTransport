@@ -85,6 +85,29 @@ export function groupSessionsByCustomer(sessions, groupKey = null, now = Date.no
   return out.sort((x, y) => y.lastAt - x.lastAt);
 }
 
+// CONCISE TIMELINE for Admin (owner 2026-12-11: "I want step to be clear and concise, it is too big and too much to read and all the lines repeated 2-3 times. Make it precise"): ONE line per
+// thing the customer did in the booking -- the raw log stays complete in Firestore (every tap is still recorded; `calledAdmin` and the Admin prefill read the raw events), only the DISPLAY is
+// shortened. Shown: the screen mode (Current / Advance), Round trip ticked / unticked, Pickup, Drop, vehicle, day, Book tapped, an error, Booked, and a place typed but never found.
+// Hidden: every raw tap (each tap already has its own line: the suggestion tap = the Pickup / Drop line, the Round-trip tap = the Round trip line), the internal "Drop screen" /
+// "Pickup & vehicle list screen" step rows, and the screen id ("booking-current") that was added to every row. A run of the same kind in a row (tick / untick / tick; the same place twice)
+// shows only its LAST line, and a long address is cut to its first three parts (the full address is in the try's Pickup / Drop line above the timeline).
+const CONCISE_KINDS = ["screen", "round_trip", "vehicle", "pickup", "drop", "pickup_typed", "drop_typed", "day", "book_tap", "book_error", "booked"];
+const PLACE_KINDS = ["pickup", "drop", "pickup_typed", "drop_typed"];
+export const shortPlace = (v) => { const parts = String(v == null ? "" : v).split(",").map((x) => x.trim()).filter(Boolean); const out = parts.slice(0, 3).join(", "); return out.length > 60 ? out.slice(0, 57).trim() + "..." : out; };
+export function conciseTimeline(events) {
+  const rows = [];
+  (events || []).forEach((ev) => {
+    if (!ev || !CONCISE_KINDS.includes(ev.e)) return;
+    const row = { t: ev.t, e: ev.e, d: PLACE_KINDS.includes(ev.e) ? shortPlace(ev.d) : String(ev.d == null ? "" : ev.d) };
+    const last = rows[rows.length - 1];
+    if (last && last.e === row.e && (row.e === "round_trip" || row.e === "screen" || last.d === row.d)) rows[rows.length - 1] = row; // a run of the same kind: keep the last
+    else rows.push(row);
+  });
+  // Round trip: a line that only repeats the state the previous Round trip line already showed (tick, ..., untick, tick) says nothing new.
+  let state = null;
+  return rows.filter((r) => { if (r.e !== "round_trip") return true; if (r.d === state) return false; state = r.d; return true; });
+}
+
 // The "Can't fill Pickup / Drop? Call us" button (App.jsx, data-call-to-book) has no tracking of its own: its tap is logged by the generic tap logger under its aria-label.
 // These are those three labels (en / hi / mr) -- an invariant keeps them equal to the button's.
 export const CALL_TAP_LABELS = ["Call Apna Transport", "अपना ट्रांसपोर्ट को फोन करें", "अपना ट्रान्सपोर्टला फोन करा"];

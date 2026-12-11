@@ -1107,3 +1107,10 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-11 -- Clean-up: memory paragraph + contract N83 (docs only)
 - changed (2): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md
+
+## 2026-12-11 -- Customer activity timeline: concise display (conciseTimeline), raw log unchanged (owner 2026-12-11)
+- changed (3): code:scripts/verifyInvariants.mjs#checks, code:src/AdminCustomerFlow.jsx#imports, code:src/AdminCustomerFlow.jsx#AdminCustomerFlow
+- added (4): code:src/customerFlow.js#CONCISE_KINDS, code:src/customerFlow.js#PLACE_KINDS, code:src/customerFlow.js#shortPlace, code:src/customerFlow.js#conciseTimeline
+
+## 2026-12-11 -- Customer activity timeline concise, docs (contract N84)
+- changed (2): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md

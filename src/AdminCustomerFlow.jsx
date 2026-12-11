@@ -8,7 +8,7 @@ import { useBackHandler } from "./backButton.js";
 import React, { useMemo, useState } from "react";
 import { Phone, ChevronDown, Trash2 } from "lucide-react";
 import { C, vehicleCategoryText } from "./App.jsx";
-import { FLOW_GROUP_KEYS, flowStatus, groupSessionsByCustomer, calledAdmin, bookingPrefillFromTries } from "./customerFlow.js";
+import { FLOW_GROUP_KEYS, flowStatus, groupSessionsByCustomer, calledAdmin, bookingPrefillFromTries, conciseTimeline } from "./customerFlow.js";
 import AdminSwitchRole from "./AdminSwitchRole.jsx";
 import { ListSearchBox, noMatchText } from "./AdminSearchableList.jsx";
 import { needsListSearch, filterByQuery } from "./adminListSearch.js";
@@ -86,7 +86,7 @@ export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor,
               <span data-flow-try-category className="rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={{ background: "rgba(0,82,204,0.10)", color: C.navy }}>{titles[s.group] || s.group}</span>
               {pill(st)}
             </div>
-            <div className="text-[11px] mt-0.5" style={{ color: C.inkSoft }}>{T(lang, stage[0], stage[1], stage[2])} · {dayClock(s.lastAt)} · {(s.events || []).length} {T(lang, "steps", "स्टेप", "स्टेप")}{bk ? ` · ${bk.status}` : ""}</div>
+            <div className="text-[11px] mt-0.5" style={{ color: C.inkSoft }}>{T(lang, stage[0], stage[1], stage[2])} · {dayClock(s.lastAt)} · {conciseTimeline(s.events).length} {T(lang, "steps", "स्टेप", "स्टेप")}{bk ? ` · ${bk.status}` : ""}</div>
           </div>
           <ChevronDown size={14} className="shrink-0" style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
         </button>
@@ -101,13 +101,13 @@ export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor,
               <div><b>{T(lang, "Started", "शुरू", "सुरू")}:</b> {dayClock(s.startedAt)}</div>
             </div>
             <div data-flow-timeline className="rounded-lg p-2 space-y-1" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
-              {(s.events || []).map((ev, i) => {
+              {conciseTimeline(s.events).map((ev, i) => {
                 const lab = EVENT_TEXT[ev.e] || [ev.e, ev.e, ev.e];
                 return (
                   <div key={i} className="flex gap-2 text-[11px] leading-snug">
                     <span className="shrink-0 font-mono" style={{ color: C.inkSoft }}>{clock(ev.t)}</span>
                     <span className="shrink-0 font-extrabold" style={{ color: ev.e === "book_error" ? C.safety : ev.e === "booked" ? C.success : C.navy }}>{T(lang, lab[0], lab[1], lab[2])}</span>
-                    <span className="min-w-0 break-words" style={{ color: C.ink }}>{ev.d}{ev.s ? <span style={{ color: C.inkSoft }}> · {ev.s}</span> : null}</span>
+                    <span className="min-w-0 break-words" style={{ color: C.ink }}>{ev.d}</span>
                   </div>
                 );
               })}
