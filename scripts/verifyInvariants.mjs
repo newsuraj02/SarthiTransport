@@ -1378,6 +1378,13 @@ const checks = [
     const nameRow = card.slice(0, card.indexOf("(myTrip.fare ||"));
     return nameRow.includes("data-trip-customer-name") && !nameRow.includes("fmt(myTrip.fare)") && !nameRow.includes("bookingCategoryText(") && card.includes("mt-2 flex items-center justify-between gap-2 flex-wrap") && !card.includes("text-right shrink-0") && !/truncate|line-clamp/.test(card);
   }],
+  ["CUSTOMER ACTIVITY NEVER SHOWS THE HIDDEN SYSTEM FARE (owner 2026-12-13, screenshot of 'Book now · ₹3,697' / 'Booking sent to drivers · ₹3,697' in Admin -> Customer activity: 'keep this system price in background throughout the app'): while the agreed-fare mode is on the customer app records 'Book now' / 'Booking sent to drivers' WITHOUT the amount, and the timeline strips an amount from older recorded logs (the real conciseTimeline is run)", async () => {
+    const app = stripComments(read("src/App.jsx"), "App.jsx");
+    const src = app.includes('`Booking sent to drivers${agreedFareModeOn() ? "" : ` · ${fmt(entry.fare)}`}`') && app.includes('`Book now${!agreedFareModeOn() && selectedTopEntry ? ` · ${fmt(selectedTopEntry.fare)}` : ""}`');
+    const { conciseTimeline } = await import(pathToFileURL(join(root, "src", "customerFlow.js")).href);
+    const rows = conciseTimeline([{ t: 1, e: "book_tap", d: "Book now · ₹3,697" }, { t: 2, e: "booked", d: "Booking sent to drivers · ₹3,697" }, { t: 3, e: "vehicle", d: "20ft container · 7500 kg" }]);
+    return src && rows.length === 3 && rows[0].d === "Book now" && rows[1].d === "Booking sent to drivers" && rows[2].d === "20ft container · 7500 kg";
+  }],
   ["frozen Cloud Functions still exported", () => ["mintLocationServiceToken", "onDirectRequestBroadcast", "ringAck", "onBookingTaken", "sendTestRing"].every((n) => fns.includes(`exports.${n} =`))],
   ["frozen native files still present", () => ["LocationTrackerService", "LocationTrackerPlugin", "PowerBridgePlugin", "FusedLocationBridgePlugin", "ApnaApplication", "LoadWatcher", "PushTokenSync", "NativePushPlugin", "AppFirebaseMessagingService", "RingingBookingActivity", "RingingBridgePlugin"].every((n) => existsSync(join(root, `android/app/src/main/java/com/apnatransport/app/${n}.java`)))],
   ["frozen manifest entries still present", () => [".LocationTrackerService", ".AppFirebaseMessagingService", ".ApnaApplication", "RingingBookingActivity"].every((n) => manifest.includes(n))],

@@ -94,11 +94,13 @@ export function groupSessionsByCustomer(sessions, groupKey = null, now = Date.no
 const CONCISE_KINDS = ["screen", "round_trip", "vehicle", "pickup", "drop", "pickup_typed", "drop_typed", "day", "book_tap", "book_error", "booked"];
 const PLACE_KINDS = ["pickup", "drop", "pickup_typed", "drop_typed"];
 export const shortPlace = (v) => String(v == null ? "" : v).split(",").map((x) => x.trim()).filter(Boolean).join(", ");
+const FARE_TAIL = /\s*·\s*₹\s?[\d,]+(?:\.\d+)?\s*$/;
 export function conciseTimeline(events) {
   const rows = [];
   (events || []).forEach((ev) => {
     if (!ev || !CONCISE_KINDS.includes(ev.e)) return;
-    const row = { t: ev.t, e: ev.e, d: PLACE_KINDS.includes(ev.e) ? shortPlace(ev.d) : String(ev.d == null ? "" : ev.d) };
+    // AGREED FARE (owner 2026-12-13): the formula fare is a background number -- older recorded logs carry "Book now · ₹3,697" / "Booking sent to drivers · ₹3,697"; the amount is never shown in the timeline.
+    const row = { t: ev.t, e: ev.e, d: PLACE_KINDS.includes(ev.e) ? shortPlace(ev.d) : String(ev.d == null ? "" : ev.d).replace(FARE_TAIL, "") };
     const last = rows[rows.length - 1];
     if (last && last.e === row.e && (row.e === "round_trip" || row.e === "screen" || last.d === row.d)) rows[rows.length - 1] = row; // a run of the same kind: keep the last
     else rows.push(row);

@@ -1179,3 +1179,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- N92: driver trip card name row gets full width (category + fare moved below)
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#DriverHome
+
+## 2026-12-12 -- N93: customer activity steps carry no system fare (recorder + timeline strip)
+- changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking, code:src/customerFlow.js#conciseTimeline
+- added (1): code:src/customerFlow.js#FARE_TAIL

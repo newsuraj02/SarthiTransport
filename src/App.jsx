@@ -7450,7 +7450,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
       fare: entry.fare,
     });
     if (err) { setBookingError(err); setSendingKey(null); }
-    else { if (flowTrackRef.current) flowTrackRef.current("booked", `Booking sent to drivers · ${fmt(entry.fare)}`, { stage: "booked" }); resetBookingForm(); setSendingKey(null); setBookedMsg(true); } // the "booked" step is reported here, before this screen is swapped for the ride screen
+    else { if (flowTrackRef.current) flowTrackRef.current("booked", `Booking sent to drivers${agreedFareModeOn() ? "" : ` · ${fmt(entry.fare)}`}`, { stage: "booked" }); resetBookingForm(); setSendingKey(null); setBookedMsg(true); } // the "booked" step is reported here, before this screen is swapped for the ride screen
     }, 700);
   };
 
@@ -7657,7 +7657,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
     if (prev === "pickup" && typingField !== "pickup" && pickup.trim() && !pickupSelected) ftrack("pickup_typed", pickup, { pickup });
     if (prev === "drop" && typingField !== "drop" && drop.trim() && !dropSelected) ftrack("drop_typed", drop, { drop });
   }, [typingField]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (sendingKey) ftrack("book_tap", `Book now · ${selectedTopEntry ? fmt(selectedTopEntry.fare) : ""}`, { stage: "book_tapped" }); }, [sendingKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (sendingKey) ftrack("book_tap", `Book now${!agreedFareModeOn() && selectedTopEntry ? ` · ${fmt(selectedTopEntry.fare)}` : ""}`, { stage: "book_tapped" }); }, [sendingKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (bookingError) ftrack("book_error", bookingError, {}); }, [bookingError]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mapEl = mapHidden ? null : (
