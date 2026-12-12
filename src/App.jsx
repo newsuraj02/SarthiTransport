@@ -9775,15 +9775,18 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
                 {fleetFreeFor(b).length >= 2 ? (
                   // FLEET OWNER with several free vehicles (owner 2026-12-12): ONE Accept button per vehicle (best fit first) -- Accept and "which vehicle?" are ONE tap, no sheet.
                   <div data-fleet-accept-with className="space-y-2">
-                    <div className="text-xs font-bold text-center" style={{ color: C.inkSoft }}>{lang === "en" ? "Accept with which vehicle?" : lang === "mr" ? "कोणत्या गाडीने स्वीकारायचे?" : "किस गाड़ी से स्वीकार करें?"}</div>
-                    {fleetFreeFor(b).slice(0, 4).map((pv) => {
+                    {fleetFreeFor(b).slice(0, 4).map((pv, idx) => {
                       const p = (fleetPrivateById || {})[pv.fleetVehicleId] || {};
+                      const best = idx === 0; // the best-fit (smallest sufficient) vehicle is first and is the ONLY one with the tick (owner 2026-12-12); the others are plain outlined buttons
                       return (
-                        <button key={pv.fleetVehicleId} type="button" data-fleet-accept-vehicle={pv.fleetVehicleId} disabled={responding} onClick={() => respondToBroadcast(b.id, true, { fleetVehicle: pv })}
-                          className="w-full rounded-lg px-3 py-2.5 text-left text-white" style={{ background: C.metallicGreen, opacity: responding ? 0.5 : 1 }}>
-                          <div className="text-base font-black break-words">✓ {p.vehicleNumber || pv.vehicleSpec.type} · {vehicleCategoryText(pv.vehicleSpec.capacityKg, lang) || `${pv.vehicleSpec.capacityKg} kg`}</div>
-                          {p.driverName && <div className="text-xs font-semibold" style={{ opacity: 0.9 }}>{lang === "en" ? "Driver" : lang === "mr" ? "ड्रायव्हर" : "ड्राइवर"}: {p.driverName}</div>}
-                        </button>
+                        <React.Fragment key={pv.fleetVehicleId}>
+                          {idx === 1 && <div className="text-xs font-bold text-center pt-1" style={{ color: C.inkSoft }}>{lang === "en" ? "Or use another vehicle" : lang === "mr" ? "किंवा दुसरी गाडी वापरा" : "या दूसरी गाड़ी से"}</div>}
+                          <button type="button" data-fleet-accept-vehicle={pv.fleetVehicleId} data-fleet-best={best ? "1" : undefined} disabled={responding} onClick={() => respondToBroadcast(b.id, true, { fleetVehicle: pv })}
+                            className="w-full rounded-lg px-3 py-2.5 text-left" style={best ? { background: C.metallicGreen, color: "#fff", opacity: responding ? 0.5 : 1 } : { background: C.paper, color: C.metallicGreen, border: `1.5px solid ${C.metallicGreen}`, opacity: responding ? 0.5 : 1 }}>
+                            <div className="text-base font-black break-words">{best ? "✓ " : ""}{p.vehicleNumber || pv.vehicleSpec.type} · {vehicleCategoryText(pv.vehicleSpec.capacityKg, lang) || `${pv.vehicleSpec.capacityKg} kg`}</div>
+                            {p.driverName && <div className="text-xs font-semibold" style={{ opacity: 0.9 }}>{lang === "en" ? "Driver" : lang === "mr" ? "ड्रायव्हर" : "ड्राइवर"}: {p.driverName}</div>}
+                          </button>
+                        </React.Fragment>
                       );
                     })}
                     {fleetFreeFor(b).length > 4 && (

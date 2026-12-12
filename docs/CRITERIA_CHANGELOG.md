@@ -1143,3 +1143,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 - changed (10): file:src/firebaseClient.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AgreeFare.jsx, code:src/App.jsx#imports, code:src/App.jsx#DriverHome, code:src/App.jsx#DriverApp, code:src/App.jsx#App, code:src/FleetOwner.jsx#imports
 - added (5): code:src/App.jsx#FleetSendBar, code:src/App.jsx#freeFleetVehiclesFor, code:src/FleetOwner.jsx#FleetSendBar, code:src/firebaseClient.js#fleetLinkPromises, code:src/firebaseClient.js#prefetchFleetLink
 - removed (2): code:src/App.jsx#FleetDispatchSheet, code:src/FleetOwner.jsx#FleetDispatchSheet
+
+## 2026-12-12 -- Fleet flow follow-up: only best-fit vehicle ticked; decluttered public/trip.html (Hindi only, compact, fare-not-agreed message) (N89)
+- changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:public/trip.html, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#DriverHome
