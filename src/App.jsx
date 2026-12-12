@@ -12272,7 +12272,7 @@ export default function App() {
   // Market rate change (owner 2026-11-05): applied at the root, during render, BEFORE any child computes a fare, so every screen quotes the same adjusted formula rate.
   const marketAdjustPct = clampMarketAdjustPct(settings.marketAdjustPct ?? 0);
   applyMarketAdjustPct(marketAdjustPct);
-  const agreedFareMode = settings.agreedFareMode === true; // AGREED FARE (owner 2026-12-12): Admin -> Rates switch; missing = off
+  const agreedFareMode = settings.agreedFareMode !== false; // AGREED FARE (owner 2026-12-12): ON BY DEFAULT ("I want it on default"); Admin -> Rates switch is only the emergency OFF (an explicit false)
   applyAgreedFareMode(agreedFareMode);
   // Always the code constant now, never settings.fareTiers — Admin has no
   // UI to edit this (removed from Admin Settings, since Admin's own
