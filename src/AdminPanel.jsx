@@ -1629,6 +1629,7 @@ function AdminBookings({ flowSessions, deleteCustomerFlowSessions, bookings, tri
       <div className="text-[11px] mt-1" style={{ color: C.inkSoft }}>
         {b.scheduledFor ? `${b.scheduledFor} · ` : ""}{b.driverName || (lang === "en" ? "No driver yet" : lang === "mr" ? "ड्रायव्हर अजून नाही" : "अभी ड्राइवर नहीं")}{fleetTag(b)}{fareKmText(b, lang) ? ` · ${fareKmText(b, lang)}` : ""} · {statusMeta[b.status]?.label || (b.status === "AwaitingDriver" ? (lang === "en" ? "Searching" : lang === "mr" ? "शोधत आहे" : "खोज जारी") : b.status)}
       </div>
+      <AdminFareInfo b={b} lang={lang} />
       {needsAdminPickupOtp(b) && <AdminPickupOtp bookingId={b.id} lang={lang} />}
     </div>
   );
@@ -2060,7 +2061,52 @@ const JUDGE_COLOR = { ok: C.success, warn: C.marigoldDeep, bad: C.safety };
 // Dashboard's "Driver Ride Entries" drill-down tile, see AdminFleet) plus
 // AdminRouteFares below it. Persistent tab now, not a drill-down, so no
 // Back button here.
-function AdminRatesDiesel({ routeFares, adminRouteFares, adminRouteFaresError, fareTiers, drivers, returnPct, setReturnPct, marketAdjustPct = 0, setMarketAdjustPct, lang, dieselPricePerLitre, setDieselPricePerLitre }) {
+// AGREED FARE (owner 2026-12-12, contract N87): the Admin-only view of a booking's fares while the "agree the fare" mode is on -- the hidden system fare, the typical fare of the last 5 comparable
+// trips, the fare the customer / driver agreed on, and the flags (far above / below the typical fare, "wrong fare" reported). Nothing is shown for a booking made the normal way.
+function AdminFareInfo({ b, lang }) {
+  if (!b || b.fareFlow !== "agree") return null;
+  const T = (en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
+  const by = b.fareEnteredBy === "customer" ? T("customer", "ग्राहक", "ग्राहक") : T("driver", "ड्राइवर", "ड्रायव्हर");
+  const chip = (text, bg, fg) => <span className="text-[10px] font-extrabold rounded-full px-2 py-0.5" style={{ background: bg, color: fg }}>{text}</span>;
+  return (
+    <div data-admin-fare-info className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]" style={{ color: C.inkSoft }}>
+      <span>{T("System", "सिस्टम", "सिस्टम")} {b.systemFare ? fmt(b.systemFare) : "—"}</span>
+      {b.fareReference ? <span>· {T("Typical", "आम तौर पर", "साधारण")} {fmt(b.fareReference)} ({b.fareReferenceCount})</span> : null}
+      <span>· {b.fareAgreedAt ? <b style={{ color: C.ink }}>{T("Agreed", "तय", "ठरले")} {fmt(b.fare)} ({by})</b> : T("fare not agreed yet", "किराया अभी तय नहीं", "भाडे अजून ठरले नाही")}</span>
+      {b.fareFlag === "high" && chip(T("fare far ABOVE typical", "किराया आम से बहुत ज़्यादा", "भाडे साधारणपेक्षा खूप जास्त"), "#FDECEA", C.safety)}
+      {b.fareFlag === "low" && chip(T("fare far BELOW typical", "किराया आम से बहुत कम", "भाडे साधारणपेक्षा खूप कमी"), "#FFF4D6", "#8A6100")}
+      {b.fareDispute && chip(T(`wrong fare reported by ${b.fareDispute.by === "customer" ? "customer" : "driver"}`, `गलत किराया बताया (${b.fareDispute.by === "customer" ? "ग्राहक" : "ड्राइवर"})`, `चुकीचे भाडे कळवले (${b.fareDispute.by === "customer" ? "ग्राहक" : "ड्रायव्हर"})`), "#FDECEA", C.safety)}
+    </div>
+  );
+}
+
+// The Admin switch for the whole mode (settings/main.agreedFareMode). OFF = everything works as before; ON = new customer bookings hide the fare and the customer / driver agree it on a call.
+function AdminAgreedFareSwitch({ on, setOn, lang }) {
+  const T = (en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <div data-admin-agreed-fare-switch className="rounded-xl p-3 mb-3" style={{ background: C.paper, border: `1.5px solid ${on ? C.success : C.line}` }}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-sm font-extrabold" style={{ color: C.ink }}>{T("Agreed fare mode", "तय किराया मोड", "ठरलेले भाडे मोड")}</div>
+          <div className="text-[11px]" style={{ color: C.inkSoft }}>{on ? T("ON: customers and drivers do not see fares; they agree it on a call and enter it.", "चालू: ग्राहक और ड्राइवर को किराया नहीं दिखता; फ़ोन पर तय करके डालते हैं।", "चालू: ग्राहक आणि ड्रायव्हरला भाडे दिसत नाही; फोनवर ठरवून टाकतात.") : T("OFF: fares are shown as before.", "बंद: किराया पहले की तरह दिखता है।", "बंद: भाडे पूर्वीप्रमाणे दिसते.")}</div>
+        </div>
+        <button type="button" data-agreed-fare-toggle onClick={() => (on ? setOn(false) : setConfirming(true))} className="shrink-0 rounded-full px-4 py-2 text-xs font-extrabold" style={{ background: on ? C.success : "#E5EAF2", color: on ? "#fff" : C.ink }}>{on ? T("ON", "चालू", "चालू") : T("OFF", "बंद", "बंद")}</button>
+      </div>
+      {confirming && (
+        <div className="mt-2 rounded-lg p-2.5" style={{ background: "#FFF4D6" }}>
+          <div className="text-[11px] font-semibold" style={{ color: C.ink }}>{T("Turn it ON? New customer bookings will hide the fare. Trips already running keep working as before.", "चालू करें? नई ग्राहक बुकिंग में किराया छिपा रहेगा। चल रही ट्रिप पहले जैसी चलेंगी।", "चालू करायचे? नवीन ग्राहक बुकिंगमध्ये भाडे लपवले जाईल. चालू ट्रिप पूर्वीप्रमाणे चालतील.")}</div>
+          <div className="flex gap-2 mt-2">
+            <button type="button" data-agreed-fare-yes onClick={() => { setConfirming(false); setOn(true); }} className="flex-1 rounded-lg py-2 text-xs font-extrabold text-white" style={{ background: C.navy }}>{T("Yes, turn on", "हाँ, चालू करें", "हो, चालू करा")}</button>
+            <button type="button" onClick={() => setConfirming(false)} className="flex-1 rounded-lg py-2 text-xs font-bold" style={{ border: `1.5px solid ${C.line}`, color: C.inkSoft, background: C.paper }}>{T("No", "नहीं", "नाही")}</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AdminRatesDiesel({ agreedFareMode = false, setAgreedFareMode, routeFares, adminRouteFares, adminRouteFaresError, fareTiers, drivers, returnPct, setReturnPct, marketAdjustPct = 0, setMarketAdjustPct, lang, dieselPricePerLitre, setDieselPricePerLitre }) {
   // Global fuel-price control -- two separate effects, both from the same
   // Save tap, since there are two separate kinds of fare that need it:
   // 1. Live quotes (calculateFare in App.jsx, used by every route with no
@@ -2131,6 +2177,7 @@ function AdminRatesDiesel({ routeFares, adminRouteFares, adminRouteFaresError, f
 
   return (
     <div>
+      {setAgreedFareMode && <AdminAgreedFareSwitch on={agreedFareMode} setOn={setAgreedFareMode} lang={lang} />}
       <div className="grid grid-cols-3 gap-2 mb-2">
         <button onClick={() => setDieselStagedPrice((p) => (p ?? dieselPricePerLitre) - 1)} disabled={dieselAdjusting} className="h-11 rounded-lg font-black text-lg flex items-center justify-center" style={{ background: C.paper, color: C.safety, border: `1px solid ${C.line}`, opacity: dieselAdjusting ? 0.5 : 1 }}>−</button>
         <div className="h-11 rounded-lg flex items-center justify-center text-sm font-bold" style={{ background: C.bg, border: `1px solid ${C.line}`, color: C.ink }}>
@@ -4708,7 +4755,7 @@ function AdminExpenses({ expenses, expenseCategories, addExpense, addExpenseCate
   );
 }
 
-export function AdminPanel({ deleteEveryRide, deleteRideIds, toggleCustomerBlock, flowSessions, deleteCustomerFlowSessions, drivers, customers, updateDriverKyc, updateDriverVehicleSpec, bookings, tripLog, deleteAllRideHistory, deleteSelectedRides, toggleBlacklist, deleteDriver, deleteCustomer, commissionPct, setCommissionPct, minWallet, setMinWallet, returnPct, setReturnPct, marketAdjustPct, setMarketAdjustPct, bonusPct, setBonusPct, latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, fareTiers, lang, onLogout, withdrawals, approveWithdrawal, rechargeRequests, approveRecharge, rejectRecharge, vehicleTypes, addVehicleType, expenses, expenseCategories, addExpense, addExpenseCategory, adminNotifications, deleteAdminNotification, bugs, setBugStatus, addBug, routeFares, adminRouteFares, adminRouteFaresError, systemHealth, dieselPricePerLitre, setDieselPricePerLitre, fleetVehicles, fleetPrivate, setFleetKyc }) {
+export function AdminPanel({ deleteEveryRide, deleteRideIds, toggleCustomerBlock, flowSessions, deleteCustomerFlowSessions, drivers, customers, updateDriverKyc, updateDriverVehicleSpec, bookings, tripLog, deleteAllRideHistory, deleteSelectedRides, toggleBlacklist, deleteDriver, deleteCustomer, commissionPct, setCommissionPct, minWallet, setMinWallet, returnPct, setReturnPct, marketAdjustPct, setMarketAdjustPct, agreedFareMode, setAgreedFareMode, bonusPct, setBonusPct, latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, fareTiers, lang, onLogout, withdrawals, approveWithdrawal, rechargeRequests, approveRecharge, rejectRecharge, vehicleTypes, addVehicleType, expenses, expenseCategories, addExpense, addExpenseCategory, adminNotifications, deleteAdminNotification, bugs, setBugStatus, addBug, routeFares, adminRouteFares, adminRouteFaresError, systemHealth, dieselPricePerLitre, setDieselPricePerLitre, fleetVehicles, fleetPrivate, setFleetKyc }) {
   const [tab, setTab] = useState("fleet");
   useBackHandler(tab !== "fleet", () => setTab("fleet"), 0); // Android Back from any Admin tab = the Live Dashboard
   // Launcher-icon number (owner 2026-11-25): pending withdrawal / recharge requests + drivers waiting for KYC approval + live bookings. Needs the native badge plugin.
@@ -4760,7 +4807,7 @@ export function AdminPanel({ deleteEveryRide, deleteRideIds, toggleCustomerBlock
             </button>} />)}
       {tab === "customers" && <AdminCustomers customers={customers} bookings={bookings} lang={lang} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock} />}
       {tab === "finance" && <><AdminMoneyRequests withdrawals={withdrawals} approveWithdrawal={approveWithdrawal} rechargeRequests={rechargeRequests} approveRecharge={approveRecharge} rejectRecharge={rejectRecharge} lang={lang} /><AdminFinance commissionPct={commissionPct} setCommissionPct={setCommissionPct} bonusPct={bonusPct} setBonusPct={setBonusPct} minWallet={minWallet} setMinWallet={setMinWallet} tripLog={tripLog} bookings={bookings} deleteAllRideHistory={deleteAllRideHistory} deleteSelectedRides={deleteSelectedRides} deleteEveryRide={deleteEveryRide} expenses={expenses} expenseCategories={expenseCategories} addExpense={addExpense} addExpenseCategory={addExpenseCategory} lang={lang} /></>}
-      {tab === "rates" && <AdminRatesDiesel routeFares={routeFares} adminRouteFares={adminRouteFares} adminRouteFaresError={adminRouteFaresError} fareTiers={fareTiers} drivers={drivers} returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} lang={lang} dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre} />}
+      {tab === "rates" && <AdminRatesDiesel agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} routeFares={routeFares} adminRouteFares={adminRouteFares} adminRouteFaresError={adminRouteFaresError} fareTiers={fareTiers} drivers={drivers} returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} lang={lang} dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre} />}
       {tab === "changelog" && <AdminBugTracker bugs={bugs} setBugStatus={setBugStatus} addBug={addBug} lang={lang} />}
       {tab === "notify" && <AdminNotify drivers={drivers} customers={customers} adminNotifications={adminNotifications} deleteAdminNotification={deleteAdminNotification} lang={lang} />}
       {tab === "settings" && <AdminSettings drivers={drivers} customers={customers} bookings={bookings} latestVersionCode={latestVersionCode} setLatestVersionCode={setLatestVersionCode} updateUrl={updateUrl} setUpdateUrl={setUpdateUrl} lang={lang} />}

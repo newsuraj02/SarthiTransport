@@ -356,6 +356,21 @@ export async function verifyPickupOtp(bookingId, otp) {
   }
 }
 
+// AGREED FARE (owner 2026-12-12, functions/agreedFare.js): the customer or the driver enters the fare agreed on the call; the first entry wins and opens the OTP step. Resolves { ok, fare, by }
+// or { ok: false, reason } -- never throws. reportWrongFare stamps a dispute for Admin.
+export async function setAgreedFareCall(bookingId, fare) {
+  const functions = functionsByRole[activeRole];
+  if (!functions) return { ok: false, reason: "not_configured" };
+  try { return (await httpsCallable(functions, "setAgreedFare")({ bookingId, fare })).data; }
+  catch (e) { console.error("[setAgreedFare] callable failed", e); return { ok: false, reason: "error" }; }
+}
+export async function reportWrongFareCall(bookingId) {
+  const functions = functionsByRole[activeRole];
+  if (!functions) return { ok: false, reason: "not_configured" };
+  try { return (await httpsCallable(functions, "reportWrongFare")({ bookingId })).data; }
+  catch (e) { console.error("[reportWrongFare] callable failed", e); return { ok: false, reason: "error" }; }
+}
+
 // In-app helper (owner 2026-11-24): asks the askHelper callable. Resolves { ok, text, answered, logId } or { ok: false, reason } -- reason "limit" (daily cap), "not_configured", "api_error", "error", "signed_out";
 // never throws. rateHelperAnswer saves a thumbs up / down on an answer (best effort).
 export async function askHelperCall({ role, lang, question, history }) {

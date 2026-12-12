@@ -894,6 +894,8 @@ exports.verifyPickupOtp = onCall({ region: "asia-south1" }, async (request) => {
     throw new HttpsError("permission-denied", "Not the assigned driver for this booking.");
   }
 
+  // AGREED FARE (owner 2026-12-12): a booking made in "agree the fare" mode has no OTP step until somebody entered the fare (functions/agreedFare.js).
+  if (booking.fareFlow === "agree" && !booking.fareAgreedAt) return { valid: false, fareNotAgreed: true };
   // Guess limit + server-made code: see functions/otp.js. A wrong guess bumps a counter on the OTP document; after
   // OTP_MAX_BAD_GUESSES the check locks for OTP_LOCK_MS. The client treats any non-valid answer as "Incorrect OTP".
   const otpRef = db.collection("bookingOtps").doc(bookingId);
@@ -990,6 +992,7 @@ exports.fleetTripAction = onRequest({ region: "asia-south1", cors: true }, async
     if (b.status !== "Ongoing") { res.json({ ok: false, error: "trip-not-active", ...state() }); return; }
     if (action === "otp") {
       if (b.loadingStartedAt) { res.json({ ok: true, valid: true, already: true, ...state() }); return; }
+      if (b.fareFlow === "agree" && !b.fareAgreedAt) { res.json({ ok: false, error: "fare-not-agreed", ...state() }); return; } // AGREED FARE: the owner enters the fare in his app first
       const otpRef = db.collection("bookingOtps").doc(bookingId);
       const otpSnap = await otpRef.get();
       const verdict = judgeOtpGuess(otpSnap.exists ? otpSnap.data() : null, otp);
@@ -1602,6 +1605,8 @@ const smsProofs = smsFns.__smsProof;
 Object.assign(exports, smsFns);
 // WhatsApp through AiSensy (owner 2026-12-03): requestWhatsappOtp / sendTestWhatsapp / aisensyBookingConfirmed / aisensyNewLoad -- see functions/aisensyFunctions.js (all switches OFF until Admin turns them on; key = secret AISENSY_API_KEY).
 Object.assign(exports, require("./aisensyFunctions")({ db, FieldValue, lookupMobileRoles, mobileHasRoleAccount }));
+// AGREED FARE (owner 2026-12-12): setAgreedFare / reportWrongFare -- see functions/agreedFare.js. The pickup OTP is refused until the fare is agreed (verifyPickupOtp + fleetTripAction below).
+Object.assign(exports, require("./agreedFare").register({ db, callerPhoneFromAuth, onCall, HttpsError }));
 
 // OPTIONAL hard lock (off until the owner turns it on, because it needs Google Identity Platform): with ENFORCE_OTP_SIGNUP=1 in functions/.env, this blocking function refuses every
 // browser-side sign-up of a PIN login (the synthetic <mobile>@customer|driver.apnatransport.local e-mail), so the only way to get a PIN account is the callable above (the Admin SDK

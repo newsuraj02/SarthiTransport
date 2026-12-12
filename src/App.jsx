@@ -46,6 +46,9 @@ import VehicleModelPicker from "./VehicleModelPicker.jsx";
 import { VEHICLE_CHOICE_SAVED, resolveVehicleChoice, savedVehicleChoice, keepSavedVehicle, looksLikeVehicleName } from "./vehicleModels.js";
 import { signOut } from "firebase/auth";
 import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessage, prepareOtp, OTP_RESEND_SECONDS } from "./phoneOtp.js";
+// AGREED FARE (owner 2026-12-12, contract N87): fares are hidden, the customer / driver enter the fare agreed on a call, then the OTP opens.
+import { applyAgreedFareMode, agreedFareModeOn, agreeFareNeeded, agreedFareStripNeeded } from "./agreedFareRules.js";
+import { AgreeFare, AgreedFareStrip } from "./AgreeFare.jsx";
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, sendTestRing, verifyPickupOtp, dispatchFleetTrip, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress, adminDeleteBookings } from "./firebaseClient";
 import { registerPlugin, Capacitor } from "@capacitor/core";
@@ -7370,7 +7373,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
   // picked category that disappeared from the list (its last vehicle went off duty) counts as not picked.
   // VEHICLE-FIRST (owner 2026-11-12): the list can exist before the route is known. With nobody to list yet (no location, nobody near) the full set of categories shows without
   // "N min away"; a category the customer picked that has no vehicle near the real pickup stays as an empty card so the Pickup / Drop form under it does not vanish mid-flow.
-  const showFares = placesReady; // the fare needs the route
+  const showFares = placesReady && !agreedFareModeOn(); // the fare needs the route; AGREED FARE mode (owner 2026-12-12) hides every fare from the customer
   // Before Pickup is chosen a phone WITHOUT a usable location is offered EVERY category (2026-11-13 fix: it listed only a transporter's big vehicles, so the 500 kg row never showed) -- src/categoryList.js.
   const listGroups = mergeListGroups(groupByCustomerListCategory(nearbyDrivers), { placesReady, hasLocation: !!(pickupCoords || customerLocation), selectedCategory, categoryCount: CUSTOMER_LIST_CATEGORY_KG.length + 1 });
   const orderedListGroups = listGroups; // OWNER 2026-12-08: one uniform row per category -- the picked one no longer jumps to the top as a bigger card
@@ -7686,7 +7689,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
       <div className="px-5 pt-3 pb-4 space-y-2.5">
         <div data-pickup-drop-block className="space-y-2.5">
           {/* Owner 2026-12-08 (final): the fare note shows ONLY until the Pickup is chosen -- not on the vehicle list, the Drop step, the confirm page or any driver screen. */}
-          {!pickupSelected && fareNoteEl}
+          {!pickupSelected && !agreedFareModeOn() && fareNoteEl}
           {!pickupSelected ? pickupFormEl : flowStep === "drop" ? pickupShortEl : null}
           {pickupSelected && flowStep === "drop" && (
             <>
@@ -7737,7 +7740,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                   style={bookReady || sendingKey ? { background: sendingKey ? C.inkSoft : "linear-gradient(135deg, #00A854, #00C26A)", color: "#FFFFFF", boxShadow: sendingKey ? "0 2px 6px rgba(15,27,45,0.12)" : "0 6px 14px rgba(0,168,84,0.28)" } : { background: "#E5EAF2", color: "#94A3B8", cursor: "not-allowed" }}>
                   {sendingKey
                     ? <span className="inline-flex items-center gap-2"><Loader2 size={18} className="animate-spin" />{lang === "en" ? "Sending request…" : lang === "mr" ? "रिक्वेस्ट पाठवत आहे…" : "रिक्वेस्ट भेज रहे हैं…"}</span>
-                    : <>🚚 {lang === "en" ? "Book now" : lang === "mr" ? "आता बुक करा" : "अभी बुक करें"}{bookReady && selectedTopEntry ? ` · ${fmt(selectedTopEntry.fare)}` : ""}</>}
+                    : <>🚚 {lang === "en" ? "Book now" : lang === "mr" ? "आता बुक करा" : "अभी बुक करें"}{bookReady && selectedTopEntry && !agreedFareModeOn() ? ` · ${fmt(selectedTopEntry.fare)}` : ""}</>}
                 </button>
               ); })()}
             </>
@@ -8107,6 +8110,8 @@ function ActiveRide({ booking: b, vehicleTypes, cancelBooking, driverVehicle, dr
     );
   }
 
+  // AGREED FARE (owner 2026-12-12): a driver accepted but nobody entered the fare yet -> this screen instead of the ride screen (no OTP before the fare exists).
+  if (agreeFareNeeded(b)) return <AgreeFare booking={b} side="customer" lang={lang} onCancel={() => cancelBooking(b.id)} />;
   const v = VEHICLES.find((x) => x.key === b.vehicle);
   return (
     <div className="pt-0 pb-5">
@@ -8122,6 +8127,7 @@ function ActiveRide({ booking: b, vehicleTypes, cancelBooking, driverVehicle, dr
         driverLocation={b.driverLocation} customerLocation={b.customerLocation} progress={b.progress} zoneColor={C.pimpri} height="35vh" lang={lang}
         mode={b.loadingStartedAt ? "route" : "toPickup"} />
     <div className="px-5 pt-3">
+      {agreedFareStripNeeded(b) && <AgreedFareStrip booking={b} side="customer" lang={lang} />}
       <div className="rounded-2xl py-3.5 px-2 mb-2.5 shadow-sm flex items-center justify-between gap-1" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
         {onAddAnother ? (
           <button onClick={onAddAnother} className="w-9 h-9 rounded-full flex items-center justify-center shadow-sm shrink-0" style={{ background: C.marigold, border: `1.5px solid ${C.marigoldDeep}` }}>
@@ -9788,6 +9794,10 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
   // the map itself — not an added info card below it — is what uses up the
   // space this short screen (OTP box + one Pickup line, nothing else until
   // loading starts) would otherwise leave empty.
+  // AGREED FARE (owner 2026-12-12): accepted but the fare is not entered yet -> the agree-the-fare screen, then the OTP screen below.
+  if (myTrip && agreeFareNeeded(myTrip)) {
+    return <AgreeFare booking={myTrip} side="driver" lang={lang} onCancel={() => { const err = cancelBooking?.(myTrip.id); if (err) setCancelError(err); return err; }} />;
+  }
   if (myTrip) {
     return (
       <div className="pb-5">
@@ -9795,6 +9805,7 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
           driverLocation={myTrip.driverLocation} customerLocation={myTrip.customerLocation} progress={myTrip.progress} zoneColor={C.pimpri} height="55vh" lang={lang}
           mode={myTrip.loadingStartedAt ? "route" : "toPickup"} />
         <div className="px-5 pt-2">
+          {agreedFareStripNeeded(myTrip) && <AgreedFareStrip booking={myTrip} side="driver" lang={lang} />}
           {!myTrip.loadingStartedAt && (
             <div className="mb-4">
               <DriverOtpEntry trip={myTrip} startLoading={startLoading} lang={lang} />
@@ -12261,6 +12272,8 @@ export default function App() {
   // Market rate change (owner 2026-11-05): applied at the root, during render, BEFORE any child computes a fare, so every screen quotes the same adjusted formula rate.
   const marketAdjustPct = clampMarketAdjustPct(settings.marketAdjustPct ?? 0);
   applyMarketAdjustPct(marketAdjustPct);
+  const agreedFareMode = settings.agreedFareMode === true; // AGREED FARE (owner 2026-12-12): Admin -> Rates switch; missing = off
+  applyAgreedFareMode(agreedFareMode);
   // Always the code constant now, never settings.fareTiers — Admin has no
   // UI to edit this (removed from Admin Settings, since Admin's own
   // route+bracket overrides and driver-submitted averages are the real
@@ -12288,6 +12301,7 @@ export default function App() {
   const setMinWallet = (v) => patchDoc("settings", "main", { minWallet: typeof v === "function" ? v(minWallet) : v }).catch((e) => console.error(e));
   const setReturnPct = (v) => patchDoc("settings", "main", { returnPct: typeof v === "function" ? v(returnPct) : v }).catch((e) => console.error(e));
   // ratesMarketBase: the market % rates saved BEFORE they carried a stamp stand at -- written once, with the first change (so nothing moves the day this ships).
+  const setAgreedFareMode = (on) => patchDoc("settings", "main", { agreedFareMode: on === true }).catch((e) => console.error(e));
   const setMarketAdjustPct = (v) => patchDoc("settings", "main", { marketAdjustPct: clampMarketAdjustPct(typeof v === "function" ? v(marketAdjustPct) : v), ...(settings.ratesMarketBase == null ? { ratesMarketBase: marketAdjustPct } : {}) }).catch((e) => console.error(e));
   // Bumped by hand in Admin Settings each time a new Production release
   // actually goes out on the Play Console — there's no client-reachable API
@@ -12795,7 +12809,7 @@ export default function App() {
       // one) rather than the category ceiling itself. vehicle stays null
       // until someone actually accepts (driverRespondBooking) -- unlike
       // the old single-target model, nobody specific is chosen yet.
-      pickup, drop, vehicle: null, tierMaxKg, ...(listCategory != null ? { listCategory } : {}), ...(listCategoryKg != null ? { listCategoryKg } : {}), weight: customerWeight ?? tierMaxKg, ...(weightIsCapacity ? { weightIsCapacity: true } : {}), distance, status: "AwaitingDriver", bids: [], fare,
+      pickup, drop, vehicle: null, tierMaxKg, ...(listCategory != null ? { listCategory } : {}), ...(listCategoryKg != null ? { listCategoryKg } : {}), weight: customerWeight ?? tierMaxKg, ...(weightIsCapacity ? { weightIsCapacity: true } : {}), distance, status: "AwaitingDriver", bids: [], ...(agreedFareModeOn() ? { fare: null, systemFare: fare, fareFlow: "agree" } : { fare }),
       pendingDriverName: null, pendingDriverMobile: null, pendingBidId: null, hours: 0, extraHourRate: 0, acceptedAt: serverTimestamp(),
       declinedBy: [],
       driverName: null, progress: 0, scheduledFor: scheduledFor || null, returnTrip: !!returnTrip, ...(returnTrip ? { oneWayFare: oneWayFare ?? null, returnFare: returnFare ?? null, returnPct: returnPctUsed ?? null } : {}), customerMobile: customerAuth.mobile || "",
@@ -13454,7 +13468,7 @@ export default function App() {
             <Suspense fallback={<AdminLoadingFallback />}>
               <AdminPanel deleteEveryRide={deleteEveryRide} deleteRideIds={deleteRideIds} flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} drivers={drivers} customers={allCustomers} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} bookings={bookings} tripLog={tripLog} deleteAllRideHistory={deleteAllRideHistory} deleteSelectedRides={deleteSelectedRides} toggleBlacklist={toggleBlacklist} deleteDriver={deleteDriver} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock}
                 commissionPct={commissionPct} setCommissionPct={setCommissionPct} minWallet={minWallet} setMinWallet={setMinWallet}
-                returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct}
+                returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode}
                 dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre}
                 bonusPct={bonusPct} setBonusPct={setBonusPct} latestVersionCode={settings.latestVersionCode} setLatestVersionCode={setLatestVersionCode} updateUrl={settings.updateUrl} setUpdateUrl={setUpdateUrl}
                
