@@ -45,7 +45,7 @@ import { isInsidePune } from "./serviceArea.js";
 import VehicleModelPicker from "./VehicleModelPicker.jsx";
 import { VEHICLE_CHOICE_SAVED, resolveVehicleChoice, savedVehicleChoice, keepSavedVehicle, looksLikeVehicleName } from "./vehicleModels.js";
 import { signOut } from "firebase/auth";
-import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessage, OTP_RESEND_SECONDS } from "./phoneOtp.js";
+import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessage, prepareOtp, OTP_RESEND_SECONDS } from "./phoneOtp.js";
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, sendTestRing, verifyPickupOtp, dispatchFleetTrip, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress, adminDeleteBookings } from "./firebaseClient";
 import { registerPlugin, Capacitor } from "@capacitor/core";
@@ -4828,7 +4828,11 @@ function RoleSelect({ onSelect, lang, customerVerified, driverVerified, adminVer
 // OTP STEP (owner 2026-11-23: "I want the OTP back during signup and login as I have got multiple fraud bookings"). Shared by the customer and driver Sign Up and Login
 // screens: number > OTP (no PIN, owner 2026-11-24). `useOtpFlow` holds the OTP state, `OtpStep` is the screen. The SMS itself is sent by Firebase (src/phoneOtp.js).
 // =====================================================================
-function useOtpFlow(lang) {
+function useOtpFlow(lang, containerId) {
+  // SPEED + ONE TAP = ONE REQUEST (owner 2026-12-12): wake the servers / load reCAPTCHA while the number is being typed (prepareOtp), and refuse a second send / verify while one is running
+  // (a ref, because a state flag only updates after the next render, so two quick taps could both slip through).
+  useEffect(() => { prepareOtp(containerId); }, [containerId]);
+  const sendingRef = useRef(false), verifyingRef = useRef(false);
   const [otp, setOtp] = useState("");
   const [otpError, setOtpError] = useState("");
   const [otpSending, setOtpSending] = useState(false);
@@ -4841,17 +4845,22 @@ function useOtpFlow(lang) {
   }, [resendIn]);
   // -> { ok: true } | { ok: false, message }
   const send = async (mobile, containerId, mode) => {
+    if (sendingRef.current) return { ok: false, message: "" };
+    sendingRef.current = true;
     setOtpSending(true); setOtpError("");
-    const r = await sendPhoneOtp(mobile, containerId, { mode });
+    let r;
+    try { r = await sendPhoneOtp(mobile, containerId, { mode }); } finally { sendingRef.current = false; }
     setOtpSending(false);
     if (!r.ok) { const message = otpMessage(r.reason, lang); setOtpError(message); return { ok: false, message }; }
     confirmationRef.current = r.confirmation; setOtp(""); setResendIn(OTP_RESEND_SECONDS);
     return { ok: true };
   };
   const verify = async () => {
-    if (otp.length !== 6 || !confirmationRef.current || otpSending) return false;
+    if (otp.length !== 6 || !confirmationRef.current || otpSending || verifyingRef.current) return false;
+    verifyingRef.current = true;
     setOtpSending(true); setOtpError("");
-    const r = await confirmPhoneOtp(confirmationRef.current, otp);
+    let r;
+    try { r = await confirmPhoneOtp(confirmationRef.current, otp); } finally { verifyingRef.current = false; }
     setOtpSending(false);
     if (!r.ok) { setOtpError(otpMessage(r.reason, lang)); return false; }
     confirmationRef.current = null;
@@ -4861,8 +4870,9 @@ function useOtpFlow(lang) {
   return { otp, setOtp, otpError, setOtpError, otpSending, resendIn, send, verify, reset };
 }
 
-function OtpStep({ lang, mobile, flow, onVerify, onResend, onBack, inputCls, inputStyle }) {
-  const ready = flow.otp.length === 6 && !flow.otpSending;
+function OtpStep({ lang, mobile, flow, onVerify, onResend, onBack, inputCls, inputStyle, busy = false }) {
+  const working = busy || flow.otpSending; // Verify OTP AND the server sign-in that follows it: the button stays locked (with a spinner) the whole time
+  const ready = flow.otp.length === 6 && !working;
   return (
     <div data-otp-step className="space-y-3">
       <p className="text-[11px]" style={{ color: C.inkSoft }}>
@@ -4876,11 +4886,11 @@ function OtpStep({ lang, mobile, flow, onVerify, onResend, onBack, inputCls, inp
       {flow.otpError && <div data-otp-error className="text-[11px] font-semibold" style={{ color: C.safety }}>{flow.otpError}</div>}
       <button data-otp-verify onClick={onVerify} disabled={!ready}
         className="w-full rounded-lg py-4 font-bold text-base" style={{ background: ready ? C.marigold : "#E5EAF2", color: ready ? "#000000" : "#9AA3B0" }}>
-        {flow.otpSending ? (lang === "en" ? "Verifying..." : lang === "mr" ? "व्हेरिफाय होत आहे..." : "वेरीफाई हो रहा है...") : (lang === "en" ? "Verify OTP" : lang === "mr" ? "OTP व्हेरिफाय करा" : "OTP वेरीफाई करें")}
+        {working ? <span className="inline-flex items-center justify-center gap-2"><Loader2 size={18} className="animate-spin" />{lang === "en" ? "Verifying..." : lang === "mr" ? "व्हेरिफाय होत आहे..." : "वेरीफाई हो रहा है..."}</span> : (lang === "en" ? "Verify OTP" : lang === "mr" ? "OTP व्हेरिफाय करा" : "OTP वेरीफाई करें")}
       </button>
       <div className="flex items-center justify-between">
         <button data-otp-back onClick={onBack} className="text-sm font-semibold" style={{ color: C.inkSoft }}>{lang === "en" ? "Change number" : lang === "mr" ? "नंबर बदला" : "नंबर बदलें"}</button>
-        <button data-otp-resend onClick={onResend} disabled={flow.resendIn > 0 || flow.otpSending} className="text-sm font-semibold" style={{ color: flow.resendIn > 0 ? C.inkSoft : C.marigoldDeep }}>
+        <button data-otp-resend onClick={onResend} disabled={flow.resendIn > 0 || working} className="text-sm font-semibold" style={{ color: flow.resendIn > 0 ? C.inkSoft : C.marigoldDeep }}>
           {flow.resendIn > 0 ? (lang === "en" ? `Resend OTP in ${flow.resendIn}s` : lang === "mr" ? `OTP पुन्हा पाठवा (${flow.resendIn} से.)` : `OTP दोबारा भेजें (${flow.resendIn} से.)`) : (lang === "en" ? "Resend OTP" : lang === "mr" ? "OTP पुन्हा पाठवा" : "OTP दोबारा भेजें")}
         </button>
       </div>
@@ -4933,7 +4943,8 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
   // Number + OTP (owner 2026-11-24: no PIN any more). "stage" is the screen: "mobile" (type the number) -> "otp" (type the SMS code) -> signed in.
   const [mobile, setMobile] = useState("");
   const [stage, setStage] = useState("mobile"); // "mobile" | "otp"
-  const otpFlow = useOtpFlow(lang);
+  const otpFlow = useOtpFlow(lang, "recaptcha-otp-customer");
+  const otpBusyRef = useRef(false); // one tap = one request: set at once (a state flag lags a render behind), cleared when the step is over
   useEffect(() => {
     if (!mode || stage !== "otp") return;
     speakGuide(lang === "en" ? "Enter the 6-digit OTP we sent to your mobile." : lang === "mr" ? "आम्ही तुमच्या मोबाइलवर पाठवलेला 6 अंकी OTP टाका." : "हमने आपके मोबाइल पर जो 6 अंकों का OTP भेजा है, उसे डालें।", lang);
@@ -4994,7 +5005,7 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
   // Step 1 -> 2: check the number, then Firebase sends the SMS OTP. Sign Up asks the server whether the number is already taken for this role / belongs to the other role; Login asks
   // whether there is an account at all -- both BEFORE an SMS is sent, so no OTP is spent on a number that cannot continue. If the check cannot run (offline / not deployed) the OTP
   // still goes out; the server refuses again once the code is proven.
-  const goToOtpStage = async () => {
+  const goToOtpStageInner = async () => {
     if ((mode === "signup" && !detailsValid) || mobile.length !== 10) return;
     if (sending) return;
     setSending(true);
@@ -5012,9 +5023,10 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
     setError("");
     setStage("otp");
   };
+  const goToOtpStage = async () => { if (otpBusyRef.current) return; otpBusyRef.current = true; try { await goToOtpStageInner(); } finally { otpBusyRef.current = false; } };
   // Step 2: Firebase checks the 6 digits; then the SERVER signs this number in (login) or creates the login (sign up) -- signInAfterOtp. The session is stored on the phone and stays
   // until the person logs out, so this screen is only ever seen once per login. Sign Up already collected every field above, so the profile is submitted straight away.
-  const verifyOtpStep = async () => {
+  const verifyOtpStepInner = async () => {
     if (sending || !(await otpFlow.verify())) return;
     setSending(true);
     setError("");
@@ -5030,7 +5042,8 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
     if (mode === "signup" && detailsValid) submitProfile();
     setSending(false);
   };
-  const resendOtp = async () => { await otpFlow.send(mobile, "recaptcha-otp-customer", mode); };
+  const verifyOtpStep = async () => { if (otpBusyRef.current) return; otpBusyRef.current = true; try { await verifyOtpStepInner(); } finally { otpBusyRef.current = false; } };
+  const resendOtp = async () => { if (otpBusyRef.current) return; await otpFlow.send(mobile, "recaptcha-otp-customer", mode); };
 
   const submitProfile = async () => {
     if (!detailsValid) return;
@@ -5201,13 +5214,13 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
                   value={mobile} onChange={(e) => { setMobile(digitsOnly(e.target.value, 10)); setError(""); }} />
               </div>
               {error && <div className="text-[11px] font-semibold" style={{ color: C.safety }}>{error}</div>}
-              <button onClick={goToOtpStage} disabled={mobile.length !== 10}
+              <button onClick={goToOtpStage} disabled={mobile.length !== 10 || sending}
                 className="w-full rounded-lg py-4 font-bold text-base" style={{ background: mobile.length === 10 ? C.marigold : "#E5EAF2", color: mobile.length === 10 ? "#000000" : "#9AA3B0" }}>
-                {lang === "en" ? "Continue" : lang === "mr" ? "पुढे जा" : "आगे बढ़ें"}
+                {sending ? <span className="inline-flex items-center justify-center gap-2"><Loader2 size={18} className="animate-spin" />{lang === "en" ? "Sending OTP..." : lang === "mr" ? "OTP पाठवत आहे..." : "OTP भेज रहे हैं..."}</span> : (lang === "en" ? "Continue" : lang === "mr" ? "पुढे जा" : "आगे बढ़ें")}
               </button>
             </div>
           ) : (
-            <OtpStep lang={lang} mobile={mobile} flow={otpFlow} onVerify={verifyOtpStep} onResend={resendOtp} onBack={() => { otpFlow.reset(); setStage("mobile"); setError(""); }} inputCls={otpInputCls} inputStyle={otpInputStyle} />
+            <OtpStep lang={lang} mobile={mobile} flow={otpFlow} busy={sending} onVerify={verifyOtpStep} onResend={resendOtp} onBack={() => { otpFlow.reset(); setStage("mobile"); setError(""); }} inputCls={otpInputCls} inputStyle={otpInputStyle} />
           )}
         </div>
         <div id="recaptcha-otp-customer" />
@@ -5261,11 +5274,11 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
               {error && <div className="text-[11px] font-semibold" style={{ color: C.safety }}>{error}</div>}
               <button onClick={goToOtpStage} disabled={!detailsValid || mobile.length !== 10 || sending}
                 className={`w-full rounded-lg py-4 font-bold text-base ${detailsValid && mobile.length === 10 ? "guided-submit-ready" : ""}`} style={{ background: detailsValid && mobile.length === 10 ? C.marigold : "#E5EAF2", color: detailsValid && mobile.length === 10 ? "#000000" : "#9AA3B0" }}>
-                {lang === "en" ? "Continue" : lang === "mr" ? "पुढे जा" : "आगे बढ़ें"}
+                {sending ? <span className="inline-flex items-center justify-center gap-2"><Loader2 size={18} className="animate-spin" />{lang === "en" ? "Sending OTP..." : lang === "mr" ? "OTP पाठवत आहे..." : "OTP भेज रहे हैं..."}</span> : (lang === "en" ? "Continue" : lang === "mr" ? "पुढे जा" : "आगे बढ़ें")}
               </button>
             </div>
           ) : (
-            <OtpStep lang={lang} mobile={mobile} flow={otpFlow} onVerify={verifyOtpStep} onResend={resendOtp} onBack={() => { otpFlow.reset(); setStage("mobile"); setError(""); }} inputCls={otpInputCls} inputStyle={otpInputStyle} />
+            <OtpStep lang={lang} mobile={mobile} flow={otpFlow} busy={sending} onVerify={verifyOtpStep} onResend={resendOtp} onBack={() => { otpFlow.reset(); setStage("mobile"); setError(""); }} inputCls={otpInputCls} inputStyle={otpInputStyle} />
           )}
       </div>
       <div id="recaptcha-otp-customer" />
@@ -5343,7 +5356,8 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
   // session on this device) -> "mobile" (type the number) -> "otp" (type the SMS code) -> Login: signed in | Sign Up: "docs" (the documents form, then Create Account).
   const [mobile, setMobile] = useState("");
   const [stage, setStage] = useState(authInstance?.currentUser ? "checking" : "mobile"); // "checking" | "mobile" | "otp" | "docs"
-  const otpFlow = useOtpFlow(lang);
+  const otpFlow = useOtpFlow(lang, "recaptcha-otp-driver");
+  const otpBusyRef = useRef(false); // one tap = one request: set at once (a state flag lags a render behind), cleared when the step is over
   useEffect(() => {
     if (!mode || stage !== "otp") return;
     speakGuide(lang === "en" ? "Enter the 6-digit OTP we sent to your mobile." : lang === "mr" ? "आम्ही तुमच्या मोबाइलवर पाठवलेला 6 अंकी OTP टाका." : "हमने आपके मोबाइल पर जो 6 अंकों का OTP भेजा है, उसे डालें।", lang);
@@ -5420,7 +5434,7 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
 
   // Step 1 -> 2: check the number, then Firebase sends the SMS OTP. Sign Up asks the server whether the number is already taken / belongs to a Customer; Login asks whether there is a driver
   // account at all -- both BEFORE an SMS is sent. If the check cannot run the OTP still goes out; the server refuses again once the code is proven.
-  const goToOtpStage = async () => {
+  const goToOtpStageInner = async () => {
     if ((mode === "signup" && !detailsValid) || mobile.length !== 10) return;
     if (sending) return;
     setSending(true);
@@ -5438,11 +5452,12 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
     setError("");
     setStage("otp");
   };
+  const goToOtpStage = async () => { if (otpBusyRef.current) return; otpBusyRef.current = true; try { await goToOtpStageInner(); } finally { otpBusyRef.current = false; } };
   // The server's answer to a refused sign-in -> the sentence shown to the driver.
   const signInErrorMsg = (reason) => (reason === "exists" ? numberExistsMsg(lang) : reason === "other_role" ? numberOtherRoleMsg(lang, "driver") : reason === "no_account" ? numberNotRegisteredMsg(lang) : otpMessage(reason, lang));
   // Step 2: Firebase checks the 6 digits. LOGIN: the SERVER then signs the driver in (signInAfterOtp) -- the session stays on the phone until they log out, so this is seen once per login.
   // SIGN UP: no account yet (owner rule 2026-10-28) -- the verified number just moves on to the documents form; the OTP proof stays in memory until the final "Create Account".
-  const verifyOtpStep = async () => {
+  const verifyOtpStepInner = async () => {
     if (sending || !(await otpFlow.verify())) return;
     if (mode === "signup") { setError(""); setStage("docs"); return; }
     setSending(true);
@@ -5458,7 +5473,8 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
     onOtpVerified(mobile, true);
     setSending(false);
   };
-  const resendOtp = async () => { await otpFlow.send(mobile, "recaptcha-otp-driver", mode); };
+  const verifyOtpStep = async () => { if (otpBusyRef.current) return; otpBusyRef.current = true; try { await verifyOtpStepInner(); } finally { otpBusyRef.current = false; } };
+  const resendOtp = async () => { if (otpBusyRef.current) return; await otpFlow.send(mobile, "recaptcha-otp-driver", mode); };
 
   // The ONLY place a driver account is created: the final "Create Account" tap
   // at the end of the documents form, once everything is filled in and the
@@ -5711,13 +5727,13 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
                   value={mobile} onChange={(e) => { setMobile(digitsOnly(e.target.value, 10)); setError(""); }} />
               </div>
               {error && <div className="text-[11px] font-semibold" style={{ color: C.safety }}>{error}</div>}
-              <button onClick={goToOtpStage} disabled={mobile.length !== 10}
+              <button onClick={goToOtpStage} disabled={mobile.length !== 10 || sending}
                 className="w-full rounded-lg py-4 font-bold text-base" style={{ background: mobile.length === 10 ? C.marigold : "#E5EAF2", color: mobile.length === 10 ? "#000000" : "#9AA3B0" }}>
-                {lang === "en" ? "Continue" : lang === "mr" ? "पुढे जा" : "आगे बढ़ें"}
+                {sending ? <span className="inline-flex items-center justify-center gap-2"><Loader2 size={18} className="animate-spin" />{lang === "en" ? "Sending OTP..." : lang === "mr" ? "OTP पाठवत आहे..." : "OTP भेज रहे हैं..."}</span> : (lang === "en" ? "Continue" : lang === "mr" ? "पुढे जा" : "आगे बढ़ें")}
               </button>
             </div>
           ) : (
-            <OtpStep lang={lang} mobile={mobile} flow={otpFlow} onVerify={verifyOtpStep} onResend={resendOtp} onBack={() => { otpFlow.reset(); setStage("mobile"); setError(""); }} inputCls={otpInputCls} inputStyle={otpInputStyle} />
+            <OtpStep lang={lang} mobile={mobile} flow={otpFlow} busy={sending} onVerify={verifyOtpStep} onResend={resendOtp} onBack={() => { otpFlow.reset(); setStage("mobile"); setError(""); }} inputCls={otpInputCls} inputStyle={otpInputStyle} />
           )}
         </div>
         <div id="recaptcha-otp-driver" />
@@ -5780,11 +5796,11 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
               {error && <div className="text-[11px] font-semibold" style={{ color: C.safety }}>{error}</div>}
               <button onClick={goToOtpStage} disabled={!detailsValid || mobile.length !== 10 || sending}
                 className={`w-full rounded-lg py-4 font-bold text-base ${detailsValid && mobile.length === 10 ? "guided-submit-ready" : ""}`} style={{ background: detailsValid && mobile.length === 10 ? C.marigold : "#E5EAF2", color: detailsValid && mobile.length === 10 ? "#000000" : "#9AA3B0" }}>
-                {lang === "en" ? "Continue" : lang === "mr" ? "पुढे जा" : "आगे बढ़ें"}
+                {sending ? <span className="inline-flex items-center justify-center gap-2"><Loader2 size={18} className="animate-spin" />{lang === "en" ? "Sending OTP..." : lang === "mr" ? "OTP पाठवत आहे..." : "OTP भेज रहे हैं..."}</span> : (lang === "en" ? "Continue" : lang === "mr" ? "पुढे जा" : "आगे बढ़ें")}
               </button>
             </div>
           ) : (
-            <OtpStep lang={lang} mobile={mobile} flow={otpFlow} onVerify={verifyOtpStep} onResend={resendOtp} onBack={() => { otpFlow.reset(); setStage("mobile"); setError(""); }} inputCls={otpInputCls} inputStyle={otpInputStyle} />
+            <OtpStep lang={lang} mobile={mobile} flow={otpFlow} busy={sending} onVerify={verifyOtpStep} onResend={resendOtp} onBack={() => { otpFlow.reset(); setStage("mobile"); setError(""); }} inputCls={otpInputCls} inputStyle={otpInputStyle} />
           )}
       </div>
       <div id="recaptcha-otp-driver" />

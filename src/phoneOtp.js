@@ -64,19 +64,52 @@ let smsProof = null;
 // reasons that must reach the person (they cannot be fixed by falling back to Firebase); anything else -> fall back to Firebase Phone Auth
 const SMS_FINAL_REASONS = new Set(["invalid_phone", "no_account", "exists", "other_role", "wait", "too_many", "quota"]);
 
+// SPEED (owner 2026-12-12: "OTP and buttons are taking too long to load ... make it so fast that it gets loaded immediately"). Before this, one tap on Continue made FOUR network steps one
+// after the other (the account check, the WhatsApp callable, the SMS callable, then Firebase + a freshly loaded reCAPTCHA), and each Cloud Function could be COLD (1-4 s). Now
+// `prepareOtp` runs while the person is still typing their number: it wakes those functions, finds out whether the WhatsApp / SMS OTP channels are switched on (a harmless probe with a blank
+// number: it can never send anything) and, when both are off (the normal case today), loads the reCAPTCHA early. `sendPhoneOtp` then skips the two channels that are known to be off and goes
+// straight to Firebase. FAIL-SAFE: an unknown answer (probe failed / not back yet / older than 5 minutes) = the old path, so nobody is ever sent the wrong way.
+const WARM_TTL_MS = 5 * 60 * 1000;
+const warm = { at: 0, waOff: null, smsOff: null };
+const channelKnownOff = (key) => warm[key] === true && Date.now() - warm.at < WARM_TTL_MS;
+const makeVerifier = (containerId) => {
+  if (!otpFirebaseAuth || !containerId || typeof document === "undefined" || !document.getElementById(containerId)) return null;
+  if (!verifier || verifierBox !== containerId) { dropVerifier(); verifier = new RecaptchaVerifier(otpFirebaseAuth, containerId, { size: "invisible" }); verifierBox = containerId; }
+  return verifier;
+};
+export function prepareOtp(containerId) {
+  try {
+    if (otpFunctions && Date.now() - warm.at > WARM_TTL_MS) {
+      warm.at = Date.now(); warm.waOff = null; warm.smsOff = null;
+      const probe = (name, key, offReason) => httpsCallable(otpFunctions, name)({ mobile: "", role: "customer", mode: "login" })
+        .then((r) => { warm[key] = !!(r && r.data && r.data.reason === offReason); }).catch(() => { warm[key] = null; });
+      const probes = [probe("requestWhatsappOtp", "waOff", "wa_otp_off"), probe("requestSmsOtp", "smsOff", "sms_otp_off")];
+      // wake the two functions the next steps call (a blank number / no session is refused at once; nothing is read or written)
+      httpsCallable(otpFunctions, "checkMobileRegistered")({ role: "customer", mobile: "" }).catch(() => {});
+      httpsCallable(otpFunctions, "otpSignIn")({}).catch(() => {});
+      Promise.all(probes).then(() => {
+        if (!(warm.waOff && warm.smsOff)) return; // a message channel may be on: do not pre-load Firebase's reCAPTCHA for nothing
+        try { const v = makeVerifier(containerId); if (v) v.render().catch(() => { dropVerifier(); }); } catch { dropVerifier(); }
+      });
+    } else if (warm.waOff && warm.smsOff) {
+      try { const v = makeVerifier(containerId); if (v) v.render().catch(() => { dropVerifier(); }); } catch { dropVerifier(); }
+    }
+  } catch { /* warming is best effort */ }
+}
+
 // Sends the SMS OTP. -> { ok: true, confirmation } | { ok: false, reason }.  `opts.mode` = "login" | "signup"; the role comes from the box id (recaptcha-otp-driver / -customer).
 export async function sendPhoneOtp(mobile, containerId, opts = {}) {
   if (otpFunctions) {
     // WhatsApp OTP through AiSensy (owner 2026-12-03): tried FIRST, only while Admin switched it on after a successful test (the server answers "wa_otp_off" otherwise). A RESEND while the WhatsApp
     // code is alive ("wa_resend"), a failure, the daily limit or anything unexpected simply continues below with the SMS OTP / Firebase Phone Auth, so nobody is ever stuck waiting for WhatsApp.
-    try {
+    if (!channelKnownOff("waOff")) try {
       const wrole = String(containerId || "").includes("driver") ? "driver" : "customer";
       const w = (await httpsCallable(otpFunctions, "requestWhatsappOtp")({ mobile, role: wrole, mode: opts.mode === "signup" ? "signup" : "login" })).data;
       if (w && w.ok) { smsProof = null; return { ok: true, confirmation: { sms: true, mobile, channel: "whatsapp" } }; }
       if (w && SMS_FINAL_REASONS.has(w.reason)) return { ok: false, reason: w.reason };
       // "wa_otp_off", "wa_resend", "wa_failed", "wa_limit", "error" ... -> SMS / Firebase below
     } catch (e) { console.error("[sendPhoneOtp] WhatsApp OTP not available, going on:", e && e.code); }
-    try {
+    if (!channelKnownOff("smsOff")) try {
       const role = String(containerId || "").includes("driver") ? "driver" : "customer";
       const r = (await httpsCallable(otpFunctions, "requestSmsOtp")({ mobile, role, mode: opts.mode === "signup" ? "signup" : "login" })).data;
       if (r && r.ok) { smsProof = null; return { ok: true, confirmation: { sms: true, mobile } }; }

@@ -1117,3 +1117,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-11 -- Customer activity timeline shows Pickup / Drop addresses in FULL (owner 2026-12-11: keep the address full)
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/customerFlow.js#shortPlace
+
+## 2026-12-12 -- Take Photo camera fix: IMAGE_CAPTURE <queries> in both manifests; OTP speed: prepareOtp warm-up + skip proven-off channels + one-tap locks and spinners (owner 2026-12-12)
+- changed (13): file:android/app/src/main/AndroidManifest.xml, file:android-admin/app/src/main/AndroidManifest.xml, code:CLAUDE.md, code:android-admin/app/src/main/AndroidManifest.xml, code:android/app/src/main/AndroidManifest.xml, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#useOtpFlow, code:src/App.jsx#OtpStep, code:src/App.jsx#CustomerOnboarding, code:src/App.jsx#DriverOnboarding, code:src/phoneOtp.js#sendPhoneOtp
+- added (5): code:src/phoneOtp.js#WARM_TTL_MS, code:src/phoneOtp.js#warm, code:src/phoneOtp.js#channelKnownOff, code:src/phoneOtp.js#makeVerifier, code:src/phoneOtp.js#prepareOtp

@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- "Take Photo" opens the CAMERA (owner 2026-12-12: it opened the Photo Library). Capacitor's file chooser only launches the camera app when
+         resolveActivity(ACTION_IMAGE_CAPTURE) finds one; on Android 11+ (targetSdk 30+) the system hides other apps unless they are listed here, so
+         without this entry it silently fell back to the gallery. No CAMERA permission is needed (the system camera app takes the picture). -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
