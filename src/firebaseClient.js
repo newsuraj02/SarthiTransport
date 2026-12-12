@@ -411,6 +411,17 @@ export async function dispatchFleetTrip(bookingId) {
   }
 }
 
+// FLEET FLOW, FEWER TAPS (owner 2026-12-12): the trip link is asked for ONCE per trip, right when the owner's vehicle is claimed, so the green "Send on WhatsApp" button on the
+// fare screen is ready the moment that screen opens. The same promise is reused by the button (no second call); a failed / empty answer is not cached, so the next screen retries.
+const fleetLinkPromises = new Map();
+export function prefetchFleetLink(bookingId) {
+  if (!bookingId) return Promise.resolve(null);
+  if (!fleetLinkPromises.has(bookingId)) {
+    fleetLinkPromises.set(bookingId, dispatchFleetTrip(bookingId).then((r) => { const link = (r && r.link) || null; if (!link) fleetLinkPromises.delete(bookingId); return link; }));
+  }
+  return fleetLinkPromises.get(bookingId);
+}
+
 // Mints a Firebase custom token (see functions/index.js:
 // mintLocationServiceToken) for LocationTrackerService's own native
 // signInWithCustomToken() session — the foreground service writes to

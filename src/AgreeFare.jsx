@@ -1,6 +1,7 @@
 // AGREED FARE screens (owner 2026-12-12; rules in src/agreedFareRules.js, server in functions/agreedFare.js; contract N87).
 //   <AgreeFare>       the step between "a driver accepted" and the pickup OTP, shown to BOTH the customer and the driver: route, the other person's name with a Call button (the number is not
 //                     printed -- the phone's dialer opens), and one box "Enter the agreed fare". Whoever enters it first moves both phones on to the OTP (the booking updates live).
+//                     `topSlot` = an optional card shown above everything (the transporter's "Send on WhatsApp to your driver" card, owner 2026-12-12).
 //   <AgreedFareStrip> after that, until loading starts: "Fare Rs X, entered by the driver" and, for the OTHER person, a "Wrong fare" button that tells Admin.
 import { useState } from "react";
 import { Loader2, Phone } from "lucide-react";
@@ -10,7 +11,7 @@ import { cleanFareInput, isFareInputValid } from "./agreedFareRules.js";
 
 const L = (lang, en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
 
-export function AgreeFare({ booking: b, side, lang, onCancel }) {
+export function AgreeFare({ booking: b, side, lang, onCancel, topSlot = null }) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,6 +31,7 @@ export function AgreeFare({ booking: b, side, lang, onCancel }) {
   const cancel = () => { const err = onCancel && onCancel(); if (typeof err === "string" && err) setError(err); };
   return (
     <div data-agree-fare data-agree-fare-side={side} className="px-5 pt-4 pb-6 space-y-3">
+      {topSlot}
       <div className="rounded-2xl p-3" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
         <div className="flex items-start gap-2.5"><span className="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0" style={{ background: C.success }} /><span className="text-sm font-semibold break-words min-w-0" style={{ color: C.ink }}>{b.pickup}</span></div>
         <div className="flex items-start gap-2.5 mt-2"><span className="mt-1.5 w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: C.navy }} /><span className="text-sm font-semibold break-words min-w-0" style={{ color: C.ink }}>{b.drop}</span></div>

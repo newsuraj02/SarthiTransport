@@ -2,10 +2,11 @@
 // taps Accept, picks ONE free vehicle, and the driver gets the trip on WhatsApp. Data: `fleetVehicles` (public: capacity, kyc, active) + `fleetVehiclePrivate` (driver name +
 // phone, vehicle number, document photos -- owner + Admin only). Rules: firestore.rules. Logic of who is rung / listed: functions/tripLock.js + fleetPseudoDrivers (App.jsx).
 // Loaded lazily from App.jsx / AdminPanel.jsx (they import from here, this imports from App.jsx -- lazy keeps the cycle harmless).
-import React, { useState } from "react";
-import { ChevronDown, Phone, Camera } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { ChevronDown, Phone, Camera, Loader2 } from "lucide-react";
 import { C, uploadPhoto, customerListCategoryOptions, vehicleCategoryText, PhotoPicker } from "./App.jsx";
 import { createDoc, patchDoc, removeDoc } from "./firestoreStore";
+import { prefetchFleetLink } from "./firebaseClient";
 import { buildFleetDispatchText, whatsappLink } from "./fleetDispatch.js";
 import { cleanNameInput, isValidPersonName, digitsOnly, cleanVehicleNumberInput, isValidVehicleNumber, vehicleNumberHint } from "./inputRules.js";
 import VehicleModelPicker from "./VehicleModelPicker.jsx";
@@ -211,35 +212,37 @@ export function FleetAssignSheet({ booking, vehicles, privateById, lang, onPick,
   );
 }
 
-// After the claim: the driver's message, ready to send. `link` + `autoSent` come from the server (dispatchFleetTrip).
-export function FleetDispatchSheet({ booking, priv, owner, link, autoSent, working, lang, onClose }) {
-  const text = buildFleetDispatchText({ booking, ownerName: owner?.name, ownerMobile: owner?.mobile, link });
-  const wa = whatsappLink(priv?.driverMobile, text);
+// FLEET FLOW, FEWER TAPS (owner 2026-12-12: "reduce the numbers of taps and screens"): this REPLACES the full-screen "Booking accepted" sheet (message preview + Send + Copy + Done,
+// three taps and a blocking screen). It is ONE card -- the driver's name + vehicle number and one big green "Send on WhatsApp" button -- shown at the top of the fare screen
+// (and of the trip screen until the driver has started loading), so the owner is never stopped by it and can still send / re-send later. Needs only the booking: the driver,
+// vehicle and customer are on it (fleetDriverName / fleetDriverMobile / fleetVehicleNumber, written at the claim). Nothing is shown when the owner drives that vehicle himself.
+export function FleetSendBar({ booking: b, owner, lang }) {
+  const [link, setLink] = useState(undefined); // undefined = still being made, null = could not be made
+  const [sent, setSent] = useState(false);
   const [copied, setCopied] = useState(false);
+  useEffect(() => { let on = true; prefetchFleetLink(b.id).then((l) => { if (on) setLink(l); }); return () => { on = false; }; }, [b.id]);
+  if (!b.fleetBooking || !b.fleetDriverMobile || b.fleetDriverMobile === owner?.mobile) return null;
+  const working = link === undefined;
+  const text = buildFleetDispatchText({ booking: b, ownerName: owner?.name || b.ownerName, ownerMobile: owner?.mobile || b.driverMobile, link });
+  const wa = whatsappLink(b.fleetDriverMobile, text);
+  const off = working || !wa;
   return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center" style={{ background: "rgba(15,27,45,0.55)" }} data-fleet-dispatch>
-      <div className="w-full max-w-sm rounded-t-2xl overflow-hidden max-h-[88vh] flex flex-col" style={{ background: C.paper }}>
-        <div className="px-5 py-4 shrink-0" style={{ background: C.success }}>
-          <h3 className="text-sm font-bold text-white">✓ {T(lang, "Booking accepted", "बुकिंग एक्सेप्ट हो गई", "बुकिंग स्वीकारली")} — {priv?.vehicleNumber || ""} {priv?.driverName ? `(${priv.driverName})` : ""}</h3>
-        </div>
-        <div className="p-4 space-y-3 overflow-y-auto">
-          <div className="text-xs font-semibold" style={{ color: C.inkSoft }}>
-            {autoSent
-              ? T(lang, `The driver (${priv?.driverMobile}) was sent this message on WhatsApp automatically.`, `ड्राइवर (${priv?.driverMobile}) को यह मैसेज WhatsApp पर अपने आप भेज दिया गया।`, `ड्रायव्हरला (${priv?.driverMobile}) हा मेसेज WhatsApp वर आपोआप पाठवला.`)
-              : T(lang, "Send this to the driver now:", "यह मैसेज अभी ड्राइवर को भेजें:", "हा मेसेज आता ड्रायव्हरला पाठवा:")}
-          </div>
-          <pre className="rounded-lg p-3 text-[12px] whitespace-pre-wrap break-words" style={{ background: C.bg, border: `1px solid ${C.line}`, color: C.ink, fontFamily: "inherit" }}>{working ? "…" : text}</pre>
-          <div className="flex gap-2">
-            <a data-fleet-whatsapp href={working ? undefined : wa} target="_blank" rel="noopener noreferrer" className="flex-1 text-center rounded-lg py-3 text-sm font-extrabold text-white" style={{ background: working || !wa ? "#9AA3B0" : "#25D366", pointerEvents: working || !wa ? "none" : "auto" }}>
-              {T(lang, "Send on WhatsApp", "WhatsApp पर भेजें", "WhatsApp वर पाठवा")}
-            </a>
-            <button onClick={() => { try { navigator.clipboard.writeText(text); setCopied(true); } catch (_) { /* clipboard unavailable */ } }} className="rounded-lg px-4 py-3 text-sm font-bold" style={{ background: C.bg, border: `1px solid ${C.line}`, color: C.ink }}>
-              {copied ? "✓" : T(lang, "Copy", "कॉपी", "कॉपी")}
-            </button>
-          </div>
-          {!link && !working && <div className="text-[11px] font-semibold" style={{ color: C.marigoldDeep }}>{T(lang, "Trip link could not be made — the driver can still call the customer and you can tap Start / End in your app.", "ट्रिप लिंक नहीं बन पाया — ड्राइवर कस्टमर को कॉल कर सकता है और आप अपने ऐप में Start / End दबा सकते हैं।", "ट्रिप लिंक तयार झाली नाही — ड्रायव्हर ग्राहकाला कॉल करू शकतो आणि तुम्ही अ‍ॅपमध्ये Start / End दाबू शकता.")}</div>}
-          <button onClick={onClose} className="w-full rounded-lg py-3 text-sm font-extrabold text-white" style={{ background: C.navy }}>{T(lang, "Done", "ठीक है", "ठीक आहे")}</button>
-        </div>
+    <div data-fleet-send-bar className="rounded-2xl p-3" style={{ background: "#EAF8EF", border: `1.5px solid ${C.success}` }}>
+      <div className="text-xs font-bold" style={{ color: C.inkSoft }}>{T(lang, "Send this trip to your driver", "यह ट्रिप अपने ड्राइवर को भेजें", "ही ट्रिप तुमच्या ड्रायव्हरला पाठवा")}</div>
+      <div className="text-base font-extrabold break-words" style={{ color: C.ink }}>{b.fleetDriverName || "—"}{b.fleetVehicleNumber ? ` · ${b.fleetVehicleNumber}` : ""}</div>
+      <a data-fleet-whatsapp href={off ? undefined : wa} target="_blank" rel="noopener noreferrer" onClick={() => { if (!off) setSent(true); }}
+        className="mt-2 flex items-center justify-center gap-2 rounded-xl py-3.5 text-base font-extrabold text-white" style={{ background: off ? "#9AA3B0" : "#25D366", pointerEvents: off ? "none" : "auto", textDecoration: "none" }}>
+        {working ? <><Loader2 size={18} className="animate-spin" />{T(lang, "Getting the trip link...", "ट्रिप लिंक बन रहा है...", "ट्रिप लिंक तयार होत आहे...")}</>
+          : sent ? `✓ ${T(lang, "Sent — send again", "भेज दिया — दोबारा भेजें", "पाठवले — पुन्हा पाठवा")}`
+          : T(lang, "Send on WhatsApp", "WhatsApp पर भेजें", "WhatsApp वर पाठवा")}
+      </a>
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        {!link && !working
+          ? <div className="text-[11px] font-semibold" style={{ color: C.marigoldDeep }}>{T(lang, "Trip link could not be made — the driver can still call the customer.", "ट्रिप लिंक नहीं बन पाया — ड्राइवर कस्टमर को कॉल कर सकता है।", "ट्रिप लिंक तयार झाली नाही — ड्रायव्हर ग्राहकाला कॉल करू शकतो.")}</div>
+          : <span />}
+        <button type="button" data-fleet-copy onClick={() => { try { navigator.clipboard.writeText(text); setCopied(true); } catch (_) { /* clipboard unavailable */ } }} className="shrink-0 text-xs font-bold underline" style={{ color: C.inkSoft }}>
+          {copied ? "✓" : T(lang, "Copy message", "मैसेज कॉपी करें", "मेसेज कॉपी करा")}
+        </button>
       </div>
     </div>
   );

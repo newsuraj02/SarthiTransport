@@ -1138,3 +1138,8 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- N88 contract wording
 - changed (2): code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-12 -- Fleet flow: fewer taps -- auto-claim with one free vehicle, per-vehicle Accept on the load card, FleetDispatchSheet replaced by FleetSendBar on the fare / trip screens (N89)
+- changed (10): file:src/firebaseClient.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AgreeFare.jsx, code:src/App.jsx#imports, code:src/App.jsx#DriverHome, code:src/App.jsx#DriverApp, code:src/App.jsx#App, code:src/FleetOwner.jsx#imports
+- added (5): code:src/App.jsx#FleetSendBar, code:src/App.jsx#freeFleetVehiclesFor, code:src/FleetOwner.jsx#FleetSendBar, code:src/firebaseClient.js#fleetLinkPromises, code:src/firebaseClient.js#prefetchFleetLink
+- removed (2): code:src/App.jsx#FleetDispatchSheet, code:src/FleetOwner.jsx#FleetDispatchSheet

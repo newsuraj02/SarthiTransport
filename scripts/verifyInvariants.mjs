@@ -693,7 +693,7 @@ const checks = [
       const r = run(o, vs, l, b, rnd() < 0.5); if (r === "MISMATCH") bad++; else if (r) rung++;
     }
     const appCode = stripComments(app, "App.jsx");
-    const wired = appCode.includes("if (driver.fleetOwner && !opts?.fleetVehicle) { setFleetAssign({ bookingId }); return null; }") && appCode.includes("addDeclinedBy(\"bookings\", bookingId, driver.name)")
+    const wired = appCode.includes("if (driver.fleetOwner && !opts?.fleetVehicle) {") && appCode.includes("if (free.length === 1) return fleetClaimWithVehicle(b, free[0]);") && appCode.includes("setFleetAssign({ bookingId }); return null;") && appCode.includes("addDeclinedBy(\"bookings\", bookingId, driver.name)")
       && appCode.indexOf("addDeclinedBy(\"bookings\", bookingId, driver.name)") < appCode.indexOf("if (driver.fleetOwner && !opts?.fleetVehicle)") && !/cancelBooking\(bookingId/.test(appCode.slice(appCode.indexOf("const driverRespondBooking = async"), appCode.indexOf("const fleetClaimWithVehicle")))
       && appCode.includes("fleetBooking: true, fleetVehicleId: pseudo.fleetVehicleId, fleetDriverName: priv.driverName, fleetDriverMobile: priv.driverMobile") && appCode.includes("driverMobile: driver.mobile, vehicle: pseudo.vehicleSpec.type")
       && appCode.includes("allFleetPseudoDrivers(drivers, fleetVehicles)") && appCode.includes("drivers={driversForCustomer}") && appCode.includes("fleetPseudo.some((d) => isDriverBroadcastEligible(")
@@ -730,9 +730,33 @@ const checks = [
       && code.includes("callerPhone !== `+91${booking.driverMobile}`") && code.includes("await bRef.update({ loadingStartedAt: Date.now()") && code.includes("await bRef.update({ fleetDeliveredAt: Date.now() })")
       && !/completeBooking|wallet|tripLog/.test(code.slice(code.indexOf("exports.fleetTripAction"), code.indexOf("exports.issuePickupOtp")));
     const pageOk = page.includes('<meta name="robots" content="noindex">') && page.includes("cloudfunctions.net/fleetTripAction") && page.includes('call("otp"') && page.includes('call("delivered")') && page.includes("OTP जाँचें") && page.includes("डिलीवर हो गया");
-    const owner = stripComments(app, "App.jsx").includes("dispatchFleetTrip(b.id).then(") && stripComments(app, "App.jsx").includes("data-fleet-trip-note") && read("src/FleetOwner.jsx").includes("data-fleet-whatsapp");
+    const owner = stripComments(app, "App.jsx").includes("prefetchFleetLink(b.id);") && read("src/firebaseClient.js").includes("dispatchFleetTrip(bookingId).then(") && stripComments(app, "App.jsx").includes("data-fleet-trip-note") && read("src/FleetOwner.jsx").includes("data-fleet-whatsapp");
     if (process.env.INV_DEBUG) console.error("   fleet dispatch parts:", { same, content, wa, tokens, server, pageOk, owner });
     return same && content && wa && tokens && server && pageOk && owner;
+  }],
+  ["FLEET FLOW: FEWER TAPS FROM TRANSPORTER TO DRIVER (owner 2026-12-12: 'make the flow from Transporter to Driver while booking more flowy ... reduce the numbers of taps and screens'): (1) a transporter with ONE free vehicle that fits the load gets it claimed by the plain Accept (no 'Which vehicle?' sheet); (2) with SEVERAL free vehicles the load card itself has one Accept button per vehicle, best fit (smallest) first, so Accept and the vehicle are ONE tap (the sheet stays only for the native ring screen's Accept and a 'More vehicles' overflow); (3) the blocking 'Booking accepted' sheet (message preview, Send, Copy, Done) is GONE -- the owner lands straight on the fare screen, which carries one green 'Send on WhatsApp' card (FleetSendBar) for his driver, and the same card stays on the trip screen until the driver starts loading; nothing is shown when the owner drives that vehicle himself; the trip link is asked for once, right at the claim (prefetchFleetLink)", async () => {
+    const appCode = stripComments(app, "App.jsx"); const fo = stripComments(read("src/FleetOwner.jsx"), "FleetOwner.jsx"); const fc = stripComments(read("src/firebaseClient.js"), "firebaseClient.js"); const ag = stripComments(read("src/AgreeFare.jsx"), "AgreeFare.jsx");
+    const i = app.indexOf("function parseScheduledFor"), j = app.indexOf("export function pad2"), k = app.indexOf("function isDriverRecord(rec, driver) {"), k2 = app.indexOf("function findBookingDriver", k);
+    const pre = ["haversineKm", "CURRENT_BID_RADIUS_KM", "ADVANCE_BID_RADIUS_KM", "CUSTOMER_LIST_CATEGORY_KG", "CATEGORY_MEMBER_MAX_KG", "LEGACY_CUSTOMER_LIST_CATEGORY_KG", "customerListCategoryIndex", "RING_EXTRA_CATEGORIES", "ringCategoryInRange", "ringCategoryIndexOfCapacity", "ringCategoryIndexOfLoad", "isDriverBroadcastEligible", "fleetPseudoDrivers", "freeFleetVehiclesFor"].map((n) => (extractBlock(app, n) || "").replace(/^export\s+/, "")).join("\n");
+    const m = new Function(app.slice(i, j) + "\n" + app.slice(k, k2) + "\n" + pre + "; return { freeFleetVehiclesFor };")();
+    const now = Date.now(), types = [{ key: "t", capacityKg: 1000 }];
+    const owner = { mobile: "9000000001", name: "Owner", kyc: "Approved", online: true, blacklisted: false, fleetOwner: true, vehicleSpec: { type: "fleet", capacityKg: null } };
+    const V = (id, kg, extra = {}) => ({ id, ownerMobile: owner.mobile, vehicleName: "v", capacityKg: kg, kyc: "Approved", active: true, ...extra });
+    const load = { id: "L1", pickupLat: 18.6, pickupLng: 73.8, declinedBy: [], weight: 700, tierMaxKg: 700, listCategoryKg: 700 };
+    const ids = (vs, bk = []) => m.freeFleetVehiclesFor(owner, vs, load, types, bk, [], "en").map((x) => x.fleetVehicleId).join(",");
+    const busy = [{ id: "B", status: "Ongoing", driverMobile: owner.mobile, fleetVehicleId: "a", fleetBooking: true, hours: 0, distance: 10, acceptedAt: { toMillis: () => now - 600e3 } }];
+    const rule = ids([V("a", 750), V("b", 650), V("c", 1200)]) === "b,a"      // only the picked category on the first ring, smallest first
+      && ids([V("a", 750)]) === "a" && ids([V("a", 1200)]) === ""              // one fits -> auto-claim; none fits -> the sheet's own 'none free' message
+      && ids([V("a", 750), V("b", 650)], busy) === "b";                         // a vehicle already on a trip is not offered, so one left = auto-claim
+    const claim = appCode.includes("const free = freeFleetVehiclesFor(driver, fleetVehicles, b, vehicleTypes, bookings, fareTiers, lang);") && appCode.includes("if (free.length === 1) return fleetClaimWithVehicle(b, free[0]);")
+      && appCode.includes("prefetchFleetLink(b.id);") && !appCode.includes("FleetDispatchSheet") && !appCode.includes("setFleetDispatch") && !fo.includes("FleetDispatchSheet") && !/data-fleet-dispatch\b/.test(fo);
+    const card = appCode.includes("{fleetFreeFor(b).length >= 2 ? (") && appCode.includes("data-fleet-accept-with") && appCode.includes("data-fleet-accept-vehicle={pv.fleetVehicleId}") && appCode.includes("respondToBroadcast(b.id, true, { fleetVehicle: pv })") && appCode.includes("fleetFreeFor(b).slice(0, 4)") && appCode.includes("More vehicles")
+      && appCode.includes("Promise.resolve(driverRespondBooking?.(bookingId, accept, opts))") && appCode.includes("fleetPrivateById={fleetPrivateById} walletBadge={badgeWallet}");
+    const bar = fo.includes("export function FleetSendBar(") && fo.includes("data-fleet-send-bar") && fo.includes("data-fleet-whatsapp") && fo.includes("b.fleetDriverMobile === owner?.mobile") && fo.includes("prefetchFleetLink(b.id)") && fo.includes("setSent(true)")
+      && fc.includes("export function prefetchFleetLink(bookingId)") && fc.includes("fleetLinkPromises.delete(bookingId)") && ag.includes("topSlot = null") && ag.includes("{topSlot}")
+      && appCode.includes("topSlot={myTrip.fleetBooking ? <Suspense fallback={null}><FleetSendBar booking={myTrip} owner={driver} lang={lang} /></Suspense> : null}") && appCode.includes("{myTrip.fleetBooking && !myTrip.loadingStartedAt && !myTrip.fleetDeliveredAt && (");
+    if (process.env.INV_DEBUG) console.error("   fleet flow parts:", { rule, claim, card, bar });
+    return rule && claim && card && bar;
   }],
   ["FLEET FIELDS SHOW IN ALL THREE ROLES (owner 2026-11-08, 'sync these new features in Driver, Customer and Admin'): a fleet booking shows the real driver + vehicle number (not the owner's placeholder) on the customer's ride panel and share text, as a Fleet chip on the ride banner (customer + driver), on Admin's trip card (owner, driver, driver's own mobile, Call driver + Call owner) and a fleet owner shows 'Fleet - N vehicles' instead of a blank vehicle number in Admin's driver lists", () => {
     const a = stripComments(app, "App.jsx"); const adm = stripComments(read("src/AdminPanel.jsx"), "AdminPanel.jsx");

@@ -6,7 +6,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useId, useMemo, us
 // header comment for how this was split out.
 const FleetSetup = lazy(() => import("./FleetOwner.jsx").then((m) => ({ default: m.FleetSetup })));
 const FleetAssignSheet = lazy(() => import("./FleetOwner.jsx").then((m) => ({ default: m.FleetAssignSheet })));
-const FleetDispatchSheet = lazy(() => import("./FleetOwner.jsx").then((m) => ({ default: m.FleetDispatchSheet })));
+const FleetSendBar = lazy(() => import("./FleetOwner.jsx").then((m) => ({ default: m.FleetSendBar })));
 const AdminPanel = lazy(() => import("./AdminPanel.jsx").then((m) => ({ default: m.AdminPanel })));
 const HelperWidget = lazy(() => import("./HelperWidget.jsx"));
 // OWNER 2026-12-08: "keep the AI Helper in background as we have setup WhatsApp support" -- the in-app helper button is PAUSED (not shown to anyone). Nothing else was removed: the component, the server callable askHelper and Admin's Helper questions / Teach AI stay. Set this to true and deploy hosting to bring it back.
@@ -50,7 +50,7 @@ import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessag
 import { applyAgreedFareMode, agreedFareModeOn, agreeFareNeeded, agreedFareStripNeeded } from "./agreedFareRules.js";
 import { AgreeFare, AgreedFareStrip } from "./AgreeFare.jsx";
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
-import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, sendTestRing, verifyPickupOtp, dispatchFleetTrip, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress, adminDeleteBookings } from "./firebaseClient";
+import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, sendTestRing, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress, adminDeleteBookings } from "./firebaseClient";
 import { registerPlugin, Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { useBackHandler, runBackHandlers } from "./backButton.js";
@@ -901,6 +901,13 @@ function fleetPseudoDrivers(owner, fleetVehicles) {
       online: !!owner.online, kyc: owner.kyc, blacklisted: !!owner.blacklisted, lastKnownLocation: null,
       vehicleSpec: { type: v.vehicleName || "fleet", capacityKg: Number(v.capacityKg), vehicleNumber: null },
     }));
+}
+// FLEET FLOW, FEWER TAPS (owner 2026-12-12): the owner's vehicles that are FREE and fit this load -- the same rule that rang him (isDriverBroadcastEligible) -- smallest vehicle
+// first (the best fit). One of them = Accept claims it at once (no "which vehicle?" screen); several = one Accept button per vehicle on the load card.
+function freeFleetVehiclesFor(owner, fleetVehicles, b, vehicleTypes, bookings, fareTiers, lang) {
+  return fleetPseudoDrivers(owner, fleetVehicles)
+    .filter((pv) => isDriverBroadcastEligible(pv, b, vehicleTypes, bookings, fareTiers, lang))
+    .sort((x, y) => Number(x.vehicleSpec.capacityKg) - Number(y.vehicleSpec.capacityKg));
 }
 // Every owner's pseudo vehicles at once (the customer's vehicle list and the "does anyone qualify" check).
 function allFleetPseudoDrivers(drivers, fleetVehicles) {
@@ -9216,7 +9223,7 @@ function DriverTripSummary({ trip, lang, onDone }) {
   );
 }
 
-function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, startLoading, cancelBooking, vehicleTypes, fareTiers, lang, onOpenWallet, raiseAlert, locationPermission, fleetVehicles, walletBadge = 0 }) {
+function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, startLoading, cancelBooking, vehicleTypes, fareTiers, lang, onOpenWallet, raiseAlert, locationPermission, fleetVehicles, fleetPrivateById, walletBadge = 0 }) {
   const [cancelError, setCancelError] = useState("");
   const myTrip = bookings.find((b) => b.status === "Ongoing" && isDriverRecord(b, driver) && !isFutureAdvance(b.scheduledFor));
   // Snapshot of the trip End Trip was just tapped on — the booking flips to
@@ -9657,12 +9664,13 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
       : isDriverBroadcastEligible(driver, b, vehicleTypes, bookings, fareTiers, lang)))
     .sort((a, b) => haversineKm(driver.lastKnownLocation?.lat, driver.lastKnownLocation?.lng, a.pickupLat, a.pickupLng)
       - haversineKm(driver.lastKnownLocation?.lat, driver.lastKnownLocation?.lng, b.pickupLat, b.pickupLng));
+  const fleetFreeFor = (b) => (driver.fleetOwner ? freeFleetVehiclesFor(driver, fleetVehicles, b, vehicleTypes, bookings, fareTiers, lang) : []);
   const [respondingBroadcastId, setRespondingBroadcastId] = useState(null);
   const [broadcastError, setBroadcastError] = useState("");
-  const respondToBroadcast = (bookingId, accept) => {
+  const respondToBroadcast = (bookingId, accept, opts = null) => {
     setBroadcastError("");
     setRespondingBroadcastId(bookingId);
-    Promise.resolve(driverRespondBooking?.(bookingId, accept)).then((err) => {
+    Promise.resolve(driverRespondBooking?.(bookingId, accept, opts)).then((err) => {
       setRespondingBroadcastId(null);
       if (err) setBroadcastError(err);
     });
@@ -9764,6 +9772,30 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
                     <div className="text-2xl font-black" style={{ color: "#000000", fontFamily: monoFont }}>{fmt(b.fare)}</div>
                   </div>
                 )}
+                {fleetFreeFor(b).length >= 2 ? (
+                  // FLEET OWNER with several free vehicles (owner 2026-12-12): ONE Accept button per vehicle (best fit first) -- Accept and "which vehicle?" are ONE tap, no sheet.
+                  <div data-fleet-accept-with className="space-y-2">
+                    <div className="text-xs font-bold text-center" style={{ color: C.inkSoft }}>{lang === "en" ? "Accept with which vehicle?" : lang === "mr" ? "कोणत्या गाडीने स्वीकारायचे?" : "किस गाड़ी से स्वीकार करें?"}</div>
+                    {fleetFreeFor(b).slice(0, 4).map((pv) => {
+                      const p = (fleetPrivateById || {})[pv.fleetVehicleId] || {};
+                      return (
+                        <button key={pv.fleetVehicleId} type="button" data-fleet-accept-vehicle={pv.fleetVehicleId} disabled={responding} onClick={() => respondToBroadcast(b.id, true, { fleetVehicle: pv })}
+                          className="w-full rounded-lg px-3 py-2.5 text-left text-white" style={{ background: C.metallicGreen, opacity: responding ? 0.5 : 1 }}>
+                          <div className="text-base font-black break-words">✓ {p.vehicleNumber || pv.vehicleSpec.type} · {vehicleCategoryText(pv.vehicleSpec.capacityKg, lang) || `${pv.vehicleSpec.capacityKg} kg`}</div>
+                          {p.driverName && <div className="text-xs font-semibold" style={{ opacity: 0.9 }}>{lang === "en" ? "Driver" : lang === "mr" ? "ड्रायव्हर" : "ड्राइवर"}: {p.driverName}</div>}
+                        </button>
+                      );
+                    })}
+                    {fleetFreeFor(b).length > 4 && (
+                      <button type="button" disabled={responding} onClick={() => respondToBroadcast(b.id, true)} className="w-full rounded-lg py-2.5 text-sm font-extrabold" style={{ background: C.paper, border: `1.5px solid ${C.metallicGreen}`, color: C.metallicGreen }}>
+                        {lang === "en" ? "More vehicles…" : lang === "mr" ? "आणखी गाड्या…" : "और गाड़ियाँ…"}
+                      </button>
+                    )}
+                    <button type="button" disabled={responding} onClick={() => respondToBroadcast(b.id, false)} className="w-full rounded-lg py-2.5 text-sm font-black" style={{ background: C.paper, border: `2px solid ${C.safety}`, color: C.safety, opacity: responding ? 0.5 : 1 }}>
+                      {lang === "en" ? "Reject" : lang === "mr" ? "नाकारा" : "अस्वीकार"}
+                    </button>
+                  </div>
+                ) : (
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" disabled={responding} onClick={() => respondToBroadcast(b.id, false)}
                     className="rounded-lg py-3.5 text-base font-black" style={{ background: C.paper, border: `2px solid ${C.safety}`, color: C.safety, opacity: responding ? 0.5 : 1 }}>
@@ -9774,6 +9806,7 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
                     {responding ? "…" : (lang === "en" ? "Accept" : lang === "mr" ? "स्वीकारा" : "स्वीकार")}
                   </button>
                 </div>
+                )}
               </div>
             );
           })}
@@ -9796,7 +9829,8 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
   // loading starts) would otherwise leave empty.
   // AGREED FARE (owner 2026-12-12): accepted but the fare is not entered yet -> the agree-the-fare screen, then the OTP screen below.
   if (myTrip && agreeFareNeeded(myTrip)) {
-    return <AgreeFare booking={myTrip} side="driver" lang={lang} onCancel={() => { const err = cancelBooking?.(myTrip.id); if (err) setCancelError(err); return err; }} />;
+    return <AgreeFare booking={myTrip} side="driver" lang={lang} onCancel={() => { const err = cancelBooking?.(myTrip.id); if (err) setCancelError(err); return err; }}
+      topSlot={myTrip.fleetBooking ? <Suspense fallback={null}><FleetSendBar booking={myTrip} owner={driver} lang={lang} /></Suspense> : null} />;
   }
   if (myTrip) {
     return (
@@ -9882,7 +9916,10 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
 
             {/* Fleet trip (owner 2026-11-08): the driver has no app -- the trip link (public/trip.html) tells the owner here when the driver says "delivered";
                 the OWNER still taps End Trip below (money / bill / trip log stay in the owner's app). */}
-            {myTrip.fleetBooking && (
+            {myTrip.fleetBooking && !myTrip.loadingStartedAt && !myTrip.fleetDeliveredAt && (
+              <div className="mb-2"><Suspense fallback={null}><FleetSendBar booking={myTrip} owner={driver} lang={lang} /></Suspense></div>
+            )}
+            {myTrip.fleetBooking && (myTrip.loadingStartedAt || myTrip.fleetDeliveredAt) && (
               <div data-fleet-trip-note className="rounded-lg px-3 py-2 mb-2 text-xs font-bold" style={{ background: myTrip.fleetDeliveredAt ? C.success : C.metallicGold, color: myTrip.fleetDeliveredAt ? "#fff" : "#000000" }}>
                 {myTrip.fleetDeliveredAt
                   ? (lang === "en" ? `✓ Driver ${myTrip.fleetDriverName || ""} says the goods are delivered — tap End Trip below.` : lang === "mr" ? `✓ ड्रायव्हर ${myTrip.fleetDriverName || ""} म्हणतो माल पोहोचला — खाली End Trip दाबा.` : `✓ ड्राइवर ${myTrip.fleetDriverName || ""} ने बताया माल पहुँच गया — नीचे End Trip दबाएँ।`)
@@ -11698,7 +11735,7 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
             <div className="flex-1" style={{ background: "rgba(15,27,45,0.5)" }} />
           </div>
         )}
-        {tab === "home" && rideView === "current" && <DriverHome driver={driver} bookings={bookings} driverRespondBooking={driverRespondBooking} completeBooking={completeBooking} startLoading={startLoading} cancelBooking={cancelBooking} vehicleTypes={vehicleTypes} fareTiers={fareTiers} lang={lang} onOpenWallet={() => setTab("wallet")} raiseAlert={raiseAlert} locationPermission={locationPermission}  fleetVehicles={fleetVehicles} walletBadge={badgeWallet}/>}
+        {tab === "home" && rideView === "current" && <DriverHome driver={driver} bookings={bookings} driverRespondBooking={driverRespondBooking} completeBooking={completeBooking} startLoading={startLoading} cancelBooking={cancelBooking} vehicleTypes={vehicleTypes} fareTiers={fareTiers} lang={lang} onOpenWallet={() => setTab("wallet")} raiseAlert={raiseAlert} locationPermission={locationPermission}  fleetVehicles={fleetVehicles} fleetPrivateById={fleetPrivateById} walletBadge={badgeWallet}/>}
         {tab === "home" && rideView === "advance" && (
           selectedAdvanceId && advanceBookings.find((ab) => ab.id === selectedAdvanceId) ? (() => {
             const ab = advanceBookings.find((x) => x.id === selectedAdvanceId);
@@ -12349,7 +12386,6 @@ export default function App() {
   // Each approved vehicle of every fleet owner as one vehicle (fleetPseudoDrivers): fed to the customer's vehicle list and the "does anyone qualify" check below.
   const fleetPseudo = useMemo(() => allFleetPseudoDrivers(drivers, fleetVehicles), [drivers, fleetVehicles]);
   const [fleetAssign, setFleetAssign] = useState(null); // { bookingId } while the owner picks a vehicle
-  const [fleetDispatch, setFleetDispatch] = useState(null); // { booking, priv, link, autoSent, working } after the claim
   const fleetPrivateById = useMemo(() => Object.fromEntries(fleetPrivate.map((p) => [p.id, p])), [fleetPrivate]);
   const driversForCustomer = useMemo(() => (fleetPseudo.length ? [...drivers, ...fleetPseudo] : drivers), [drivers, fleetPseudo]);
   // Mutual-consent hamali/extra-stop/other proposals (nothing creates them
@@ -12881,7 +12917,12 @@ export default function App() {
     // FLEET OWNER (owner 2026-11-08): Accept never claims by itself -- it opens the "which vehicle?" sheet (every entry point: the in-app card, the native ring screen's
     // Accept). The claim happens in fleetClaimWithVehicle once a free vehicle is picked. "Reject" above stays today's behaviour: a decline only; the booking is cancelled
     // only when nobody accepts.
-    if (driver.fleetOwner && !opts?.fleetVehicle) { setFleetAssign({ bookingId }); return null; }
+    if (driver.fleetOwner && !opts?.fleetVehicle) {
+      // ONE free vehicle = nothing to choose (owner 2026-12-12): claim it straight away. Several (or none) = the "which vehicle?" sheet, as before.
+      const free = freeFleetVehiclesFor(driver, fleetVehicles, b, vehicleTypes, bookings, fareTiers, lang);
+      if (free.length === 1) return fleetClaimWithVehicle(b, free[0]);
+      setFleetAssign({ bookingId }); return null;
+    }
     if (driver.fleetOwner && opts?.fleetVehicle) return fleetClaimWithVehicle(b, opts.fleetVehicle);
     const conflict = findDriverLoadConflict(driver, { id: b.id, scheduledFor: b.scheduledFor, hours: b.hours }, bookings, vehicleTypes, lang);
     if (conflict) return conflict;
@@ -12953,8 +12994,9 @@ export default function App() {
     setFleetAssign(null);
     // The owner drives this vehicle himself (his own vehicle from "Add new vehicle"): there is nobody to message, his own trip screen has the OTP.
     if (priv.driverMobile && priv.driverMobile === driver.mobile) return null;
-    setFleetDispatch({ booking: b, priv, link: null, autoSent: false, working: true });
-    dispatchFleetTrip(b.id).then((r) => setFleetDispatch((cur) => (cur ? { ...cur, link: r.link || null, autoSent: !!r.sent, working: false } : cur)));
+    // No blocking "Booking accepted" sheet any more (owner 2026-12-12): the trip link is asked for now, in the background, and the green "Send on WhatsApp" card (FleetSendBar)
+    // is ready at the top of the fare screen the moment it opens.
+    prefetchFleetLink(b.id);
     return null;
   };
   const driverRespondBookingRef = useRef(driverRespondBooking);
@@ -13445,7 +13487,7 @@ export default function App() {
         {role === "driver" && driver?.fleetOwner && fleetAssign && (() => {
           const fb = bookings.find((x) => x.id === fleetAssign.bookingId);
           if (!fb || fb.status !== "AwaitingDriver") return null;
-          const free = fleetPseudoDrivers(driver, fleetVehicles).filter((pv) => isDriverBroadcastEligible(pv, fb, vehicleTypes, bookings, fareTiers, lang));
+          const free = freeFleetVehiclesFor(driver, fleetVehicles, fb, vehicleTypes, bookings, fareTiers, lang);
           return (
             <Suspense fallback={null}>
               <FleetAssignSheet booking={fb} vehicles={free} privateById={fleetPrivateById} lang={lang} onClose={() => setFleetAssign(null)}
@@ -13453,11 +13495,6 @@ export default function App() {
             </Suspense>
           );
         })()}
-        {role === "driver" && driver?.fleetOwner && fleetDispatch && (
-          <Suspense fallback={null}>
-            <FleetDispatchSheet booking={fleetDispatch.booking} priv={fleetDispatch.priv} owner={driver} link={fleetDispatch.link} autoSent={fleetDispatch.autoSent} working={fleetDispatch.working} lang={lang} onClose={() => setFleetDispatch(null)} />
-          </Suspense>
-        )}
         {role === "admin" && adminAuth && isNativeApp && !adminUnlocked && (
           <Suspense fallback={<AdminLoadingFallback />}>
             <AdminPinLock adminPin={adminPin} setAdminPin={setAdminPin} lang={lang} onUnlocked={() => { setAdminUnlocked(true); setAdminLastActiveAt(Date.now()); }} onUseFallback={() => logoutRole("admin")} />
