@@ -1155,3 +1155,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- Trip page: big End-trip button, Call buttons pinned to the bottom (N89)
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:public/trip.html, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-12 -- Trip page: drop-row route button removed (duplicate), End-trip label is just End Trip (N89)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:public/trip.html, code:scripts/verifyInvariants.mjs#checks

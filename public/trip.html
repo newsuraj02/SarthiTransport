@@ -48,7 +48,7 @@ button.btn.end{min-height:80px;margin-top:12px;font-size:1.35rem;border-radius:1
     <div class="who"><b id="veh"></b><span id="sched" class="chip hide"></span></div>
     <div class="card" id="routeCard">
       <div class="stop" id="pickStop"><span class="dot g"></span><div class="tx"><div class="lbl">पिकअप</div><div class="val" id="pickup"></div></div><a class="map hide" id="pmap" target="_blank" rel="noopener">नक्शा</a></div>
-      <div class="stop"><span class="dot b"></span><div class="tx"><div class="lbl">ड्रॉप</div><div class="val" id="drop"></div></div><a class="map hide" id="dmap" target="_blank" rel="noopener">रूट</a></div>
+      <div class="stop"><span class="dot b"></span><div class="tx"><div class="lbl">ड्रॉप</div><div class="val" id="drop"></div></div></div>
     </div>
     <div class="card" id="otpCard">
       <div class="step">पिकअप पर कस्टमर से 4 अंकों का OTP लें</div>
@@ -59,7 +59,7 @@ button.btn.end{min-height:80px;margin-top:12px;font-size:1.35rem;border-radius:1
     <div class="card hide" id="delCard">
       <div class="msg ok" id="startedMsg" style="margin:0 0 4px">✓ लोडिंग शुरू हो गई</div>
       <a class="navbtn" id="navBtn" target="_blank" rel="noopener"><span style="font-size:1.6rem;line-height:1">🧭</span>ड्रॉप का रूट खोलें</a>
-      <button class="btn end" id="delBtn">🏁 डिलीवर हो गया — ट्रिप खत्म</button>
+      <button class="btn end" id="delBtn">🏁 End Trip</button>
       <div class="msg" id="delMsg"></div>
     </div>
     <div class="card hide" id="doneCard"><div class="done" id="doneText">✅ धन्यवाद! ट्रिप पूरी होने की सूचना ओनर को मिल गई।</div></div>
@@ -86,8 +86,8 @@ button.btn.end{min-height:80px;margin-top:12px;font-size:1.35rem;border-radius:1
     show("loading", false); show("error", false); show("main", true);
     $("veh").textContent = "🚛 " + (s.vehicleNumber || "-") + (s.driverName ? " · " + s.driverName : "");
     $("pickup").textContent = s.pickup || "-"; $("drop").textContent = s.drop || "-";
-    var pm = map(s.pickupLat, s.pickupLng), dm = map(s.dropLat, s.dropLng);
-    var rt = route(s); if (pm) { $("pmap").href = pm; show("pmap", true); } if (dm || rt) { $("dmap").href = rt || dm; show("dmap", true); }
+    var pm = map(s.pickupLat, s.pickupLng);
+    var rt = route(s); if (pm) { $("pmap").href = pm; show("pmap", true); }
     if (rt) $("navBtn").href = rt; show("navBtn", !!rt);
     $("callc").href = "tel:" + s.customerMobile; $("callo").href = "tel:" + s.ownerMobile;
     if (s.scheduledFor) { $("sched").textContent = "📅 एडवांस ट्रिप: " + s.scheduledFor; show("sched", true); }
