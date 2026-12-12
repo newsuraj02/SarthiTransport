@@ -1201,3 +1201,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- N96: invariant wording only
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-12 -- Fare routes list sits inside one closed box (owner 2026-12-12)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminFareRoutes

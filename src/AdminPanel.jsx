@@ -2066,14 +2066,20 @@ const JUDGE_COLOR = { ok: C.success, warn: C.marigoldDeep, bad: C.safety };
 // written only by the server (recordAgreedFareRoute); Admin may delete a route or remove a single typo fare. Information only: no fare calculation reads it.
 function AdminFareRoutes({ fareRoutes, lang }) {
   const T = (en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
+  const [boxOpen, setBoxOpen] = useState(false); // the whole list sits in one closed box (owner 2026-12-12: the list got too long)
   const [openId, setOpenId] = useState(null);
   const [confirm, setConfirm] = useState(null); // `route:<id>` or `fare:<id>:<bookingId>`
   const rows = [...(fareRoutes || [])].filter((r) => r && r.fares && Object.keys(r.fares).length > 0).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const entriesOf = (r) => Object.entries(r.fares || {}).map(([bookingId, e]) => ({ bookingId, ...e })).sort((x, y) => (y.at || 0) - (x.at || 0));
   const when = (ms) => { if (!ms) return ""; const d = new Date(ms); const p2 = (n) => String(n).padStart(2, "0"); return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
   return (
-    <div data-fare-routes className="mb-6">
-      <h3 className="text-base font-extrabold mb-1" style={{ color: C.ink }}>{T("Agreed fares by route", "रूट के हिसाब से तय किराये", "रूटनुसार ठरलेली भाडी")} · {rows.length}</h3>
+    <div data-fare-routes className="mb-6 rounded-2xl" style={{ background: C.paper, border: `2px solid ${C.line}` }}>
+      <button type="button" data-fare-routes-toggle onClick={() => setBoxOpen((o) => !o)} className="w-full flex items-center justify-between gap-2 p-3 text-left">
+        <span className="text-base font-extrabold" style={{ color: C.ink }}>{T("Agreed fares by route", "रूट के हिसाब से तय किराये", "रूटनुसार ठरलेली भाडी")} · {rows.length}</span>
+        <ChevronDown size={20} color={C.inkSoft} className="shrink-0" style={{ transform: boxOpen ? "rotate(180deg)" : "none" }} />
+      </button>
+      {boxOpen && (
+      <div data-fare-routes-body className="px-3 pb-3">
       <p className="text-[11px] mb-3" style={{ color: C.inkSoft }}>
         {T("Every fare agreed on a call is filed here, one row per route (same or similar Pickup and Drop, within 3 km). Open a row to see the different prices applied to it. For information only -- it does not set any price.",
           "कॉल पर तय हुआ हर किराया यहाँ दर्ज होता है, हर रूट की एक पंक्ति (एक जैसे पिकअप और ड्रॉप, 3 किमी के भीतर)। उस पर लगे अलग-अलग भाव देखने के लिए पंक्ति खोलें। सिर्फ़ जानकारी के लिए -- यह कोई भाव तय नहीं करता।",
@@ -2144,6 +2150,8 @@ function AdminFareRoutes({ fareRoutes, lang }) {
               </div>
             );
           }} />
+      )}
+      </div>
       )}
     </div>
   );
