@@ -28,8 +28,10 @@ input.otp{width:100%;font-size:1.8rem;letter-spacing:.6rem;text-align:center;fon
 button.btn{display:block;width:100%;margin-top:10px;border:0;border-radius:14px;padding:15px 16px;font-size:1.05rem;font-weight:800;color:#fff;background:var(--g);cursor:pointer}
 button.btn[disabled]{background:#9aa3b0}
 .msg{font-weight:700;margin-top:8px;font-size:.92rem}.ok{color:var(--g)}.bad{color:var(--red)}
-.calls{display:flex;gap:10px;margin-top:10px}
-.calls a{flex:1;text-align:center;border:1.5px solid var(--g);color:var(--g);background:#fff;border-radius:14px;padding:12px 8px;font-size:.95rem;font-weight:800;text-decoration:none}
+.calls{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.calls a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:68px;text-align:center;border-radius:16px;padding:16px;font-size:1.25rem;font-weight:800;text-decoration:none;color:#fff;background:var(--g);box-shadow:0 2px 6px rgba(15,27,45,.18)}
+.calls a.own{background:var(--navy)}
+.calls a .ic{font-size:1.6rem;line-height:1}
 .done{text-align:center;font-size:1.05rem;font-weight:800;color:var(--g)}
 .done.off{color:var(--m)}
 .center{text-align:center;color:var(--m)}
@@ -58,7 +60,7 @@ button.btn[disabled]{background:#9aa3b0}
       <div class="msg" id="delMsg"></div>
     </div>
     <div class="card hide" id="doneCard"><div class="done" id="doneText">✅ धन्यवाद! ट्रिप पूरी होने की सूचना ओनर को मिल गई।</div></div>
-    <div class="calls" id="calls"><a id="callc">📞 कस्टमर को फ़ोन</a><a id="callo">📞 ओनर को फ़ोन</a></div>
+    <div class="calls" id="calls"><a id="callc"><span class="ic">📞</span>कस्टमर को फ़ोन करें</a><a id="callo" class="own"><span class="ic">📞</span>ओनर को फ़ोन करें</a></div>
   </div>
 </div>
 <script>
