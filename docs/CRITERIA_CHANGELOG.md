@@ -1161,3 +1161,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- Trip page: End Trip button has no emoji (N89)
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:public/trip.html, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-12 -- Admin: removed the 'wrong fare reported' tag from booking rows, kept the System / Agreed comparison (N87)
+- changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:src/AdminPanel.jsx#AdminFareInfo

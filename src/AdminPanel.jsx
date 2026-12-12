@@ -2062,7 +2062,7 @@ const JUDGE_COLOR = { ok: C.success, warn: C.marigoldDeep, bad: C.safety };
 // AdminRouteFares below it. Persistent tab now, not a drill-down, so no
 // Back button here.
 // AGREED FARE (owner 2026-12-12, contract N87): the Admin-only view of a booking's fares while the "agree the fare" mode is on -- the hidden system fare, the typical fare of the last 5 comparable
-// trips, the fare the customer / driver agreed on, and the flags (far above / below the typical fare, "wrong fare" reported). Nothing is shown for a booking made the normal way.
+// trips, the fare the customer / driver agreed on, and the flags (far above / below the typical fare; the "wrong fare reported" tag was removed 2026-12-12). Nothing is shown for a booking made the normal way.
 function AdminFareInfo({ b, lang }) {
   if (!b || b.fareFlow !== "agree") return null;
   const T = (en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
@@ -2075,7 +2075,6 @@ function AdminFareInfo({ b, lang }) {
       <span>· {b.fareAgreedAt ? <b style={{ color: C.ink }}>{T("Agreed", "तय", "ठरले")} {fmt(b.fare)} ({by})</b> : T("fare not agreed yet", "किराया अभी तय नहीं", "भाडे अजून ठरले नाही")}</span>
       {b.fareFlag === "high" && chip(T("fare far ABOVE typical", "किराया आम से बहुत ज़्यादा", "भाडे साधारणपेक्षा खूप जास्त"), "#FDECEA", C.safety)}
       {b.fareFlag === "low" && chip(T("fare far BELOW typical", "किराया आम से बहुत कम", "भाडे साधारणपेक्षा खूप कमी"), "#FFF4D6", "#8A6100")}
-      {b.fareDispute && chip(T(`wrong fare reported by ${b.fareDispute.by === "customer" ? "customer" : "driver"}`, `गलत किराया बताया (${b.fareDispute.by === "customer" ? "ग्राहक" : "ड्राइवर"})`, `चुकीचे भाडे कळवले (${b.fareDispute.by === "customer" ? "ग्राहक" : "ड्रायव्हर"})`), "#FDECEA", C.safety)}
     </div>
   );
 }
