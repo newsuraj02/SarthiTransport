@@ -436,6 +436,16 @@ service cloud.firestore {
       allow create, update: if false;
     }
 
+    // FARE ROUTES (owner 2026-12-13): every agreed fare filed under its route, written ONLY by the server (the recordAgreedFareRoute Cloud Function, which bypasses rules). Admin may read,
+    // delete a whole route, or delete single entries of its `fares` map (a typo fare); nobody can create a route or add / change a fare from an app. No fare calculation reads it.
+    match /fareRoutes/{id} {
+      allow read: if isAdmin();
+      allow delete: if isAdmin();
+      allow update: if isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fares'])
+        && request.resource.data.fares.keys().hasOnly(resource.data.fares.keys());
+      allow create: if false;
+    }
+
     // Mutual-consent hamali/extra-stop/other proposals on a trip (see
     // addExtra/respondExtra, App.jsx) -- same broad sign-in-required read
     // as bookings/routeFares. Create is limited to proposing your OWN

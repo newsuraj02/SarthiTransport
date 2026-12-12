@@ -12494,6 +12494,8 @@ export default function App() {
   useEffect(() => (firestoreReady && role === "admin" && adminAuth ? subscribeCollection("customers", setAllCustomers, null) : undefined), authDeps);
   // The NEW Saved Routes list (owner 2026-12-13): average agreed fares per route, written by the server, read only by Admin (display only -- no fare reads it).
   const [routeAverages, setRouteAverages] = useState([]);
+  const [fareRoutes, setFareRoutes] = useState([]);
+  useEffect(() => (firestoreReady && role === "admin" && adminAuth ? subscribeCollection("fareRoutes", setFareRoutes, null) : undefined), authDeps);
   useEffect(() => (firestoreReady && role === "admin" && adminAuth ? subscribeCollection("routeAverages", setRouteAverages, null) : undefined), authDeps);
   // Customer flow sessions (owner 2026-11-12): every tap / step the customers make, newest 400 sessions, Admin only (see src/customerFlow.js).
   const [flowSessions, setFlowSessions] = useState([]);
@@ -13516,7 +13518,7 @@ export default function App() {
         {role === "admin" && adminAuth && (!isNativeApp || adminUnlocked) && (
           <div className="flex-1 overflow-y-auto">
             <Suspense fallback={<AdminLoadingFallback />}>
-              <AdminPanel deleteEveryRide={deleteEveryRide} deleteRideIds={deleteRideIds} flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} drivers={drivers} customers={allCustomers} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} bookings={bookings} tripLog={tripLog} deleteAllRideHistory={deleteAllRideHistory} deleteSelectedRides={deleteSelectedRides} toggleBlacklist={toggleBlacklist} deleteDriver={deleteDriver} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock}
+              <AdminPanel deleteEveryRide={deleteEveryRide} fareRoutes={fareRoutes} deleteRideIds={deleteRideIds} flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} drivers={drivers} customers={allCustomers} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} bookings={bookings} tripLog={tripLog} deleteAllRideHistory={deleteAllRideHistory} deleteSelectedRides={deleteSelectedRides} toggleBlacklist={toggleBlacklist} deleteDriver={deleteDriver} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock}
                 commissionPct={commissionPct} setCommissionPct={setCommissionPct} minWallet={minWallet} setMinWallet={setMinWallet}
                 returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} routeAverages={routeAverages} routeAverages={routeAverages}
                 dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre}

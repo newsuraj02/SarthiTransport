@@ -115,6 +115,36 @@ function planSetFare({ booking: b, callerPhone, fare: rawFare, reference, now })
   return { ok: true, fare, by: side, update: { fare, agreedFare: fare, fareAgreedAt: now, fareEnteredBy: side, fareReference: reference ? reference.avg : null, fareReferenceCount: reference ? reference.count : 0, fareFlag: f.flag, fareFlagBase: f.base } };
 }
 
+// ---- Fare routes (owner 2026-12-13: "a separate saved route for the new fare system which grasps every fare price entered during the booking ... a single entry for same / similar
+// pickup drop location and under it the different prices applied, under the dropdown") --------------------------------------------------------------------------------------------
+// The moment two people agree a fare (`fareAgreedAt` first appears), `recordAgreedFareRoute` files that fare under ONE route row in `fareRoutes`: a route = pickup AND drop each within 3 km
+// of the row's own pickup / drop (the same direction; the reverse trip is another route). EVERY agreed fare is kept, one entry per booking (the map key is the booking id, so a re-run
+// never duplicates): fare, category, who entered it, when, round trip or not. Nothing in the fare engine reads `fareRoutes` -- it is a record for Admin, like `routeAverages`.
+// rows: the existing fareRoutes documents (with id). -> { ok:false, reason } | { ok:true, id, isNew, doc } where `doc` is meant for set(doc, { merge: true }): a new row gets its names /
+// coordinates / createdAt, an existing row only gets its `fares.<bookingId>` entry and `updatedAt` (its first wording is never overwritten).
+function planFareRouteEntry({ booking: b, rows, now }) {
+  if (!b || !b.id || b.fareFlow !== "agree" || !b.fareAgreedAt) return { ok: false, reason: "not_agreed" };
+  const fare = agreedBase(b);
+  if (fare == null) return { ok: false, reason: "no_fare" };
+  if (![b.pickupLat, b.pickupLng, b.dropLat, b.dropLng].every(isNum)) return { ok: false, reason: "no_coordinates" };
+  const near = (r) => [r.pickupLat, r.pickupLng, r.dropLat, r.dropLng].every(isNum)
+    && haversineKm(b.pickupLat, b.pickupLng, r.pickupLat, r.pickupLng) <= REF_RADIUS_KM && haversineKm(b.dropLat, b.dropLng, r.dropLat, r.dropLng) <= REF_RADIUS_KM;
+  const existing = (rows || []).filter(near).sort((x, y) => (haversineKm(b.pickupLat, b.pickupLng, x.pickupLat, x.pickupLng) + haversineKm(b.dropLat, b.dropLng, x.dropLat, x.dropLng))
+    - (haversineKm(b.pickupLat, b.pickupLng, y.pickupLat, y.pickupLng) + haversineKm(b.dropLat, b.dropLng, y.dropLat, y.dropLng)))[0] || null;
+  const id = existing ? existing.id : `fr__${Math.round(b.pickupLat * 30)}_${Math.round(b.pickupLng * 30)}__${Math.round(b.dropLat * 30)}_${Math.round(b.dropLng * 30)}`;
+  const km = Number(b.distance);
+  const entry = {
+    fare, tierMaxKg: isNum(Number(b.tierMaxKg)) && Number(b.tierMaxKg) > 0 ? Number(b.tierMaxKg) : null, categoryKg: categoryOf(b),
+    by: b.fareEnteredBy === "customer" ? "customer" : "driver", at: Number(b.fareAgreedAt) || now, returnTrip: !!b.returnTrip, adminBooked: !!b.adminBooked,
+  };
+  const doc = { updatedAt: now, fares: { [b.id]: entry } };
+  if (!existing) Object.assign(doc, {
+    pickupName: String(b.pickup || "").trim(), dropName: String(b.drop || "").trim(), pickupLat: b.pickupLat, pickupLng: b.pickupLng, dropLat: b.dropLat, dropLng: b.dropLng,
+    estimatedKm: isNum(km) ? km : null, createdAt: now,
+  });
+  return { ok: true, id, isNew: !existing, doc };
+}
+
 // CALL FIRST (owner 2026-12-13): the fare box on the agreed-fare screen stays locked until the customer OR the driver has tapped the Call button. The tap is stamped on the booking (`fareCallAt` /
 // `fareCallBy`) so BOTH phones unlock; the first tap wins. Display gate only -- setAgreedFare does not refuse an entry without it (an old app must never be stuck).
 function planFareCall({ booking: b, callerPhone, now }) {
@@ -174,6 +204,19 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, onDocumentUpdat
       console.log(`[autoSaveAgreedRoute] ${booking.id}: route average ${plan.id} = ${plan.avg} (average of ${plan.count} agreed fares)`);
     } catch (e) { console.error("[autoSaveAgreedRoute]", e.message); }
   });
+  // FARE ROUTES: file every newly agreed fare under its route row (see planFareRouteEntry). Fires once per booking, when `fareAgreedAt` first appears. Never throws; a failure only logs.
+  if (onDocumentUpdated) out.recordAgreedFareRoute = onDocumentUpdated({ document: "bookings/{bookingId}", region: "asia-south1" }, async (event) => {
+    try {
+      const before = event.data && event.data.before && event.data.before.data(), after = event.data && event.data.after && event.data.after.data();
+      if (!before || !after || before.fareAgreedAt || !after.fareAgreedAt || after.fareFlow !== "agree") return;
+      const booking = { id: event.params.bookingId, ...after };
+      const rows = (await db.collection("fareRoutes").limit(3000).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
+      const plan = planFareRouteEntry({ booking, rows, now: Date.now() });
+      if (!plan.ok) { console.log(`[recordAgreedFareRoute] ${booking.id}: ${plan.reason}`); return; }
+      await db.collection("fareRoutes").doc(plan.id).set(plan.doc, { merge: true });
+      console.log(`[recordAgreedFareRoute] ${booking.id}: filed under ${plan.isNew ? "NEW " : ""}route ${plan.id}`);
+    } catch (e) { console.error("[recordAgreedFareRoute]", e.message); }
+  });
   out.markFareCall = onCall({ region: "asia-south1" }, async (request) => {
     const phone = need(request);
     const { bookingId } = request.data || {};
@@ -201,4 +244,4 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, onDocumentUpdat
   return out;
 }
 
-module.exports = { agreedBase, planRouteAverage, AUTO_MIN_TRIPS, AUTO_TRIPS, MAX_FARE, REF_MIN_TRIPS, REF_TRIPS, REF_RADIUS_KM, FLAG_RATIO, parseFare, referenceFare, fareFlag, planSetFare, planFareCall, planReportWrongFare, register };
+module.exports = { agreedBase, planRouteAverage, AUTO_MIN_TRIPS, AUTO_TRIPS, MAX_FARE, REF_MIN_TRIPS, REF_TRIPS, REF_RADIUS_KM, FLAG_RATIO, parseFare, referenceFare, fareFlag, planSetFare, planFareCall, planFareRouteEntry, planReportWrongFare, register };

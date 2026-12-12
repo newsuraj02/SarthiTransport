@@ -1190,3 +1190,14 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- N95: no fare tile / dash before the fare is agreed
 - changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminFinance, code:src/App.jsx#BookedVehiclePanel, code:src/App.jsx#CustomerHistory, code:src/App.jsx#DriverHistory
+
+## 2026-12-12 -- N96: fareRoutes -- every agreed fare filed under one row per similar route (recordAgreedFareRoute, rules, Admin list)
+- changed (11): file:firestore.rules, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:firestore.rules, code:functions/agreedFare.js#register, code:functions/agreedFare.js#exportsList, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminRatesDiesel, code:src/AdminPanel.jsx#AdminPanel, code:src/App.jsx#App
+- added (29): code:functions/agreedFare.js#planFareRouteEntry, code:scripts/serverTests/agreedFare.cjs#A, code:scripts/serverTests/agreedFare.cjs#bad, code:scripts/serverTests/agreedFare.cjs#ok, code:scripts/serverTests/agreedFare.cjs#other, code:scripts/serverTests/agreedFare.cjs#P, code:scripts/serverTests/agreedFare.cjs#hist, code:scripts/serverTests/agreedFare.cjs#cur, code:scripts/serverTests/agreedFare.cjs#five, code:scripts/serverTests/agreedFare.cjs#B, code:scripts/serverTests/agreedFare.cjs#plan, code:scripts/serverTests/agreedFare.cjs#done, code:scripts/serverTests/agreedFare.cjs#cur2, code:scripts/serverTests/agreedFare.cjs#hist5, code:scripts/serverTests/agreedFare.cjs#ap, code:scripts/serverTests/agreedFare.cjs#agreed, code:scripts/serverTests/agreedFare.cjs#f1, code:scripts/serverTests/agreedFare.cjs#row1, code:scripts/serverTests/agreedFare.cjs#f2, code:scripts/serverTests/agreedFare.cjs#fareRouteTests, code:scripts/serverTests/agreedFare.cjs#autoTests, code:scripts/serverTests/agreedFare.cjs#store, code:scripts/serverTests/agreedFare.cjs#mkDoc, code:scripts/serverTests/agreedFare.cjs#fakeDb, code:scripts/serverTests/agreedFare.cjs#fns, code:scripts/serverTests/agreedFare.cjs#call, code:src/AdminPanel.jsx#AdminFareRoutes, code:scripts/backfillFareRoutes.js, code:scripts/rulesTest/fareRoutes.mjs
+- removed (1): code:scripts/serverTests/agreedFare.cjs
+
+## 2026-12-12 -- N96: AdminPanel prop order (fareRoutes after deleteEveryRide)
+- changed (2): code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#App
+
+## 2026-12-12 -- N96: invariant wording only
+- changed (1): code:scripts/verifyInvariants.mjs#checks

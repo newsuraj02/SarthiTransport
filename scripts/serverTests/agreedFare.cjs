@@ -52,11 +52,43 @@ ok("route average: with 4+ trips a trip below half / above double their median i
 ok("route average uses the fare WITHOUT the extra charges added at completion (old trips without agreedFare: fare - extraCharge)", A.agreedBase({ fare: 3500, extraCharge: 500 }) === 3000 && A.agreedBase({ agreedFare: 3000, fare: 3500, extraCharge: 500 }) === 3000 && A.agreedBase({ fare: null }) === null);
 ok("route average ignores the OLD Saved Routes entirely (a hand-set rate in adminRouteFares can never block it: that list is not even read)", A.planRouteAverage({ booking: cur2, history: hist5, rows: [{ id: "x", tierMaxKg: 2500, ...P }], now: 1 }).ok);
 ok("route average refreshes ITS OWN row (same id, no duplicate, createdAt kept) and a first save gets a stable id; another category near the same places gets its own row", (() => { const first = ap(); const again = ap({ now: 999, rows: [{ id: first.id, ...first.doc }] }); const other = ap({ rows: [{ id: "z", ...first.doc, tierMaxKg: 2500 }] }); return /^route__1200__/.test(first.id) && again.ok && again.id === first.id && again.doc.createdAt === 777 && again.doc.updatedAt === 999 && other.id === first.id; })());
+
+// --- Fare routes: EVERY agreed fare filed under one route row (owner 2026-12-13)
+const agreed = (id, fare, at, extra = {}) => ({ id, fareFlow: "agree", fare, agreedFare: fare, fareAgreedAt: at, fareEnteredBy: "driver", tierMaxKg: 1200, listCategoryKg: 1200, returnTrip: false, pickup: "Wipro Circle, Hinjewadi", drop: "Karve Nagar, Pune", distance: 22, ...P, ...extra });
+const f1 = A.planFareRouteEntry({ booking: agreed("b1", 3000, 100), rows: [], now: 500 });
+ok("fare route: the FIRST agreed fare of a place pair creates a route row (names, coordinates, km, createdAt) holding that fare as an entry keyed by the booking id",
+  f1.ok && f1.isNew && /^fr__/.test(f1.id) && f1.doc.pickupName === "Wipro Circle, Hinjewadi" && f1.doc.dropName === "Karve Nagar, Pune" && f1.doc.estimatedKm === 22 && f1.doc.createdAt === 500 && f1.doc.fares.b1.fare === 3000
+  && f1.doc.fares.b1.by === "driver" && f1.doc.fares.b1.at === 100 && f1.doc.fares.b1.categoryKg === 1200 && f1.doc.fares.b1.returnTrip === false);
+const row1 = { id: f1.id, ...f1.doc };
+const f2 = A.planFareRouteEntry({ booking: agreed("b2", 3400, 200, { fareEnteredBy: "customer", pickupLat: 18.625, dropLat: 18.495, pickup: "Hinjewadi Phase 1", drop: "Karve Road" }), rows: [row1], now: 600 });
+ok("fare route: a SIMILAR pickup / drop (within 3 km each) goes under the SAME row -- no new row, no names / createdAt overwritten, only this fare entry + updatedAt",
+  f2.ok && !f2.isNew && f2.id === f1.id && f2.doc.fares.b2.fare === 3400 && f2.doc.fares.b2.by === "customer" && !("pickupName" in f2.doc) && !("createdAt" in f2.doc) && f2.doc.updatedAt === 600 && Object.keys(f2.doc.fares).length === 1);
+ok("fare route: another category, a round trip or a different vehicle on the same places is just another fare UNDER the same row (the dropdown shows each with its category)",
+  A.planFareRouteEntry({ booking: agreed("b3", 5200, 300, { tierMaxKg: 2500, listCategoryKg: 2500 }), rows: [row1], now: 1 }).id === f1.id && A.planFareRouteEntry({ booking: agreed("b4", 5600, 300, { returnTrip: true }), rows: [row1], now: 1 }).doc.fares.b4.returnTrip === true);
+ok("fare route: a different pickup or drop (> 3 km) or the REVERSE direction is another route",
+  A.planFareRouteEntry({ booking: agreed("b5", 3000, 300, { pickupLat: 18.70 }), rows: [row1], now: 1 }).isNew === true && A.planFareRouteEntry({ booking: agreed("b6", 3000, 300, { pickupLat: P.dropLat, pickupLng: P.dropLng, dropLat: P.pickupLat, dropLng: P.pickupLng }), rows: [row1], now: 1 }).isNew === true);
+ok("fare route: the same booking filed twice is ONE entry (the map key is the booking id); an unagreed / normal booking, a missing fare or missing coordinates are refused",
+  Object.keys({ ...row1.fares, ...A.planFareRouteEntry({ booking: agreed("b1", 3000, 100), rows: [row1], now: 9 }).doc.fares }).length === 1
+  && A.planFareRouteEntry({ booking: { ...agreed("x", 3000, 1), fareAgreedAt: null }, rows: [], now: 1 }).reason === "not_agreed" && A.planFareRouteEntry({ booking: { ...agreed("x", 3000, 1), fareFlow: undefined }, rows: [], now: 1 }).reason === "not_agreed"
+  && A.planFareRouteEntry({ booking: agreed("x", null, 1, { agreedFare: null }), rows: [], now: 1 }).reason === "no_fare" && A.planFareRouteEntry({ booking: agreed("x", 3000, 1, { pickupLat: null }), rows: [], now: 1 }).reason === "no_coordinates");
+ok("fare route: the entry holds the fare WITHOUT the extra charges added at completion, and no personal data (no names, no mobiles)", (() => { const e = A.planFareRouteEntry({ booking: agreed("z", 3500, 1, { agreedFare: 3000, extraCharge: 500, customerName: "Asha", customerMobile: "9000000001", driverMobile: "9000000002" }), rows: [], now: 1 }).doc.fares.z; return e.fare === 3000 && !JSON.stringify(e).match(/Asha|9000000001|9000000002/); })());
+async function fareRouteTests() {
+  const writes = [];
+  const fake3 = { collection: (n) => ({ limit: () => ({ async get() { return { docs: [] }; } }), doc: (id) => ({ async set(d, o) { writes.push([n, id, d, o]); } }) }) };
+  let handler = null; A.register({ db: fake3, callerPhoneFromAuth: () => null, onCall: (o, fn) => fn, HttpsError: Error, onDocumentUpdated: (o, fn) => { if (/recordAgreedFareRoute/.test(String(fn))) handler = fn; return fn; } });
+  const ev = (before, after) => ({ params: { bookingId: "b1" }, data: { before: { data: () => before }, after: { data: () => after } } });
+  const pre = { ...agreed("b1", null, 1), fare: null, agreedFare: undefined, fareAgreedAt: undefined };
+  await handler(ev(pre, agreed("b1", 3000, 100)));
+  ok("trigger: the moment fareAgreedAt first appears the fare is filed ONCE with set(..., { merge: true }) under fareRoutes", writes.length === 1 && writes[0][0] === "fareRoutes" && writes[0][3] && writes[0][3].merge === true && writes[0][2].fares.b1.fare === 3000);
+  await handler(ev(agreed("b1", 3000, 100), agreed("b1", 3000, 100, { fareDispute: { by: "customer" } }))); await handler(ev(pre, { ...agreed("b1", 3000, 100), fareFlow: undefined })); await handler(ev(pre, pre));
+  ok("trigger: a later edit of an already agreed booking, a normal booking and an unagreed one file nothing", writes.length === 1);
+}
+
 // the trigger against the fake Firestore
 async function autoTests() {
   const sets = [];
   const fake2 = { collection: (n) => ({ where: () => ({ limit: () => ({ async get() { return { docs: hist5.map((h) => ({ id: h.id, data: () => h })) }; } }) }), limit: () => ({ async get() { return { docs: [] }; } }), doc: (id) => ({ async get() { return { exists: true, data: () => ({ marketAdjustPct: 5, dieselPricePerLitre: 99 }) }; }, async set(d) { sets.push([n, id, d]); } }) }) };
-  let handler = null; const f2 = A.register({ db: fake2, callerPhoneFromAuth: () => null, onCall: (o, fn) => fn, HttpsError: Error, onDocumentUpdated: (o, fn) => { handler = fn; return fn; } });
+  let handler = null; const f2 = A.register({ db: fake2, callerPhoneFromAuth: () => null, onCall: (o, fn) => fn, HttpsError: Error, onDocumentUpdated: (o, fn) => { if (/autoSaveAgreedRoute/.test(String(fn))) handler = fn; return fn; } });
   const ev = (before, after) => ({ params: { bookingId: "now" }, data: { before: { data: () => before }, after: { data: () => after } } });
   await handler(ev({ ...cur2, status: "Ongoing" }, cur2));
   ok("trigger: Ongoing -> Completed writes ONE routeAverages row with the average and never touches adminRouteFares", sets.length === 1 && sets[0][0] === "routeAverages" && sets[0][2].avgFare === 2600 && sets[0][2].tripCount === 5 && !sets.some((x) => x[0] === "adminRouteFares"));
@@ -75,6 +107,7 @@ const fns = A.register({ db: fakeDb, callerPhoneFromAuth: (t) => (t && t.phone) 
 const call = (name, phone, data) => fns[name]({ auth: phone ? { token: { phone } } : null, data });
 (async () => {
   await autoTests();
+  await fareRouteTests();
   store.set("b1", { ...B });
   for (let i = 0; i < 5; i++) store.set("old" + i, { ...hist(2000 + i * 200, i + 1), fareFlow: "agree" });
   const unauth = await call("setAgreedFare", null, { bookingId: "b1", fare: 3000 }).then(() => "no-error", (e) => String(e.message));
