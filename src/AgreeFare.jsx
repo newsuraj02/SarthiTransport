@@ -5,7 +5,7 @@
 //   <AgreedFareStrip> after that, until loading starts: "Fare Rs X, entered by the driver" and, for the OTHER person, a "Wrong fare" button that tells Admin.
 import { useState } from "react";
 import { Loader2, Phone } from "lucide-react";
-import { C, fmt, bookingCategoryText } from "./App.jsx";
+import { C, fmt, bookingCategoryText, formatTripKm } from "./App.jsx";
 import { setAgreedFareCall, reportWrongFareCall, markFareCallCall } from "./firebaseClient";
 import { cleanFareInput, isFareInputValid } from "./agreedFareRules.js";
 
@@ -39,7 +39,12 @@ export function AgreeFare({ booking: b, side, lang, onCancel, topSlot = null }) 
       <div className="rounded-2xl p-3" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
         <div className="flex items-start gap-2.5"><span className="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0" style={{ background: C.success }} /><span className="text-sm font-semibold break-words min-w-0" style={{ color: C.ink }}>{b.pickup}</span></div>
         <div className="flex items-start gap-2.5 mt-2"><span className="mt-1.5 w-2.5 h-2.5 rounded-sm shrink-0" style={{ background: C.navy }} /><span className="text-sm font-semibold break-words min-w-0" style={{ color: C.ink }}>{b.drop}</span></div>
-        {bookingCategoryText(b, lang) && <div className="mt-2"><span className="text-xs font-bold rounded-full px-2.5 py-1" style={{ background: "#E8EEF8", color: C.inkSoft }}>{bookingCategoryText(b, lang)}</span></div>}
+        {(bookingCategoryText(b, lang) || formatTripKm(b.distance, lang)) && (
+          <div data-agree-fare-tags className="mt-2 flex flex-wrap items-center gap-2">
+            {bookingCategoryText(b, lang) && <span className="text-xs font-bold rounded-full px-2.5 py-1" style={{ background: "#E8EEF8", color: C.inkSoft }}>{bookingCategoryText(b, lang)}</span>}
+            {formatTripKm(b.distance, lang) && <span data-agree-fare-km className="text-xs font-bold rounded-full px-2.5 py-1" style={{ background: "#E8EEF8", color: C.inkSoft }}>{formatTripKm(b.distance, lang)}</span>}
+          </div>
+        )}
       </div>
       <div className="rounded-2xl p-3" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
         <div className="text-xs font-bold" style={{ color: C.inkSoft }}>{isCustomer ? L(lang, "Your driver", "आपका ड्राइवर", "तुमचा ड्रायव्हर") : L(lang, "Your customer", "आपका ग्राहक", "तुमचा ग्राहक")}</div>

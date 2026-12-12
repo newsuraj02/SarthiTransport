@@ -1207,3 +1207,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- Fare routes box header renamed to Agreed fare (owner 2026-12-12)
 - changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:src/AdminPanel.jsx#AdminFareRoutes
+
+## 2026-12-12 -- Agreed fare screen shows trip km beside the category tag (owner 2026-12-12)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AgreeFare.jsx
