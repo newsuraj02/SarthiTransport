@@ -1216,3 +1216,12 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- Re-pointed the category tile marker for the km beside it (owner 2026-12-12)
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-12 -- Km beside category tag never splits across lines (owner 2026-12-12)
+- changed (4): code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminCustomers, code:src/App.jsx#BookedVehiclePanel, code:src/App.jsx#DriverHome
+
+## 2026-12-12 -- Km beside category tag never splits (re-run, owner 2026-12-12)
+- changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-12 -- Re-pointed category tile marker (nbsp km)
+- changed (1): code:scripts/verifyInvariants.mjs#checks

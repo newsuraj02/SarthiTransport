@@ -7965,7 +7965,7 @@ function BookedVehiclePanel({ b, v, VEHICLES, driverVehicle, drivers, lang }) {
     { icon: <Navigation size={14} color={C.navy} />, label: liveCaption, value: liveLabel, strong: true },
     // AGREED FARE (owner 2026-12-13: "it only shows after it is entered in the Agreed Fare price"): no Fare tile -- not even an empty dash -- until a fare exists.
     ...(b.fare ? [{ icon: <IndianRupee size={14} color={C.navy} />, label: T("Fare", "भाडे", "भाड़ा"), value: fmt(b.fare), strong: true }] : []),
-    { icon: <Truck size={14} color={C.navy} />, label: T("Category", "श्रेणी", "श्रेणी"), value: [bookingCategoryText(b, lang), b.distance != null ? formatTripKm(b.distance, lang) : null].filter(Boolean).join(" · ") || "—" },
+    { icon: <Truck size={14} color={C.navy} />, label: T("Category", "श्रेणी", "श्रेणी"), value: [bookingCategoryText(b, lang), b.distance != null ? (formatTripKm(b.distance, lang) || "").replace(/ /g, "\u00a0") : null].filter(Boolean).join(" · ") || "—" },
     { icon: <Weight size={14} color={C.navy} />, label: T("Vehicle capacity", "गाड़ी की क्षमता", "गाडीची क्षमता"), value: formatKgLabel(capacityKg, lang) || "—" },
     ...(b.weightIsCapacity ? [] : [{ icon: <Weight size={14} color={C.navy} />, label: T("Your load", "तुमचे वजन", "आपका वज़न"), value: formatKgLabel(b.weight, lang) || "—" }]),
   ];
@@ -9896,7 +9896,7 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
               </div>
               {(myTrip.fare || bookingCategoryText(myTrip, lang)) && (
                 <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
-                  {bookingCategoryText(myTrip, lang) && <div data-trip-category-km className="text-xs font-bold min-w-0 break-words" style={{ color: C.inkSoft }}>{[bookingCategoryText(myTrip, lang), myTrip.distance != null ? formatTripKm(myTrip.distance, lang) : null].filter(Boolean).join(" · ")}</div>}
+                  {bookingCategoryText(myTrip, lang) && <div data-trip-category-km className="text-xs font-bold min-w-0 break-words" style={{ color: C.inkSoft }}>{[bookingCategoryText(myTrip, lang), myTrip.distance != null ? (formatTripKm(myTrip.distance, lang) || "").replace(/ /g, "\u00a0") : null].filter(Boolean).join(" · ")}</div>}
                   {myTrip.fare ? <div className="text-base font-black ml-auto" style={{ color: C.ink }}>{fmt(myTrip.fare)}</div> : null}
                 </div>
               )}
