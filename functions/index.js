@@ -1606,7 +1606,7 @@ Object.assign(exports, smsFns);
 // WhatsApp through AiSensy (owner 2026-12-03): requestWhatsappOtp / sendTestWhatsapp / aisensyBookingConfirmed / aisensyNewLoad -- see functions/aisensyFunctions.js (all switches OFF until Admin turns them on; key = secret AISENSY_API_KEY).
 Object.assign(exports, require("./aisensyFunctions")({ db, FieldValue, lookupMobileRoles, mobileHasRoleAccount }));
 // AGREED FARE (owner 2026-12-12): setAgreedFare / reportWrongFare -- see functions/agreedFare.js. The pickup OTP is refused until the fare is agreed (verifyPickupOtp + fleetTripAction below).
-Object.assign(exports, require("./agreedFare").register({ db, callerPhoneFromAuth, onCall, HttpsError }));
+Object.assign(exports, require("./agreedFare").register({ db, callerPhoneFromAuth, onCall, HttpsError, onDocumentUpdated }));
 
 // OPTIONAL hard lock (off until the owner turns it on, because it needs Google Identity Platform): with ENFORCE_OTP_SIGNUP=1 in functions/.env, this blocking function refuses every
 // browser-side sign-up of a PIN login (the synthetic <mobile>@customer|driver.apnatransport.local e-mail), so the only way to get a PIN account is the callable above (the Admin SDK

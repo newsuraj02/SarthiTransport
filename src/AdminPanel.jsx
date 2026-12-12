@@ -2294,9 +2294,15 @@ function AdminSavedRoutes({ adminRouteFares, adminRouteFaresError, fareTiers, la
               <div key={r.id} className="rounded-lg p-2.5" style={{ background: C.bg, border: `1px solid ${C.line}` }}>
                 <button onClick={() => onEditAdminRate(r)} className="w-full text-left">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0" style={{ background: C.navy, color: "#fff" }}>
-                      {lang === "en" ? "ADMIN SET" : lang === "mr" ? "अ‍ॅडमिन-सेट" : "एडमिन-सेट"}
-                    </span>
+                    {r.auto ? (
+                      <span data-saved-route-auto className="text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0" style={{ background: C.success, color: "#fff" }}>
+                        {lang === "en" ? `AUTO · AVERAGE OF ${r.autoCount || 5} AGREED FARES` : lang === "mr" ? `ऑटो · ${r.autoCount || 5} ठरलेल्या भाड्यांची सरासरी` : `ऑटो · ${r.autoCount || 5} तय किरायों का औसत`}
+                      </span>
+                    ) : (
+                      <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0" style={{ background: C.navy, color: "#fff" }}>
+                        {lang === "en" ? "ADMIN SET" : lang === "mr" ? "अ‍ॅडमिन-सेट" : "एडमिन-सेट"}
+                      </span>
+                    )}
                     <span className="text-[9px] font-bold" style={{ color: C.inkSoft }}>
                       {(r.zone || "in") === "out" ? (lang === "en" ? "Outside city" : lang === "mr" ? "शहराबाहेर" : "शहर के बाहर") : (lang === "en" ? "Inside city" : lang === "mr" ? "शहरात" : "शहर के अंदर")}
                     </span>

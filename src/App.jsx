@@ -12809,7 +12809,7 @@ export default function App() {
       // one) rather than the category ceiling itself. vehicle stays null
       // until someone actually accepts (driverRespondBooking) -- unlike
       // the old single-target model, nobody specific is chosen yet.
-      pickup, drop, vehicle: null, tierMaxKg, ...(listCategory != null ? { listCategory } : {}), ...(listCategoryKg != null ? { listCategoryKg } : {}), weight: customerWeight ?? tierMaxKg, ...(weightIsCapacity ? { weightIsCapacity: true } : {}), distance, status: "AwaitingDriver", bids: [], ...(agreedFareModeOn() ? { fare: null, systemFare: fare, fareFlow: "agree" } : { fare }),
+      pickup, drop, vehicle: null, tierMaxKg, ...(listCategory != null ? { listCategory } : {}), ...(listCategoryKg != null ? { listCategoryKg } : {}), weight: customerWeight ?? tierMaxKg, ...(weightIsCapacity ? { weightIsCapacity: true } : {}), distance, status: "AwaitingDriver", bids: [], ...(agreedFareModeOn() ? { fare: null, systemFare: fare, fareFlow: "agree", fareZone: zoneFor(pickupLat, pickupLng, dropLat, dropLng, distance) } : { fare }),
       pendingDriverName: null, pendingDriverMobile: null, pendingBidId: null, hours: 0, extraHourRate: 0, acceptedAt: serverTimestamp(),
       declinedBy: [],
       driverName: null, progress: 0, scheduledFor: scheduledFor || null, returnTrip: !!returnTrip, ...(returnTrip ? { oneWayFare: oneWayFare ?? null, returnFare: returnFare ?? null, returnPct: returnPctUsed ?? null } : {}), customerMobile: customerAuth.mobile || "",

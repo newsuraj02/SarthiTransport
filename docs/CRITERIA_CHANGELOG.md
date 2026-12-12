@@ -1131,3 +1131,10 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- Agreed fare mode ON by default (invariant text fix)
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-12 -- Agreed fares feed the Saved Routes: autoSaveAgreedRoute trigger, agreedFare stored at agreement, fareZone on agreed bookings, AUTO label (owner 2026-12-12)
+- changed (11): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/agreedFare.js#referenceFare, code:functions/agreedFare.js#planSetFare, code:functions/agreedFare.js#register, code:functions/agreedFare.js#exportsList, code:functions/index.js#other, code:scripts/serverTests/agreedFare.cjs, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminSavedRoutes, code:src/App.jsx#App
+- added (6): code:functions/agreedFare.js#agreedBase, code:functions/agreedFare.js#AUTO_MIN_TRIPS, code:functions/agreedFare.js#median, code:functions/agreedFare.js#matchRadiusKm, code:functions/agreedFare.js#rowNear, code:functions/agreedFare.js#planAutoRoute
+
+## 2026-12-12 -- N88 contract wording
+- changed (2): code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks

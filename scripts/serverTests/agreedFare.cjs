@@ -29,6 +29,36 @@ ok("wrong-fare report: only a participant, only after agreement, once", A.planRe
   && A.planReportWrongFare({ booking: B, callerPhone: "+919000000001", now: 9 }).reason === "no_agreed_fare" && A.planReportWrongFare({ booking: { ...B, fareAgreedAt: 1 }, callerPhone: "+919111111111", now: 9 }).reason === "not_participant"
   && A.planReportWrongFare({ booking: { ...B, fareAgreedAt: 1, fareDispute: { by: "driver" } }, callerPhone: "+919000000001", now: 9 }).already === true);
 
+
+// --- Saved Routes: the automatic average of the newest 5 completed trips
+const done = (id, fare, at, extra = {}) => ({ id, status: "Completed", fareFlow: "agree", fare, agreedFare: fare, tierMaxKg: 1200, listCategoryKg: 1200, returnTrip: false, completedAt: at, fareAgreedAt: at, distance: 22, pickup: "Wipro Circle, Hinjewadi", drop: "Karve Nagar, Pune", ...P, ...extra });
+const cur2 = done("now", 3000, 100);
+const hist5 = [done("t1", 2000, 1), done("t2", 2200, 2), done("t3", 2400, 3), done("t4", 2600, 4), done("t5", 2800, 5)];
+const ap = (o) => A.planAutoRoute({ booking: cur2, history: hist5, rows: [], now: 777, settings: { marketAdjustPct: 10, dieselPricePerLitre: 101 }, ...o });
+ok("auto route: average of the NEWEST 5 completed trips (this trip + 4 newest others: 3000, 2800, 2600, 2400, 2200 = 2600)", ap().ok && ap().avg === 2600 && ap().count === 5 && ap().doc.totalFare === 2600 && ap().doc.autoTripIds.join() === "now,t5,t4,t3,t2");
+ok("auto row is a normal Saved Route: tier, coordinates, flat fare (no per-km extension), stamped with today's market % and diesel so it is not adjusted twice", (() => { const d = ap().doc; return d.auto === true && d.tierMaxKg === 1200 && d.zone === "in" && d.fix === 0 && d.per === 0 && d.manual === false && d.isReturn === false && d.pickupLat === P.pickupLat && d.marketAtSave === 10 && d.dieselAtSave === 101 && d.updatedAt === 777 && d.pickupName === "Wipro Circle, Hinjewadi" && d.estimatedKm === 22; })());
+ok("auto route: fewer than 3 comparable trips = nothing saved", A.planAutoRoute({ booking: cur2, history: [done("t1", 2000, 1)], rows: [], now: 1, settings: {} }).reason === "not_enough_trips");
+ok("auto route: round trips, disputed trips, another category and unfinished trips never count", A.planAutoRoute({ booking: { ...cur2, returnTrip: true }, history: hist5, rows: [], now: 1, settings: {} }).reason === "round_trip"
+  && A.planAutoRoute({ booking: { ...cur2, fareDispute: { by: "driver" } }, history: hist5, rows: [], now: 1, settings: {} }).reason === "disputed"
+  && A.planAutoRoute({ booking: cur2, history: [done("a", 1, 1, { tierMaxKg: 2500 }), done("b", 1, 2, { returnTrip: true }), done("c", 1, 3, { fareDispute: { by: "x" } }), done("d", 1, 4, { status: "Ongoing" })], rows: [], now: 1, settings: {} }).reason === "not_enough_trips"
+  && A.planAutoRoute({ booking: { ...cur2, status: "Ongoing" }, history: hist5, rows: [], now: 1, settings: {} }).reason === "not_eligible");
+ok("auto route: with 4+ trips a trip below half / above double their median is left out (a typo like Rs 30 or Rs 90000 does not poison the average)", (() => { const r = A.planAutoRoute({ booking: cur2, history: [done("t1", 30, 1), done("t2", 2200, 2), done("t3", 2400, 3), done("t4", 90000, 4)], rows: [], now: 1, settings: {} }); return r.ok && r.count === 3 && r.avg === Math.round((3000 + 2200 + 2400) / 3); })());
+ok("auto route uses the fare WITHOUT the extra charges added at completion (old trips without agreedFare: fare - extraCharge)", A.agreedBase({ fare: 3500, extraCharge: 500 }) === 3000 && A.agreedBase({ agreedFare: 3000, fare: 3500, extraCharge: 500 }) === 3000 && A.agreedBase({ fare: null }) === null);
+ok("auto route NEVER touches a hand-set Saved Route (any row without auto, same tier / zone, within the match radius)", A.planAutoRoute({ booking: cur2, history: hist5, rows: [{ id: "m1", tierMaxKg: 1200, zone: "in", ...P, manual: true, totalFare: 4000 }], now: 1, settings: {} }).reason === "hand_set_rate_exists");
+ok("auto route: a hand-set rate of ANOTHER tier / zone / return state does not block it", A.planAutoRoute({ booking: cur2, history: hist5, rows: [{ id: "m1", tierMaxKg: 2500, zone: "in", ...P }, { id: "m2", tierMaxKg: 1200, zone: "out", ...P }, { id: "m3", tierMaxKg: 1200, zone: "in", isReturn: true, ...P }], now: 1, settings: {} }).ok);
+ok("auto route refreshes ITS OWN row (same id, no duplicate) and a first save gets a stable id", (() => { const first = ap(); const again = ap({ rows: [{ id: first.id, ...first.doc }] }); return /^auto__1200__in__/.test(first.id) && again.ok && again.id === first.id; })());
+// the trigger against the fake Firestore
+async function autoTests() {
+  const sets = [];
+  const fake2 = { collection: (n) => ({ where: () => ({ limit: () => ({ async get() { return { docs: hist5.map((h) => ({ id: h.id, data: () => h })) }; } }) }), limit: () => ({ async get() { return { docs: [] }; } }), doc: (id) => ({ async get() { return { exists: true, data: () => ({ marketAdjustPct: 5, dieselPricePerLitre: 99 }) }; }, async set(d) { sets.push([n, id, d]); } }) }) };
+  let handler = null; const f2 = A.register({ db: fake2, callerPhoneFromAuth: () => null, onCall: (o, fn) => fn, HttpsError: Error, onDocumentUpdated: (o, fn) => { handler = fn; return fn; } });
+  const ev = (before, after) => ({ params: { bookingId: "now" }, data: { before: { data: () => before }, after: { data: () => after } } });
+  await handler(ev({ ...cur2, status: "Ongoing" }, cur2));
+  ok("trigger: Ongoing -> Completed writes ONE adminRouteFares row with the average", sets.length === 1 && sets[0][0] === "adminRouteFares" && sets[0][2].totalFare === 2600 && sets[0][2].marketAtSave === 5 && sets[0][2].dieselAtSave === 99);
+  await handler(ev({ ...cur2, status: "Ongoing" }, { ...cur2, fareFlow: undefined })); await handler(ev(cur2, cur2)); await handler(ev({ ...cur2, status: "Ongoing" }, { ...cur2, status: "Cancelled" }));
+  ok("trigger: a normal booking, a Completed -> Completed edit and a cancelled trip write nothing", sets.length === 1);
+}
+
 // --- the two callables against a fake Firestore
 const store = new Map();
 const mkDoc = (id) => ({ id, async get() { const d = store.get(id); return { exists: !!d, id, data: () => d }; } });
@@ -39,6 +69,7 @@ const fakeDb = {
 const fns = A.register({ db: fakeDb, callerPhoneFromAuth: (t) => (t && t.phone) || null, onCall: (o, fn) => fn, HttpsError: class extends Error {} });
 const call = (name, phone, data) => fns[name]({ auth: phone ? { token: { phone } } : null, data });
 (async () => {
+  await autoTests();
   store.set("b1", { ...B });
   for (let i = 0; i < 5; i++) store.set("old" + i, { ...hist(2000 + i * 200, i + 1), fareFlow: "agree" });
   const unauth = await call("setAgreedFare", null, { bookingId: "b1", fare: 3000 }).then(() => "no-error", (e) => String(e.message));
