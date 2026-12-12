@@ -1210,3 +1210,9 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- Agreed fare screen shows trip km beside the category tag (owner 2026-12-12)
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AgreeFare.jsx
+
+## 2026-12-12 -- Trip km beside every booking category tag (owner 2026-12-12)
+- changed (6): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminCustomers, code:src/App.jsx#BookedVehiclePanel, code:src/App.jsx#DriverHome
+
+## 2026-12-12 -- Re-pointed the category tile marker for the km beside it (owner 2026-12-12)
+- changed (1): code:scripts/verifyInvariants.mjs#checks

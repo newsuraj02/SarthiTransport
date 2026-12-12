@@ -3845,7 +3845,7 @@ function AdminCustomers({ customers, bookings, lang, deleteCustomer, toggleCusto
                           <span className="text-[11px] font-bold break-words min-w-0" style={{ color: C.ink }}>{latestRide.pickup} → {latestRide.drop}</span>
                         </div>
                         <div className="text-[10px] mt-0.5" style={{ color: C.inkSoft }}>
-                          {bookingCategoryText(latestRide, lang)}
+                          {[bookingCategoryText(latestRide, lang), latestRide.distance != null ? formatTripKm(latestRide.distance, lang) : null].filter(Boolean).join(" · ")}
                         </div>
                         <div className="text-[10px] flex items-center justify-between mt-1">
                           <span style={{ color: C.inkSoft }}>{latestRide.driverName ? `${lang === "en" ? "Driver" : lang === "mr" ? "ड्रायव्हर" : "ड्राइवर"}: ${latestRide.driverName}${fleetTag(latestRide)}` : (lang === "en" ? "No driver assigned" : lang === "mr" ? "ड्रायव्हर निश्चित नाही" : "ड्राइवर तय नहीं")} · {bookingDate(latestRide)}</span>
@@ -3879,7 +3879,7 @@ function AdminCustomers({ customers, bookings, lang, deleteCustomer, toggleCusto
                               <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0" style={{ color: sm.color, background: sm.bg }}>{sm.label}</span>
                             </div>
                             <div className="text-[10px] mt-0.5" style={{ color: C.inkSoft }}>
-                              {bookingCategoryText(b, lang)}
+                              {[bookingCategoryText(b, lang), b.distance != null ? formatTripKm(b.distance, lang) : null].filter(Boolean).join(" · ")}
                             </div>
                             <div className="text-[10px] flex items-center justify-between mt-1">
                               <span style={{ color: C.inkSoft }}>{b.driverName ? `${lang === "en" ? "Driver" : lang === "mr" ? "ड्रायव्हर" : "ड्राइवर"}: ${b.driverName}${fleetTag(b)}` : (lang === "en" ? "No driver assigned" : lang === "mr" ? "ड्रायव्हर निश्चित नाही" : "ड्राइवर तय नहीं")} · {bookingDate(b)}</span>
