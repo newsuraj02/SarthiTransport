@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;background:var(--bg);color:var(--t);line-height:1.45}
 header{background:var(--navy);color:#fff;padding:12px 16px;text-align:center;font-weight:800;font-size:1rem}
-.wrap{max-width:520px;margin:0 auto;padding:12px 14px 32px}
+.wrap{max-width:520px;margin:0 auto;padding:12px 14px 110px}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0}
 .hide{display:none!important}
 .who{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:2px 4px}
@@ -27,12 +27,13 @@ a.map{flex:none;align-self:center;border:1.5px solid var(--navy);color:var(--nav
 input.otp{width:100%;font-size:1.8rem;letter-spacing:.6rem;text-align:center;font-weight:900;border:2px solid var(--navy);border-radius:14px;padding:12px;outline:none}
 button.btn{display:block;width:100%;margin-top:10px;border:0;border-radius:14px;padding:15px 16px;font-size:1.05rem;font-weight:800;color:#fff;background:var(--g);cursor:pointer}
 button.btn[disabled]{background:#9aa3b0}
+button.btn.end{min-height:80px;margin-top:12px;font-size:1.35rem;border-radius:18px;box-shadow:0 3px 8px rgba(11,107,58,.35)}
 .msg{font-weight:700;margin-top:8px;font-size:.92rem}.ok{color:var(--g)}.bad{color:var(--red)}
 .navbtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:68px;margin-top:10px;border-radius:16px;padding:16px;font-size:1.25rem;font-weight:800;text-decoration:none;color:#0f1b2d;background:#ffcc00;box-shadow:0 2px 6px rgba(15,27,45,.18)}
-.calls{display:flex;flex-direction:column;gap:12px;margin-top:14px}
-.calls a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:68px;text-align:center;border-radius:16px;padding:16px;font-size:1.25rem;font-weight:800;text-decoration:none;color:#fff;background:var(--g);box-shadow:0 2px 6px rgba(15,27,45,.18)}
+.calls{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(15,27,45,.12);z-index:5}
+.calls a{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:62px;text-align:center;border-radius:14px;padding:10px 6px;font-size:1.05rem;font-weight:800;text-decoration:none;color:#fff;background:var(--g)}
 .calls a.own{background:var(--navy)}
-.calls a .ic{font-size:1.6rem;line-height:1}
+.calls a .ic{font-size:1.4rem;line-height:1}
 .done{text-align:center;font-size:1.05rem;font-weight:800;color:var(--g)}
 .done.off{color:var(--m)}
 .center{text-align:center;color:var(--m)}
@@ -58,11 +59,11 @@ button.btn[disabled]{background:#9aa3b0}
     <div class="card hide" id="delCard">
       <div class="msg ok" id="startedMsg" style="margin:0 0 4px">✓ लोडिंग शुरू हो गई</div>
       <a class="navbtn" id="navBtn" target="_blank" rel="noopener"><span style="font-size:1.6rem;line-height:1">🧭</span>ड्रॉप का रूट खोलें</a>
-      <button class="btn" id="delBtn">डिलीवर हो गया</button>
+      <button class="btn end" id="delBtn">🏁 डिलीवर हो गया — ट्रिप खत्म</button>
       <div class="msg" id="delMsg"></div>
     </div>
     <div class="card hide" id="doneCard"><div class="done" id="doneText">✅ धन्यवाद! ट्रिप पूरी होने की सूचना ओनर को मिल गई।</div></div>
-    <div class="calls" id="calls"><a id="callc"><span class="ic">📞</span>कस्टमर को फ़ोन करें</a><a id="callo" class="own"><span class="ic">📞</span>ओनर को फ़ोन करें</a></div>
+    <div class="calls" id="calls"><a id="callc"><span class="ic">📞</span>कस्टमर को फ़ोन</a><a id="callo" class="own"><span class="ic">📞</span>ओनर को फ़ोन</a></div>
   </div>
 </div>
 <script>
