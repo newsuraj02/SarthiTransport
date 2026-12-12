@@ -2075,7 +2075,7 @@ function AdminFareRoutes({ fareRoutes, lang }) {
   return (
     <div data-fare-routes className="mb-6 rounded-2xl" style={{ background: C.paper, border: `2px solid ${C.line}` }}>
       <button type="button" data-fare-routes-toggle onClick={() => setBoxOpen((o) => !o)} className="w-full flex items-center justify-between gap-2 p-3 text-left">
-        <span className="text-base font-extrabold" style={{ color: C.ink }}>{T("Agreed fares by route", "रूट के हिसाब से तय किराये", "रूटनुसार ठरलेली भाडी")} · {rows.length}</span>
+        <span className="text-base font-extrabold" style={{ color: C.ink }}>{T("Agreed fare", "तय किराया", "ठरलेले भाडे")} · {rows.length}</span>
         <ChevronDown size={20} color={C.inkSoft} className="shrink-0" style={{ transform: boxOpen ? "rotate(180deg)" : "none" }} />
       </button>
       {boxOpen && (
