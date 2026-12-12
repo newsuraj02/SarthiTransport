@@ -1372,6 +1372,12 @@ const checks = [
     let real = false; try { execFileSync(process.execPath, [join(root, "scripts", "serverTests", "agreedFare.cjs")], { stdio: "pipe", cwd: join(root, "functions") }); real = true; } catch (e) { console.error("   agreedFare server test failed:\n" + String(e.stdout || "") + String(e.stderr || "")); }
     return text && gate && tap && server && real;
   }],
+  ["DRIVER TRIP CARD: THE CUSTOMER'S NAME GETS THE FULL WIDTH (owner 2026-12-13 screenshot: a customer name broke into one or two letters per line because the fare + category column on the right squeezed it): the name sits in its own row with the icon, the category and fare sit in a row UNDER it (never beside the name), the name wraps only at word breaks and is never cut", () => {
+    const app = stripComments(read("src/App.jsx"), "App.jsx"); const i = app.indexOf("data-trip-customer-name"); if (i < 0) return false;
+    const card = app.slice(app.lastIndexOf('<div className="rounded-2xl p-3 mb-2.5 shadow-sm"', i), app.indexOf("{myTrip.customerMobile && (\n              <CallButton", i));
+    const nameRow = card.slice(0, card.indexOf("(myTrip.fare ||"));
+    return nameRow.includes("data-trip-customer-name") && !nameRow.includes("fmt(myTrip.fare)") && !nameRow.includes("bookingCategoryText(") && card.includes("mt-2 flex items-center justify-between gap-2 flex-wrap") && !card.includes("text-right shrink-0") && !/truncate|line-clamp/.test(card);
+  }],
   ["frozen Cloud Functions still exported", () => ["mintLocationServiceToken", "onDirectRequestBroadcast", "ringAck", "onBookingTaken", "sendTestRing"].every((n) => fns.includes(`exports.${n} =`))],
   ["frozen native files still present", () => ["LocationTrackerService", "LocationTrackerPlugin", "PowerBridgePlugin", "FusedLocationBridgePlugin", "ApnaApplication", "LoadWatcher", "PushTokenSync", "NativePushPlugin", "AppFirebaseMessagingService", "RingingBookingActivity", "RingingBridgePlugin"].every((n) => existsSync(join(root, `android/app/src/main/java/com/apnatransport/app/${n}.java`)))],
   ["frozen manifest entries still present", () => [".LocationTrackerService", ".AppFirebaseMessagingService", ".ApnaApplication", "RingingBookingActivity"].every((n) => manifest.includes(n))],

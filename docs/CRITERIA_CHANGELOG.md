@@ -1176,3 +1176,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-12 -- N91: agreed-fare screen note + fare box locked until either side taps Call (markFareCall callable, fareCallAt/fareCallBy)
 - changed (8): file:src/firebaseClient.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/agreedFare.js#register, code:functions/agreedFare.js#exportsList, code:scripts/serverTests/agreedFare.cjs, code:scripts/verifyInvariants.mjs#checks, code:src/AgreeFare.jsx
 - added (2): code:functions/agreedFare.js#planFareCall, code:src/firebaseClient.js#markFareCallCall
+
+## 2026-12-12 -- N92: driver trip card name row gets full width (category + fare moved below)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#DriverHome

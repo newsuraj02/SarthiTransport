@@ -9882,19 +9882,23 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
                 so at the pickup gate the driver had nothing to ask for.
                 Mobile is shown as last 4 digits only: calls still go
                 through CallButton below. */}
-            <div className="rounded-2xl p-3 mb-2.5 shadow-sm flex items-center gap-2.5" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
-              <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ background: C.navy }}><UserCircle2 size={22} color="#fff" /></div>
-              <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{lang === "en" ? "Customer" : lang === "mr" ? "ग्राहक" : "ग्राहक"}</div>
-                <div className="text-sm font-black break-words min-w-0" style={{ color: C.ink }}>{myTrip.customerName || (lang === "en" ? "Name not given" : lang === "mr" ? "नाव दिलेले नाही" : "नाम नहीं दिया")}</div>
-                {myTrip.customerMobile && (
-                  <div className="text-xs font-bold mt-0.5" style={{ color: C.inkSoft, fontFamily: monoFont }}>📱 ••••••{String(myTrip.customerMobile).replace(/\D/g, "").slice(-4)}</div>
-                )}
+            <div className="rounded-2xl p-3 mb-2.5 shadow-sm" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
+              <div className="flex items-center gap-2.5">
+                <div className="w-11 h-11 rounded-full flex items-center justify-center shrink-0" style={{ background: C.navy }}><UserCircle2 size={22} color="#fff" /></div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{lang === "en" ? "Customer" : lang === "mr" ? "ग्राहक" : "ग्राहक"}</div>
+                  <div data-trip-customer-name className="text-sm font-black break-words min-w-0" style={{ color: C.ink }}>{myTrip.customerName || (lang === "en" ? "Name not given" : lang === "mr" ? "नाव दिलेले नाही" : "नाम नहीं दिया")}</div>
+                  {myTrip.customerMobile && (
+                    <div className="text-xs font-bold mt-0.5" style={{ color: C.inkSoft, fontFamily: monoFont }}>📱 ••••••{String(myTrip.customerMobile).replace(/\D/g, "").slice(-4)}</div>
+                  )}
+                </div>
               </div>
-              <div className="text-right shrink-0">
-                {myTrip.fare ? <div className="text-base font-black" style={{ color: C.ink }}>{fmt(myTrip.fare)}</div> : null}
-                {bookingCategoryText(myTrip, lang) && <div className="text-xs font-bold" style={{ color: C.inkSoft }}>{bookingCategoryText(myTrip, lang)}</div>}
-              </div>
+              {(myTrip.fare || bookingCategoryText(myTrip, lang)) && (
+                <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
+                  {bookingCategoryText(myTrip, lang) && <div className="text-xs font-bold min-w-0 break-words" style={{ color: C.inkSoft }}>{bookingCategoryText(myTrip, lang)}</div>}
+                  {myTrip.fare ? <div className="text-base font-black ml-auto" style={{ color: C.ink }}>{fmt(myTrip.fare)}</div> : null}
+                </div>
+              )}
             </div>
             {myTrip.customerMobile && (
               <CallButton mobile={myTrip.customerMobile}
