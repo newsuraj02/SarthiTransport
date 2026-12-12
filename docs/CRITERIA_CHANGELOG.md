@@ -1172,3 +1172,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 - changed (18): file:firestore.rules, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:firestore.rules, code:functions/agreedFare.js#AUTO_MIN_TRIPS, code:functions/agreedFare.js#register, code:functions/agreedFare.js#exportsList, code:scripts/serverTests/agreedFare.cjs, code:scripts/verifyInvariants.mjs#imports, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminRatesDiesel, code:src/AdminPanel.jsx#AdminPanel, code:src/App.jsx#imports, code:src/App.jsx#EN_LABELS, code:src/App.jsx#MR_LABELS, code:src/App.jsx#DriverApp, code:src/App.jsx#App
 - added (5): code:functions/agreedFare.js#planRouteAverage, code:src/AdminPanel.jsx#AdminRouteAverages, code:src/App.jsx#NO_SAVED_RATES, code:scripts/rulesTest/routeAverages.mjs, code:src/rateTools.js
 - removed (3): code:functions/agreedFare.js#matchRadiusKm, code:functions/agreedFare.js#rowNear, code:functions/agreedFare.js#planAutoRoute
+
+## 2026-12-12 -- N91: agreed-fare screen note + fare box locked until either side taps Call (markFareCall callable, fareCallAt/fareCallBy)
+- changed (8): file:src/firebaseClient.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/agreedFare.js#register, code:functions/agreedFare.js#exportsList, code:scripts/serverTests/agreedFare.cjs, code:scripts/verifyInvariants.mjs#checks, code:src/AgreeFare.jsx
+- added (2): code:functions/agreedFare.js#planFareCall, code:src/firebaseClient.js#markFareCallCall

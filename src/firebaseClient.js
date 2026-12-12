@@ -364,6 +364,13 @@ export async function setAgreedFareCall(bookingId, fare) {
   try { return (await httpsCallable(functions, "setAgreedFare")({ bookingId, fare })).data; }
   catch (e) { console.error("[setAgreedFare] callable failed", e); return { ok: false, reason: "error" }; }
 }
+// CALL FIRST (owner 2026-12-13): tells the server that this person tapped Call on the agreed-fare screen, which unlocks the fare box on both phones. Best effort: never throws.
+export async function markFareCallCall(bookingId) {
+  const functions = functionsByRole[activeRole];
+  if (!functions) return { ok: false, reason: "not_configured" };
+  try { return (await httpsCallable(functions, "markFareCall")({ bookingId })).data; }
+  catch (e) { console.warn("[markFareCall] callable failed", e?.code || e); return { ok: false, reason: "error" }; }
+}
 export async function reportWrongFareCall(bookingId) {
   const functions = functionsByRole[activeRole];
   if (!functions) return { ok: false, reason: "not_configured" };

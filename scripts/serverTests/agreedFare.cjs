@@ -30,6 +30,12 @@ ok("wrong-fare report: only a participant, only after agreement, once", A.planRe
   && A.planReportWrongFare({ booking: { ...B, fareAgreedAt: 1, fareDispute: { by: "driver" } }, callerPhone: "+919000000001", now: 9 }).already === true);
 
 
+ok("CALL FIRST: either side's Call tap is stamped once (fareCallAt / fareCallBy); a stranger / non-agree booking / no driver yet / after the fare is agreed changes nothing",
+  A.planFareCall({ booking: B, callerPhone: "+919000000002", now: 7 }).update.fareCallBy === "driver" && A.planFareCall({ booking: B, callerPhone: "+919000000001", now: 7 }).update.fareCallAt === 7
+  && A.planFareCall({ booking: { ...B, fareCallAt: 3 }, callerPhone: "+919000000001", now: 7 }).already === true && A.planFareCall({ booking: B, callerPhone: "+919111111111", now: 7 }).reason === "not_participant"
+  && A.planFareCall({ booking: { ...B, fareFlow: undefined }, callerPhone: "+919000000001", now: 7 }).reason === "not_agreed_fare_booking" && A.planFareCall({ booking: { ...B, status: "AwaitingDriver", driverMobile: null }, callerPhone: "+919000000001", now: 7 }).reason === "no_driver_yet"
+  && A.planFareCall({ booking: { ...B, fareAgreedAt: 1 }, callerPhone: "+919000000001", now: 7 }).already === true && A.planSetFare({ booking: B, callerPhone: "+919000000002", fare: 3000, reference: null, now: 5 }).ok === true);
+
 // --- Saved Routes: the automatic average of the newest 5 completed trips
 const done = (id, fare, at, extra = {}) => ({ id, status: "Completed", fareFlow: "agree", fare, agreedFare: fare, tierMaxKg: 1200, listCategoryKg: 1200, returnTrip: false, completedAt: at, fareAgreedAt: at, distance: 22, pickup: "Wipro Circle, Hinjewadi", drop: "Karve Nagar, Pune", ...P, ...extra });
 const cur2 = done("now", 3000, 100);

@@ -115,6 +115,18 @@ function planSetFare({ booking: b, callerPhone, fare: rawFare, reference, now })
   return { ok: true, fare, by: side, update: { fare, agreedFare: fare, fareAgreedAt: now, fareEnteredBy: side, fareReference: reference ? reference.avg : null, fareReferenceCount: reference ? reference.count : 0, fareFlag: f.flag, fareFlagBase: f.base } };
 }
 
+// CALL FIRST (owner 2026-12-13): the fare box on the agreed-fare screen stays locked until the customer OR the driver has tapped the Call button. The tap is stamped on the booking (`fareCallAt` /
+// `fareCallBy`) so BOTH phones unlock; the first tap wins. Display gate only -- setAgreedFare does not refuse an entry without it (an old app must never be stuck).
+function planFareCall({ booking: b, callerPhone, now }) {
+  if (!b) return { ok: false, reason: "not_found" };
+  const side = sideOf(b, callerPhone);
+  if (!side) return { ok: false, reason: "not_participant" };
+  if (b.fareFlow !== "agree") return { ok: false, reason: "not_agreed_fare_booking" };
+  if (b.fareAgreedAt || b.fareCallAt) return { ok: true, already: true };
+  if (b.status !== "Ongoing" || !b.driverMobile) return { ok: false, reason: "no_driver_yet" };
+  return { ok: true, update: { fareCallAt: now, fareCallBy: side } };
+}
+
 function planReportWrongFare({ booking: b, callerPhone, now }) {
   if (!b) return { ok: false, reason: "not_found" };
   const side = sideOf(b, callerPhone);
@@ -162,6 +174,18 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, onDocumentUpdat
       console.log(`[autoSaveAgreedRoute] ${booking.id}: route average ${plan.id} = ${plan.avg} (average of ${plan.count} agreed fares)`);
     } catch (e) { console.error("[autoSaveAgreedRoute]", e.message); }
   });
+  out.markFareCall = onCall({ region: "asia-south1" }, async (request) => {
+    const phone = need(request);
+    const { bookingId } = request.data || {};
+    if (!bookingId || typeof bookingId !== "string") throw new HttpsError("invalid-argument", "bookingId is required.");
+    const ref = db.collection("bookings").doc(bookingId);
+    return db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const plan = planFareCall({ booking: snap.exists ? snap.data() : null, callerPhone: phone, now: Date.now() });
+      if (plan.ok && plan.update) tx.update(ref, plan.update);
+      return plan.ok ? { ok: true } : { ok: false, reason: plan.reason };
+    });
+  });
   out.reportWrongFare = onCall({ region: "asia-south1" }, async (request) => {
     const phone = need(request);
     const { bookingId } = request.data || {};
@@ -177,4 +201,4 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, onDocumentUpdat
   return out;
 }
 
-module.exports = { agreedBase, planRouteAverage, AUTO_MIN_TRIPS, AUTO_TRIPS, MAX_FARE, REF_MIN_TRIPS, REF_TRIPS, REF_RADIUS_KM, FLAG_RATIO, parseFare, referenceFare, fareFlag, planSetFare, planReportWrongFare, register };
+module.exports = { agreedBase, planRouteAverage, AUTO_MIN_TRIPS, AUTO_TRIPS, MAX_FARE, REF_MIN_TRIPS, REF_TRIPS, REF_RADIUS_KM, FLAG_RATIO, parseFare, referenceFare, fareFlag, planSetFare, planFareCall, planReportWrongFare, register };
