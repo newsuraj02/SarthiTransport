@@ -950,7 +950,7 @@ async function sendFleetDispatch(bookingId, booking) {
   const link = `${FLEET_TRIP_PAGE}?b=${encodeURIComponent(bookingId)}&k=${token}`;
   // The driver has no app: since MSG91 was removed (2026-11-25) nothing is sent from here, so `sent` is false and the owner's / Admin's screen offers the one-tap WhatsApp button with `text`.
   const sent = false;
-  return { link, sent, text: buildFleetDispatchText({ booking, ownerName: booking.ownerName, ownerMobile: booking.driverMobile, link }) };
+  return { link, sent, text: buildFleetDispatchText({ booking, link }) };
 }
 exports.dispatchFleetTrip = onCall({ region: "asia-south1" }, async (request) => {
   const callerPhone = callerPhoneFromAuth(request.auth?.token);

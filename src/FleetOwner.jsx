@@ -220,12 +220,13 @@ export function FleetSendBar({ booking: b, owner, lang }) {
   const [link, setLink] = useState(undefined); // undefined = still being made, null = could not be made
   const [sent, setSent] = useState(false);
   const [copied, setCopied] = useState(false);
-  useEffect(() => { let on = true; prefetchFleetLink(b.id).then((l) => { if (on) setLink(l); }); return () => { on = false; }; }, [b.id]);
+  const [tries, setTries] = useState(0);
+  useEffect(() => { let on = true; setLink(undefined); prefetchFleetLink(b.id).then((l) => { if (on) setLink(l); }); return () => { on = false; }; }, [b.id, tries]);
   if (!b.fleetBooking || !b.fleetDriverMobile || b.fleetDriverMobile === owner?.mobile) return null;
   const working = link === undefined;
-  const text = buildFleetDispatchText({ booking: b, ownerName: owner?.name || b.ownerName, ownerMobile: owner?.mobile || b.driverMobile, link });
+  const text = buildFleetDispatchText({ booking: b, link });
   const wa = whatsappLink(b.fleetDriverMobile, text);
-  const off = working || !wa;
+  const off = working || !wa || !link; // the message is just pickup, drop and the trip link: without the link it is useless, so sending waits for it
   return (
     <div data-fleet-send-bar className="rounded-2xl p-3" style={{ background: "#EAF8EF", border: `1.5px solid ${C.success}` }}>
       <div className="text-xs font-bold" style={{ color: C.inkSoft }}>{T(lang, "Send this trip to your driver", "यह ट्रिप अपने ड्राइवर को भेजें", "ही ट्रिप तुमच्या ड्रायव्हरला पाठवा")}</div>
@@ -238,7 +239,7 @@ export function FleetSendBar({ booking: b, owner, lang }) {
       </a>
       <div className="mt-1.5 flex items-center justify-between gap-2">
         {!link && !working
-          ? <div className="text-[11px] font-semibold" style={{ color: C.marigoldDeep }}>{T(lang, "Trip link could not be made — the driver can still call the customer.", "ट्रिप लिंक नहीं बन पाया — ड्राइवर कस्टमर को कॉल कर सकता है।", "ट्रिप लिंक तयार झाली नाही — ड्रायव्हर ग्राहकाला कॉल करू शकतो.")}</div>
+          ? <button type="button" data-fleet-retry onClick={() => setTries((n) => n + 1)} className="text-xs font-extrabold underline" style={{ color: C.marigoldDeep }}>{T(lang, "Trip link could not be made — tap to try again", "ट्रिप लिंक नहीं बन पाया — दोबारा कोशिश करें", "ट्रिप लिंक तयार झाली नाही — पुन्हा प्रयत्न करा")}</button>
           : <span />}
         <button type="button" data-fleet-copy onClick={() => { try { navigator.clipboard.writeText(text); setCopied(true); } catch (_) { /* clipboard unavailable */ } }} className="shrink-0 text-xs font-bold underline" style={{ color: C.inkSoft }}>
           {copied ? "✓" : T(lang, "Copy message", "मैसेज कॉपी करें", "मेसेज कॉपी करा")}

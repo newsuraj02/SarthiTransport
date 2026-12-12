@@ -1164,3 +1164,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- Admin: removed the 'wrong fare reported' tag from booking rows, kept the System / Agreed comparison (N87)
 - changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:src/AdminPanel.jsx#AdminFareInfo
+
+## 2026-12-12 -- Fleet dispatch message: only pickup, drop and the trip link, no numbers (N89)
+- changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/fleetDispatch.js, code:functions/index.js#sendFleetDispatch, code:scripts/verifyInvariants.mjs#checks, code:src/FleetOwner.jsx#FleetSendBar, code:src/fleetDispatch.js
