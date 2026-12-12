@@ -104,7 +104,10 @@ function fleetBlockReason(vehicle, priv, owner, conflict) {
 
 // The booking document -- the same shape the customer app writes for a request (requestByCategory) after the driver's Accept (driverRespondBooking). `stamp` is the
 // server timestamp value (FieldValue.serverTimestamp() in the callable, a plain stand-in in tests).
-function buildAdminBookingDoc(v, driver, stamp, fleet = null) {
+// AGREED FARE (owner 2026-12-13, "background those rates from everywhere"): with `agree` the formula fare is NOT put on the trip as `fare`; it is kept as the hidden `systemFare` and the trip
+// starts in the agreed-fare flow, exactly like a customer's own booking (the driver / owner enters the fare agreed on the call, then the OTP). Without it the document is unchanged.
+const fareFields = (v, agree) => (agree ? { fare: null, systemFare: v.fare, fareFlow: "agree" } : { fare: v.fare });
+function buildAdminBookingDoc(v, driver, stamp, fleet = null, agree = false) {
   return {
     pickup: v.pickup, drop: v.drop,
     vehicle: fleet ? (fleet.vehicleName || "fleet") : ((driver.vehicleSpec && driver.vehicleSpec.type) || null),
@@ -112,7 +115,7 @@ function buildAdminBookingDoc(v, driver, stamp, fleet = null) {
     ...(v.listCategory != null ? { listCategory: v.listCategory } : {}),
     listCategoryKg: v.listCategoryKg,
     weight: v.listCategoryKg, weightIsCapacity: true,
-    distance: v.distance, status: "Ongoing", bids: [], fare: v.fare,
+    distance: v.distance, status: "Ongoing", bids: [], ...fareFields(v, agree),
     pendingDriverName: null, pendingDriverMobile: null, pendingBidId: null,
     hours: 0, extraHourRate: 0, acceptedAt: stamp, createdAt: stamp,
     declinedBy: [],
@@ -136,14 +139,14 @@ function buildAdminBookingDoc(v, driver, stamp, fleet = null) {
 // placeholder ONLY while the document is created, so the new-load broadcast trigger (which skips a booking with a pendingDriverName) rings nobody else; the callable clears it
 // right away. `adminRing` makes the escalation job leave it alone (no wider rounds), `adminRingMobile` says who was rung.
 const ADMIN_RING_PLACEHOLDER = "admin-ring";
-function buildAdminRingDoc(v, stamp) {
+function buildAdminRingDoc(v, stamp, agree = false) {
   return {
     pickup: v.pickup, drop: v.drop, vehicle: null,
     tierMaxKg: v.tierMaxKg,
     ...(v.listCategory != null ? { listCategory: v.listCategory } : {}),
     listCategoryKg: v.listCategoryKg,
     weight: v.listCategoryKg, weightIsCapacity: true,
-    distance: v.distance, status: "AwaitingDriver", bids: [], fare: v.fare,
+    distance: v.distance, status: "AwaitingDriver", bids: [], ...fareFields(v, agree),
     pendingDriverName: ADMIN_RING_PLACEHOLDER, pendingDriverMobile: null, pendingBidId: null,
     hours: 0, extraHourRate: 0, acceptedAt: stamp, createdAt: stamp,
     declinedBy: [],

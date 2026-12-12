@@ -10503,7 +10503,7 @@ function DriverHistory({ tripLog, driver, lang }) {
             <div className="flex items-center justify-between gap-2">
               <div className="text-sm font-bold min-w-0" style={{ color: C.ink }}>{t.pickup} → {t.drop}</div>
               <div className="text-sm font-extrabold shrink-0 rounded-full px-2.5 py-1" style={{ color: t.status === "Cancelled" ? C.safety : C.success, background: t.status === "Cancelled" ? "rgba(255,42,42,0.10)" : "rgba(0,168,84,0.10)", fontFamily: monoFont }}>
-                {t.status === "Cancelled" ? (lang === "en" ? "Cancelled" : lang === "mr" ? "रद्द" : "रद्द") : fmt(t.fare)}
+                {t.status === "Cancelled" ? (lang === "en" ? "Cancelled" : lang === "mr" ? "रद्द" : "रद्द") : (t.fare != null ? fmt(t.fare) : "—")}
               </div>
             </div>
             {/* No commission line here — commission is deliberately held at
@@ -10514,7 +10514,7 @@ function DriverHistory({ tripLog, driver, lang }) {
                 actually happened to the wallet. */}
             <div className="flex items-center justify-between mt-1">
               <div className="text-[10px]" style={{ color: C.inkSoft }}>
-                {lang === "en" ? `Fare ${fmt(t.fare)}` : lang === "mr" ? `भाडे ${fmt(t.fare)}` : `भाड़ा ${fmt(t.fare)}`}{t.distance != null ? ` · ${formatTripKm(t.distance, lang)}` : ""}
+                {t.fare == null ? "" : lang === "en" ? `Fare ${fmt(t.fare)}` : lang === "mr" ? `भाडे ${fmt(t.fare)}` : `भाड़ा ${fmt(t.fare)}`}{t.distance != null ? ` · ${formatTripKm(t.distance, lang)}` : ""}
               </div>
               {t.status === "Cancelled" ? null : t.rating ? <div className="text-[11px] font-semibold" style={{ color: C.marigoldDeep }}>{stars(t.rating)}</div> : <div className="text-[10px]" style={{ color: C.inkSoft }}>{t.status === "Ongoing" ? (lang === "en" ? "In progress" : lang === "mr" ? "चालू" : "चालू") : (lang === "en" ? "Rating pending" : lang === "mr" ? "रेटिंग बाकी" : "रेटिंग बाकी")}</div>}
             </div>

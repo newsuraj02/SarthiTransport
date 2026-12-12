@@ -40,6 +40,7 @@ const admin = { auth: { token: { admin: true } } };
 const base = { customerMobile: "9876543210", customerName: "Rahul Kumar", driverMobile: "9000000001", pickup: "Chikhali", drop: "Moshi", pickupLat: 18.73, pickupLng: 73.8, dropLat: 18.67, dropLng: 73.85, fare: 750, tierMaxKg: 750, listCategory: 1, listCategoryKg: 700, distance: 12.4, scheduledFor: null, placeLang: "en" };
 const near = { lat: 18.735, lng: 73.805 };
 const drv = (o) => ({ name: "Suresh", kyc: "Approved", blacklisted: false, online: true, fcmToken: "tok-1", lastKnownLocation: near, vehicleSpec: { type: "tata_ace", capacityKg: 700 }, ...o });
+col("settings").set("main", { agreedFareMode: false }); // older fare-on-the-request path first; the agreed-fare default is tested at the end
 col("drivers").set("9000000001", drv({ mobile: "9000000001" }));
 col("drivers").set("9000000002", drv({ mobile: "9000000002", name: "Blocked", blacklisted: true, fcmToken: "tok-2" }));
 col("drivers").set("9000000003", drv({ mobile: "9000000003", name: "NoToken", fcmToken: null }));
@@ -79,6 +80,12 @@ col("drivers").set("9000000009", { name: "Fleet", mobile: "9000000009", kyc: "Ap
   await t("driver with the app OPEN: request created, NO ring sent", { ...admin, data: { ...base, driverMobile: "9000000007" } }, (r) => r && r.ok && r.rung === false && r.appOpen === true && sent.length === before);
   const open = [...col("bookings").values()].filter((x) => x.adminRingMobile === "9000000007")[0];
   out.push([open && open.pendingDriverName === null && !open.ringTargets && !open.alertedDriverMobiles ? "ok  " : "BUG?", "app-open request is open to the pool without any ring list", JSON.stringify(open && { r: open.ringTargets })]);
+  // AGREED FARE mode (the default, owner 2026-12-13): the ringed request carries no fare, only the hidden systemFare.
+  col("settings").set("main", {});
+  col("drivers").set("9000000030", drv({ mobile: "9000000030", name: "Agree Ring", fcmToken: "tok-30" }));
+  const ra = await call({ ...admin, data: { ...base, driverMobile: "9000000030", customerMobile: "9876500009" } });
+  const ba = ra && ra.ok ? col("bookings").get(ra.bookingId) : null;
+  out.push([ba && ba.fare === null && ba.fareFlow === "agree" && typeof ba.systemFare === "number" && ba.adminRing === true ? "ok  " : "BUG?", "AGREED FARE mode: the ringed request has no fare, a hidden systemFare and fareFlow agree", JSON.stringify(ba).slice(0, 140)]);
   console.log(out.map((r) => r.join("  ")).join("\n"));
   process.exit(out.some((r) => r[0] !== "ok  ") ? 1 : 0);
 })();

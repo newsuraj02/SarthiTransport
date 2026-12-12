@@ -2131,9 +2131,8 @@ function AdminFareInfo({ b, lang }) {
   const chip = (text, bg, fg) => <span className="text-[10px] font-extrabold rounded-full px-2 py-0.5" style={{ background: bg, color: fg }}>{text}</span>;
   return (
     <div data-admin-fare-info className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]" style={{ color: C.inkSoft }}>
-      <span>{T("System", "सिस्टम", "सिस्टम")} {b.systemFare ? fmt(b.systemFare) : "—"}</span>
-      {b.fareReference ? <span>· {T("Typical", "आम तौर पर", "साधारण")} {fmt(b.fareReference)} ({b.fareReferenceCount})</span> : null}
-      <span>· {b.fareAgreedAt ? <b style={{ color: C.ink }}>{T("Agreed", "तय", "ठरले")} {fmt(b.fare)} ({by})</b> : T("fare not agreed yet", "किराया अभी तय नहीं", "भाडे अजून ठरले नाही")}</span>
+      {b.fareReference ? <span>{T("Typical", "आम तौर पर", "साधारण")} {fmt(b.fareReference)} ({b.fareReferenceCount}) · </span> : null}
+      <span>{b.fareAgreedAt ? <b style={{ color: C.ink }}>{T("Agreed", "तय", "ठरले")} {fmt(b.fare)} ({by})</b> : T("fare not agreed yet", "किराया अभी तय नहीं", "भाडे अजून ठरले नाही")}</span>
       {b.fareFlag === "high" && chip(T("fare far ABOVE typical", "किराया आम से बहुत ज़्यादा", "भाडे साधारणपेक्षा खूप जास्त"), "#FDECEA", C.safety)}
       {b.fareFlag === "low" && chip(T("fare far BELOW typical", "किराया आम से बहुत कम", "भाडे साधारणपेक्षा खूप कमी"), "#FFF4D6", "#8A6100")}
     </div>
@@ -4480,7 +4479,7 @@ function AdminFinance({ commissionPct, setCommissionPct, bonusPct, setBonusPct, 
                   <span className="block text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{b.pickup} → {b.drop}</span>
                   <span className="block text-[11px] font-semibold" style={{ color: C.inkSoft }}>{rideMs(b) ? localDateKey(new Date(rideMs(b))) : "—"} · {b.status === "Cancelled" ? (lang === "en" ? "Cancelled" : lang === "mr" ? "रद्द" : "रद्द") : (lang === "en" ? "Completed" : lang === "mr" ? "पूर्ण" : "पूरी हुई")}{b.customerName ? ` · ${b.customerName}` : ""}{b.driverName ? ` · ${b.driverName}` : ""}</span>
                 </span>
-                <span className="text-xs font-bold shrink-0" style={{ fontFamily: monoFont, color: C.ink }}>{fmt(b.fare)}</span>
+                <span className="text-xs font-bold shrink-0" style={{ fontFamily: monoFont, color: C.ink }}>{b.fare != null ? fmt(b.fare) : "—"}</span>
               </label>
             ))}
           </div>

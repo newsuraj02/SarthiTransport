@@ -36,6 +36,7 @@ try { fns = require(path.join(__dirname, "..", "..", "functions", "index.js")); 
 const call = fns.adminBookForCustomer;
 const admin = { auth: { token: { admin: true } } };
 const base = { customerMobile: "9876543210", customerName: "Rahul Kumar", driverMobile: "9000000001", pickup: "Chikhali", drop: "Moshi", pickupLat: 18.73, pickupLng: 73.8, dropLat: 18.67, dropLng: 73.85, fare: 750, tierMaxKg: 750, listCategory: 1, listCategoryKg: 700, distance: 12.4, scheduledFor: null, placeLang: "en" };
+col("settings").set("main", { agreedFareMode: false }); // the older fare-on-the-trip path first (emergency OFF); the agreed-fare default is tested at the end
 col("drivers").set("9000000001", { name: "Suresh", mobile: "9000000001", kyc: "Approved", blacklisted: false, online: true, vehicleSpec: { type: "tata_ace", capacityKg: 700 } });
 col("drivers").set("9000000002", { name: "Blocked", mobile: "9000000002", kyc: "Approved", blacklisted: true, vehicleSpec: { capacityKg: 700 } });
 col("drivers").set("9000000003", { name: "Fleet", mobile: "9000000003", kyc: "Approved", fleetOwner: true, vehicleSpec: { capacityKg: 700 } });
@@ -91,6 +92,17 @@ col("fleetVehiclePrivate").set("f4", { ownerMobile: "9000000011", driverName: "D
   await t("unknown vehicle", { ...admin, data: { ...fl, fleetVehicleId: "nope" } }, (r) => r && r.reason === "vehicle_not_found");
   await t("customer is the vehicle's own driver", { ...admin, data: { ...fl, fleetVehicleId: "f1", customerMobile: "9333333333", scheduledFor: "2030-03-01 08:00" } }, (r) => r && r.reason === "same_number");
   await t("advance transporter booking on a later day works", { ...admin, data: { ...fl, scheduledFor: "2030-03-02 08:00" } }, (r) => r && r.ok && r.fleet);
+  // AGREED FARE mode (the default, owner 2026-12-13 "background those rates from everywhere"): the formula fare never lands on the trip as `fare`; it is the hidden systemFare and the trip
+  // starts in the agreed-fare flow (the driver / owner enters the fare, then the OTP). A transporter booking and a Round trip follow the same rule.
+  col("settings").set("main", {});
+  col("drivers").set("9000000020", { name: "Agree Driver", mobile: "9000000020", kyc: "Approved", blacklisted: false, online: true, vehicleSpec: { type: "tata_ace", capacityKg: 700 } });
+  const r1 = await call({ ...admin, data: { ...base, driverMobile: "9000000020", customerMobile: "9876500001" } });
+  const a1 = r1 && r1.ok ? col("bookings").get(r1.bookingId) : null;
+  out.push([a1 && a1.fare === null && a1.systemFare === 750 && a1.fareFlow === "agree" && !a1.fareAgreedAt && a1.status === "Ongoing" && a1.driverMobile === "9000000020" ? "ok  " : "BUG?", "AGREED FARE mode: Admin-booked trip has no fare, a hidden systemFare and fareFlow agree", JSON.stringify(a1).slice(0, 140)]);
+  const r2 = await call({ ...admin, data: { ...fl, fleetVehicleId: "f1", scheduledFor: "2030-04-01 08:00", customerMobile: "9876500002" } });
+  const a2 = r2 && r2.ok ? col("bookings").get(r2.bookingId) : null;
+  out.push([a2 && a2.fare === null && a2.fareFlow === "agree" && a2.fleetBooking === true ? "ok  " : "BUG?", "AGREED FARE mode: a transporter's vehicle booking also starts without a fare", JSON.stringify(a2).slice(0, 140)]);
+  col("settings").set("main", { agreedFareMode: false });
   console.log(out.map((r) => r.join("  ")).join("\n"));
   process.exit(out.some((r) => r[0] !== "ok  ") ? 1 : 0);
 })();

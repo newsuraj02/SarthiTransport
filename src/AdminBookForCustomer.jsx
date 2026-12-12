@@ -12,6 +12,7 @@ import {
   C, LocationField, geocodeAddress, syncRouteDistance, buildRouteFareTable, categoryRouteFare, customerListCategoryOptions, vehicleCategoryText,
   gpsStatus, haversineKm, localDateKey, fmt, formatTripKm, getAdminRouteOverride,
 } from "./App.jsx";
+import { agreedFareModeOn } from "./agreedFareRules.js";
 import { useGoogleMaps } from "./googleMapsContext.jsx";
 import { adminBookForCustomer, adminRingDriver } from "./firebaseClient";
 import { categoryIndexForKg } from "./vehicleModels.js";
@@ -140,6 +141,10 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
   };
   const chosen = categoryIndex != null ? options.find((o) => o.index === categoryIndex) : null;
   const chosenFare = chosen ? fareFor(chosen.index) : null;
+  // AGREED FARE (owner 2026-12-13: "background those rates from everywhere"): while the mode is on the formula fare is a hidden number -- it is still computed (the booking carries it
+  // as the background `systemFare`) but Admin never sees it here; the fare is agreed on the call and entered on the trip's own fare screen.
+  const showFare = !agreedFareModeOn();
+  const fEn = showFare && chosenFare ? ` at ${fmt(chosenFare.fare)}` : "", fHi = showFare && chosenFare ? `${fmt(chosenFare.fare)} में ` : "", fMr = showFare && chosenFare ? `${fmt(chosenFare.fare)} मध्ये ` : "";
   const days = useMemo(() => advanceDays(lang), [lang]);
 
   const mobileOk = customerMobile.length === 10;
@@ -274,7 +279,7 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
                     <div data-admin-book-entered-weight-value className="text-sm font-extrabold min-w-0" style={{ color: pf.categoryKg ? C.ink : C.inkSoft }}>
                       {pf.categoryKg ? vehicleCategoryText(Math.min(Number(pf.categoryKg), 35000), lang) : T(lang, "Not entered", "भरा नहीं गया", "भरले नाही")}
                     </div>
-                    {chosenFare && chosenFare.fare > 0 && <div data-admin-book-entered-fare className="text-sm font-extrabold shrink-0" style={{ color: C.ink }}>{fmt(chosenFare.fare)}</div>}
+                    {showFare && chosenFare && chosenFare.fare > 0 && <div data-admin-book-entered-fare className="text-sm font-extrabold shrink-0" style={{ color: C.ink }}>{fmt(chosenFare.fare)}</div>}
                   </div>
                   {(returnTrip || when === "advance") && (
                     <div className="text-[10px] font-bold mt-0.5" style={{ color: C.inkSoft }}>
@@ -304,8 +309,8 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
               )}
               {!pf.categoryKg && (
                 <div data-admin-book-categories className="space-y-1">
-                  <div className={label} style={{ color: C.inkSoft }}>{T(lang, "Vehicle category (the fare the customer sees)", "गाड़ी की श्रेणी (ग्राहक को दिखने वाला भाड़ा)", "वाहन श्रेणी (ग्राहकाला दिसणारे भाडे)")}</div>
-                  {!placesReady && <div data-admin-book-fares-wait className="text-[10px]" style={{ color: C.inkSoft }}>{T(lang, "Fares show once Pickup and Drop are found on the map.", "पिकअप और ड्रॉप मैप पर मिलते ही भाड़ा दिखेगा।", "पिकअप आणि ड्रॉप नकाशावर मिळताच भाडे दिसेल.")}</div>}
+                  <div className={label} style={{ color: C.inkSoft }}>{showFare ? T(lang, "Vehicle category (the fare the customer sees)", "गाड़ी की श्रेणी (ग्राहक को दिखने वाला भाड़ा)", "वाहन श्रेणी (ग्राहकाला दिसणारे भाडे)") : T(lang, "Vehicle category", "गाड़ी की श्रेणी", "वाहन श्रेणी")}</div>
+                  {showFare && !placesReady && <div data-admin-book-fares-wait className="text-[10px]" style={{ color: C.inkSoft }}>{T(lang, "Fares show once Pickup and Drop are found on the map.", "पिकअप और ड्रॉप मैप पर मिलते ही भाड़ा दिखेगा।", "पिकअप आणि ड्रॉप नकाशावर मिळताच भाडे दिसेल.")}</div>}
                   {options.map((o) => {
                     const f = fareFor(o.index);
                     const on = categoryIndex === o.index;
@@ -315,8 +320,8 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
                         style={{ background: on ? "#E8F7EE" : C.bg, border: `1px solid ${on ? C.success : C.line}` }}>
                         <span className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{o.label}</span>
                         <span className="text-xs font-extrabold shrink-0 text-right" style={{ color: C.ink }}>
-                          {f && f.fare > 0 ? fmt(f.fare) : "—"}
-                          {f && f.returnFare != null && <span className="block text-[10px] font-semibold" style={{ color: C.inkSoft }}>{fmt(f.oneWayFare)} + {fmt(f.returnFare)} ↩</span>}
+                          {showFare ? (f && f.fare > 0 ? fmt(f.fare) : "—") : null}
+                          {showFare && f && f.returnFare != null && <span className="block text-[10px] font-semibold" style={{ color: C.inkSoft }}>{fmt(f.oneWayFare)} + {fmt(f.returnFare)} ↩</span>}
                         </span>
                       </button>
                     );
@@ -370,7 +375,7 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
                         {confirming && !confirming.fleetVehicleId && confirming.mobile === d.mobile && (
                           <div data-admin-book-confirm className="mt-2 rounded-lg p-2.5 space-y-2" style={{ background: "#FFF8E1", border: `1px solid ${C.marigoldDeep}` }}>
                             <div className="text-xs" style={{ color: C.ink }}>
-                              {confirming.ring ? T(lang, `Ring ${d.name} for ${customerName.trim()} (${customerMobile}) at ${fmt(chosenFare.fare)}? Only this driver's phone rings; he accepts it himself and nothing is assigned until he does. Other drivers who qualify can still see the open request in their app (no ring).`, `${customerName.trim()} (${customerMobile}) के लिए ${d.name} को ${fmt(chosenFare.fare)} में घंटी भेजें? सिर्फ़ इसी ड्राइवर के फ़ोन पर घंटी बजेगी; वह खुद स्वीकार करेगा, तब तक कुछ असाइन नहीं होता। बाकी योग्य ड्राइवर रिक्वेस्ट अपने ऐप में देख सकते हैं (घंटी नहीं)।`, `${customerName.trim()} (${customerMobile}) साठी ${d.name} ला ${fmt(chosenFare.fare)} मध्ये रिंग करायची? फक्त याच ड्रायव्हरच्या फोनवर रिंग वाजेल; तो स्वतः स्वीकारेल, तोपर्यंत काहीही नियुक्त होत नाही. इतर पात्र ड्रायव्हर विनंती त्यांच्या अ‍ॅपमध्ये पाहू शकतात (रिंग नाही).`) : T(lang, `Book ${d.name} for ${customerName.trim()} (${customerMobile}) at ${fmt(chosenFare.fare)}? Only if the driver agreed on the call. The customer pays the driver directly.`, `${customerName.trim()} (${customerMobile}) के लिए ${d.name} को ${fmt(chosenFare.fare)} में बुक करें? सिर्फ़ तब जब ड्राइवर कॉल पर मान गया हो। ग्राहक ड्राइवर को सीधे भुगतान करेगा।`, `${customerName.trim()} (${customerMobile}) साठी ${d.name} ला ${fmt(chosenFare.fare)} मध्ये बुक करायचे? फक्त ड्रायव्हरने कॉलवर होकार दिला असेल तरच. ग्राहक ड्रायव्हरला थेट पैसे देईल.`)}
+                              {confirming.ring ? T(lang, `Ring ${d.name} for ${customerName.trim()} (${customerMobile})${fEn}? Only this driver's phone rings; he accepts it himself and nothing is assigned until he does. Other drivers who qualify can still see the open request in their app (no ring).`, `${customerName.trim()} (${customerMobile}) के लिए ${d.name} को ${fHi}घंटी भेजें? सिर्फ़ इसी ड्राइवर के फ़ोन पर घंटी बजेगी; वह खुद स्वीकार करेगा, तब तक कुछ असाइन नहीं होता। बाकी योग्य ड्राइवर रिक्वेस्ट अपने ऐप में देख सकते हैं (घंटी नहीं)।`, `${customerName.trim()} (${customerMobile}) साठी ${d.name} ला ${fMr}रिंग करायची? फक्त याच ड्रायव्हरच्या फोनवर रिंग वाजेल; तो स्वतः स्वीकारेल, तोपर्यंत काहीही नियुक्त होत नाही. इतर पात्र ड्रायव्हर विनंती त्यांच्या अ‍ॅपमध्ये पाहू शकतात (रिंग नाही).`) : T(lang, `Book ${d.name} for ${customerName.trim()} (${customerMobile})${fEn}? Only if the driver agreed on the call. The customer pays the driver directly.`, `${customerName.trim()} (${customerMobile}) के लिए ${d.name} को ${fHi}बुक करें? सिर्फ़ तब जब ड्राइवर कॉल पर मान गया हो। ग्राहक ड्राइवर को सीधे भुगतान करेगा।`, `${customerName.trim()} (${customerMobile}) साठी ${d.name} ला ${fMr}बुक करायचे? फक्त ड्रायव्हरने कॉलवर होकार दिला असेल तरच. ग्राहक ड्रायव्हरला थेट पैसे देईल.`)}
                             </div>
                             <div className="flex gap-2">
                               <button type="button" disabled={working} data-admin-book-confirm-yes onClick={confirming.ring ? doRing : doBook} className="flex-1 rounded-lg py-2 text-xs font-extrabold" style={{ background: working ? "#E5EAF2" : C.success, color: working ? "#9AA3B0" : "#fff" }}>{working ? (confirming.ring ? T(lang, "Ringing…", "घंटी भेज रहे हैं…", "रिंग करत आहे…") : T(lang, "Booking…", "बुक हो रहा है…", "बुक होत आहे…")) : confirming.ring ? T(lang, "Yes, ring", "हाँ, घंटी भेजें", "हो, रिंग करा") : T(lang, "Yes, book", "हाँ, बुक करें", "हो, बुक करा")}</button>
@@ -405,7 +410,7 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
                       {confirming && confirming.fleetVehicleId === v.id && (
                         <div data-admin-book-confirm className="mt-2 rounded-lg p-2.5 space-y-2" style={{ background: "#FFF8E1", border: `1px solid ${C.marigoldDeep}` }}>
                           <div className="text-xs" style={{ color: C.ink }}>
-                            {T(lang, `Book ${confirming.name} for ${customerName.trim()} (${customerMobile}) at ${fmt(chosenFare.fare)}? Only if the owner / driver agreed on the call. The customer pays the driver directly.`, `${customerName.trim()} (${customerMobile}) के लिए ${confirming.name} को ${fmt(chosenFare.fare)} में बुक करें? सिर्फ़ तब जब मालिक / ड्राइवर कॉल पर मान गया हो। ग्राहक ड्राइवर को सीधे भुगतान करेगा।`, `${customerName.trim()} (${customerMobile}) साठी ${confirming.name} ला ${fmt(chosenFare.fare)} मध्ये बुक करायचे? फक्त मालक / ड्रायव्हरने कॉलवर होकार दिला असेल तरच. ग्राहक ड्रायव्हरला थेट पैसे देईल.`)}
+                            {T(lang, `Book ${confirming.name} for ${customerName.trim()} (${customerMobile})${fEn}? Only if the owner / driver agreed on the call. The customer pays the driver directly.`, `${customerName.trim()} (${customerMobile}) के लिए ${confirming.name} को ${fHi}बुक करें? सिर्फ़ तब जब मालिक / ड्राइवर कॉल पर मान गया हो। ग्राहक ड्राइवर को सीधे भुगतान करेगा।`, `${customerName.trim()} (${customerMobile}) साठी ${confirming.name} ला ${fMr}बुक करायचे? फक्त मालक / ड्रायव्हरने कॉलवर होकार दिला असेल तरच. ग्राहक ड्रायव्हरला थेट पैसे देईल.`)}
                           </div>
                           <div className="flex gap-2">
                             <button type="button" disabled={working} data-admin-book-confirm-yes onClick={doBook} className="flex-1 rounded-lg py-2 text-xs font-extrabold" style={{ background: working ? "#E5EAF2" : C.success, color: working ? "#9AA3B0" : "#fff" }}>{working ? T(lang, "Booking…", "बुक हो रहा है…", "बुक होत आहे…") : T(lang, "Yes, book", "हाँ, बुक करें", "हो, बुक करा")}</button>

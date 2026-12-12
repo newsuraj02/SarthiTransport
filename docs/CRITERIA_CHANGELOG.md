@@ -1183,3 +1183,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-12 -- N93: customer activity steps carry no system fare (recorder + timeline strip)
 - changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking, code:src/customerFlow.js#conciseTimeline
 - added (1): code:src/customerFlow.js#FARE_TAIL
+
+## 2026-12-12 -- N94: system fare in the background in Admin too; Admin-booked / rung trips start in the agreed-fare flow
+- changed (16): fn:adminBookForCustomer, fn:adminRingDriver, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/adminBooking.js#buildAdminBookingDoc, code:functions/adminBooking.js#buildAdminRingDoc, code:functions/index.js#fn:adminBookForCustomer, code:functions/index.js#fn:adminRingDriver, code:scripts/serverTests/adminBookForCustomer.cjs, code:scripts/serverTests/adminRingDriver.cjs, code:scripts/verifyInvariants.mjs#checks, code:src/AdminBookForCustomer.jsx#imports, code:src/AdminBookForCustomer.jsx#AdminBookForCustomer, code:src/AdminPanel.jsx#AdminFareInfo, code:src/AdminPanel.jsx#AdminFinance, code:src/App.jsx#DriverHistory
+- added (2): code:functions/adminBooking.js#fareFields, code:functions/index.js#agreedFareModeOnServer

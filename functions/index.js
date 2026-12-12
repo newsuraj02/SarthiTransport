@@ -1784,6 +1784,11 @@ exports.adminDeleteBookings = onCall({ region: "asia-south1", timeoutSeconds: 54
 // driver (status Ongoing, driver + vehicle filled in, pickup OTP made -- what the driver's own Accept would produce), so nobody else is rung and the ring code is not
 // involved at all. The customer pays the driver directly (`paymentBy: "customer"`); nothing is charged to Admin. Decisions live in functions/adminBooking.js.
 // Written with the Admin SDK, so firestore.rules need no change (a customer / driver session still cannot create a booking for someone else).
+// AGREED FARE mode on the server (same rule as the apps, src/agreedFareRules.js): ON unless settings/main.agreedFareMode is explicitly false; a failed read counts as ON (the safe side: no fare is shown).
+async function agreedFareModeOnServer() {
+  try { const s = await db.collection("settings").doc("main").get(); return !(s.exists && s.data().agreedFareMode === false); }
+  catch (e) { console.error("[agreedFareMode] read failed:", e.message); return true; }
+}
 exports.adminBookForCustomer = onCall({ region: "asia-south1" }, async (request) => {
   if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
   const checked = validateAdminBookingInput(request.data);
@@ -1827,7 +1832,8 @@ exports.adminBookForCustomer = onCall({ region: "asia-south1" }, async (request)
   if (block) return { ok: false, reason: block, message: "That " + (v.fleetVehicleId ? "vehicle" : "driver") + " cannot take this trip (" + block.replace(/^(driver|vehicle)_/, "").replace(/_/g, " ") + ")." };
 
   const stamp = FieldValue.serverTimestamp();
-  const doc = buildAdminBookingDoc(v, driver, stamp, fleet);
+  const agree = await agreedFareModeOnServer();
+  const doc = buildAdminBookingDoc(v, driver, stamp, fleet, agree);
   let bookingId = null;
   for (let attempt = 0; attempt < 6 && !bookingId; attempt++) {
     const id = "TS-" + crypto.randomInt(10000, 100000);
@@ -1887,7 +1893,7 @@ exports.adminRingDriver = onCall({ region: "asia-south1", timeoutSeconds: 60 }, 
   if (!driver.fcmToken) return { ok: false, reason: "no_push_token", message: "This driver's phone has no push token (the app was not opened since install, or he logged out), so it cannot ring. Call him instead." };
 
   const stamp = FieldValue.serverTimestamp();
-  const doc = buildAdminRingDoc(v, stamp);
+  const doc = buildAdminRingDoc(v, stamp, await agreedFareModeOnServer());
   // Would the driver's own app list this load, and would the normal ring pick him? One rule for both (tripLock.js). The app-open test is done separately below.
   const mine = [...ongoing];
   const verdict = evaluateNewLoadDriver(driver, { ...doc, createdAt: null, pendingDriverName: null }, { mine, hasLoadConflict, notificationLockHours, haversineKm, isAppOpen: () => false, fleetVehicles: [], fleetMine: () => [] });
