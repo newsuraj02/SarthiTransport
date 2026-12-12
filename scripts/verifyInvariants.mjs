@@ -1394,6 +1394,11 @@ const checks = [
     let real = true; for (const t of ["adminBookForCustomer.cjs", "adminRingDriver.cjs"]) { try { execFileSync(process.execPath, [join(root, "scripts", "serverTests", t)], { stdio: "pipe", cwd: join(root, "functions") }); } catch (e) { real = false; console.error("   " + t + " failed:\n" + String(e.stdout || "")); } }
     return a && b && c && real;
   }],
+  ["A FARE SHOWS ONLY ONCE IT EXISTS (owner 2026-12-13: 'it only shows after it is entered in the Agreed Fare price'): no Fare tile / Transaction Amount block / dash placeholder for a trip whose fare is not agreed yet -- customer ride card, customer ride history card, driver trip history, Admin delete-rides list", () => {
+    const app = stripComments(read("src/App.jsx"), "App.jsx"), adm = stripComments(read("src/AdminPanel.jsx"), "AdminPanel.jsx");
+    return app.includes('...(b.fare ? [{ icon: <IndianRupee size={14} color={C.navy} />, label: T("Fare", "भाडे", "भाड़ा"), value: fmt(b.fare), strong: true }] : []),') && !app.includes('b.fare ? fmt(b.fare) : "—"')
+      && app.includes('{b.fare ? <span className="text-lg font-bold"') && app.includes('(t.fare != null ? fmt(t.fare) : "")') && adm.includes('{b.fare != null ? fmt(b.fare) : ""}</span>') && !adm.includes('fmt(b.fare) : "—"');
+  }],
   ["frozen Cloud Functions still exported", () => ["mintLocationServiceToken", "onDirectRequestBroadcast", "ringAck", "onBookingTaken", "sendTestRing"].every((n) => fns.includes(`exports.${n} =`))],
   ["frozen native files still present", () => ["LocationTrackerService", "LocationTrackerPlugin", "PowerBridgePlugin", "FusedLocationBridgePlugin", "ApnaApplication", "LoadWatcher", "PushTokenSync", "NativePushPlugin", "AppFirebaseMessagingService", "RingingBookingActivity", "RingingBridgePlugin"].every((n) => existsSync(join(root, `android/app/src/main/java/com/apnatransport/app/${n}.java`)))],
   ["frozen manifest entries still present", () => [".LocationTrackerService", ".AppFirebaseMessagingService", ".ApnaApplication", "RingingBookingActivity"].every((n) => manifest.includes(n))],

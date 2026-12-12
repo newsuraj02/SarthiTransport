@@ -7963,7 +7963,8 @@ function BookedVehiclePanel({ b, v, VEHICLES, driverVehicle, drivers, lang }) {
 
   const tiles = [
     { icon: <Navigation size={14} color={C.navy} />, label: liveCaption, value: liveLabel, strong: true },
-    { icon: <IndianRupee size={14} color={C.navy} />, label: T("Fare", "भाडे", "भाड़ा"), value: b.fare ? fmt(b.fare) : "—", strong: true },
+    // AGREED FARE (owner 2026-12-13: "it only shows after it is entered in the Agreed Fare price"): no Fare tile -- not even an empty dash -- until a fare exists.
+    ...(b.fare ? [{ icon: <IndianRupee size={14} color={C.navy} />, label: T("Fare", "भाडे", "भाड़ा"), value: fmt(b.fare), strong: true }] : []),
     { icon: <Truck size={14} color={C.navy} />, label: T("Category", "श्रेणी", "श्रेणी"), value: bookingCategoryText(b, lang) || "—" },
     { icon: <Weight size={14} color={C.navy} />, label: T("Vehicle capacity", "गाड़ी की क्षमता", "गाडीची क्षमता"), value: formatKgLabel(capacityKg, lang) || "—" },
     ...(b.weightIsCapacity ? [] : [{ icon: <Weight size={14} color={C.navy} />, label: T("Your load", "तुमचे वजन", "आपका वज़न"), value: formatKgLabel(b.weight, lang) || "—" }]),
@@ -8287,8 +8288,8 @@ function CustomerHistory({ bookings, vehicleTypes, rateBooking, lang }) {
             <RouteLine pickup={b.pickup} drop={b.drop} lang={lang} />
             <div className="flex items-center justify-between mt-2">
               <div>
-                <div className="text-[9px] font-semibold" style={{ color: C.inkSoft }}>{lang === "en" ? "Transaction Amount" : lang === "mr" ? "व्यवहार रक्कम" : "लेन-देन राशि"}</div>
-                <span className="text-lg font-bold" style={{ color: C.ink, fontFamily: monoFont }}>{b.fare ? fmt(b.fare) : "—"}</span>
+                {b.fare ? <div className="text-[9px] font-semibold" style={{ color: C.inkSoft }}>{lang === "en" ? "Transaction Amount" : lang === "mr" ? "व्यवहार रक्कम" : "लेन-देन राशि"}</div> : null}
+                {b.fare ? <span className="text-lg font-bold" style={{ color: C.ink, fontFamily: monoFont }}>{fmt(b.fare)}</span> : null}
                 {b.distance != null && <span className="text-[11px] font-semibold" style={{ color: C.inkSoft }}>{" · "}{formatTripKm(b.distance, lang)}</span>}
               </div>
               {b.status === "Completed" && (
@@ -10503,7 +10504,7 @@ function DriverHistory({ tripLog, driver, lang }) {
             <div className="flex items-center justify-between gap-2">
               <div className="text-sm font-bold min-w-0" style={{ color: C.ink }}>{t.pickup} → {t.drop}</div>
               <div className="text-sm font-extrabold shrink-0 rounded-full px-2.5 py-1" style={{ color: t.status === "Cancelled" ? C.safety : C.success, background: t.status === "Cancelled" ? "rgba(255,42,42,0.10)" : "rgba(0,168,84,0.10)", fontFamily: monoFont }}>
-                {t.status === "Cancelled" ? (lang === "en" ? "Cancelled" : lang === "mr" ? "रद्द" : "रद्द") : (t.fare != null ? fmt(t.fare) : "—")}
+                {t.status === "Cancelled" ? (lang === "en" ? "Cancelled" : lang === "mr" ? "रद्द" : "रद्द") : (t.fare != null ? fmt(t.fare) : "")}
               </div>
             </div>
             {/* No commission line here — commission is deliberately held at

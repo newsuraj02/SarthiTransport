@@ -4479,7 +4479,7 @@ function AdminFinance({ commissionPct, setCommissionPct, bonusPct, setBonusPct, 
                   <span className="block text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{b.pickup} → {b.drop}</span>
                   <span className="block text-[11px] font-semibold" style={{ color: C.inkSoft }}>{rideMs(b) ? localDateKey(new Date(rideMs(b))) : "—"} · {b.status === "Cancelled" ? (lang === "en" ? "Cancelled" : lang === "mr" ? "रद्द" : "रद्द") : (lang === "en" ? "Completed" : lang === "mr" ? "पूर्ण" : "पूरी हुई")}{b.customerName ? ` · ${b.customerName}` : ""}{b.driverName ? ` · ${b.driverName}` : ""}</span>
                 </span>
-                <span className="text-xs font-bold shrink-0" style={{ fontFamily: monoFont, color: C.ink }}>{b.fare != null ? fmt(b.fare) : "—"}</span>
+                <span className="text-xs font-bold shrink-0" style={{ fontFamily: monoFont, color: C.ink }}>{b.fare != null ? fmt(b.fare) : ""}</span>
               </label>
             ))}
           </div>
