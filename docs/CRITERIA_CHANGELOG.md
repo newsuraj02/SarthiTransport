@@ -1167,3 +1167,8 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- Fleet dispatch message: only pickup, drop and the trip link, no numbers (N89)
 - changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/fleetDispatch.js, code:functions/index.js#sendFleetDispatch, code:scripts/verifyInvariants.mjs#checks, code:src/FleetOwner.jsx#FleetSendBar, code:src/fleetDispatch.js
+
+## 2026-12-12 -- Rate tools in the background (RATE_TOOLS_ACTIVE=false): fares ignore saved rates / market % / diesel / Set Fare; new Saved Routes list (routeAverages) with the server-side average; rules for routeAverages (N90)
+- changed (18): file:firestore.rules, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:firestore.rules, code:functions/agreedFare.js#AUTO_MIN_TRIPS, code:functions/agreedFare.js#register, code:functions/agreedFare.js#exportsList, code:scripts/serverTests/agreedFare.cjs, code:scripts/verifyInvariants.mjs#imports, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminRatesDiesel, code:src/AdminPanel.jsx#AdminPanel, code:src/App.jsx#imports, code:src/App.jsx#EN_LABELS, code:src/App.jsx#MR_LABELS, code:src/App.jsx#DriverApp, code:src/App.jsx#App
+- added (5): code:functions/agreedFare.js#planRouteAverage, code:src/AdminPanel.jsx#AdminRouteAverages, code:src/App.jsx#NO_SAVED_RATES, code:scripts/rulesTest/routeAverages.mjs, code:src/rateTools.js
+- removed (3): code:functions/agreedFare.js#matchRadiusKm, code:functions/agreedFare.js#rowNear, code:functions/agreedFare.js#planAutoRoute

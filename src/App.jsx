@@ -50,6 +50,8 @@ import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessag
 import { applyAgreedFareMode, agreedFareModeOn, agreeFareNeeded, agreedFareStripNeeded } from "./agreedFareRules.js";
 import { AgreeFare, AgreedFareStrip } from "./AgreeFare.jsx";
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
+import { RATE_TOOLS_ACTIVE } from "./rateTools.js";
+const NO_SAVED_RATES = []; // stable empty list handed to every fare consumer while the rate tools are in the background
 import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, sendTestRing, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress, adminDeleteBookings } from "./firebaseClient";
 import { registerPlugin, Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
@@ -292,12 +294,12 @@ function advanceDayLabel(offset, lang) {
 export const EN_LABELS = {
   fleet: "Live Dashboard", drivers: "Drivers", settings: "Settings",
   finance: "Finance", notify: "Notify", customers: "Customers",
-  bookings: "Bookings", rates: "Rates & Diesel", changelog: "Change Log",
+  bookings: "Bookings", rates: RATE_TOOLS_ACTIVE ? "Rates & Diesel" : "Saved Routes", changelog: "Change Log",
 };
 export const MR_LABELS = {
   fleet: "लाइव्ह डॅशबोर्ड", drivers: "ड्रायव्हर", settings: "सेटिंग्स",
   finance: "फायनान्स", notify: "सूचना पाठवा", customers: "कस्टमर",
-  bookings: "बुकिंग्स", rates: "रेट्स व डिझेल", changelog: "चेंज लॉग",
+  bookings: "बुकिंग्स", rates: RATE_TOOLS_ACTIVE ? "रेट्स व डिझेल" : "सेव्ह केलेले रूट्स", changelog: "चेंज लॉग",
 };
 
 // Default business-expense categories for Admin's Expenses tab — admin can
@@ -11614,7 +11616,7 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
           only role that needs a second top-right action. */}
       {/* Owner 2026-10-29: Set Fare lives ONLY on the driver's main (idle home)
           page -- not on Wallet, My Trips, Advance rides, Profile or an active trip. */}
-      {realHamburgerVisible && (
+      {RATE_TOOLS_ACTIVE && realHamburgerVisible && (
         <button onClick={() => setSetFareOpen(true)}
           className="fixed z-50 h-9 pl-2.5 pr-3 rounded-full flex items-center gap-1 shadow-lg"
           style={{ background: C.navy, right: 56, top: "calc(env(safe-area-inset-top, 0px) + 12px)" }}>
@@ -11622,7 +11624,7 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
           <span className="text-xs font-bold" style={{ color: "#fff" }}>{lang === "en" ? "Set Fare" : lang === "mr" ? "भाडे सेट करा" : "किराया सेट करें"}</span>
         </button>
       )}
-      {setFareOpen && <SetFareForm driver={driver} fleetVehicles={fleetVehicles} routeFares={routeFares} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} fareTiers={fareTiers} lang={lang} onClose={() => setSetFareOpen(false)} />}
+      {RATE_TOOLS_ACTIVE && setFareOpen && <SetFareForm driver={driver} fleetVehicles={fleetVehicles} routeFares={routeFares} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} fareTiers={fareTiers} lang={lang} onClose={() => setSetFareOpen(false)} />}
       {/* Owner 2026-10-31: the hamburger row is FIXED at the top (outside the scrolling area). */}
         {realHamburgerVisible && (
           <div className="relative z-20 shrink-0 flex items-center justify-between gap-2 px-5 pt-3 pb-1" style={{ background: C.bg }}>
@@ -12310,7 +12312,7 @@ export default function App() {
   // covers a settings/main doc created before this field existed.
   const returnPct = settings.returnPct ?? 15;
   // Market rate change (owner 2026-11-05): applied at the root, during render, BEFORE any child computes a fare, so every screen quotes the same adjusted formula rate.
-  const marketAdjustPct = clampMarketAdjustPct(settings.marketAdjustPct ?? 0);
+  const marketAdjustPct = RATE_TOOLS_ACTIVE ? clampMarketAdjustPct(settings.marketAdjustPct ?? 0) : 0; // rate tools in the background (owner 2026-12-13): the saved market % is ignored (0 = the plain formula)
   applyMarketAdjustPct(marketAdjustPct);
   const agreedFareMode = settings.agreedFareMode !== false; // AGREED FARE (owner 2026-12-12): ON BY DEFAULT ("I want it on default"); Admin -> Rates switch is only the emergency OFF (an explicit false)
   applyAgreedFareMode(agreedFareMode);
@@ -12333,7 +12335,7 @@ export default function App() {
   // live price has to be readable on every customer's own device, not
   // just sit in one admin's browser localStorage) -- `?? DIESEL_BASELINE...`
   // covers a settings/main doc created before this field existed.
-  const dieselPricePerLitre = settings.dieselPricePerLitre ?? DIESEL_BASELINE_PRICE_PER_LITRE;
+  const dieselPricePerLitre = RATE_TOOLS_ACTIVE ? (settings.dieselPricePerLitre ?? DIESEL_BASELINE_PRICE_PER_LITRE) : DIESEL_BASELINE_PRICE_PER_LITRE; // rate tools in the background: the live diesel price is ignored (baseline = no diesel adjustment)
   // ratesDieselBase: the diesel price rates saved BEFORE they carried a stamp stand at -- written once, with the first change.
   const setDieselPricePerLitre = (v) => patchDoc("settings", "main", { dieselPricePerLitre: typeof v === "function" ? v(dieselPricePerLitre) : v, ...(settings.ratesDieselBase == null ? { ratesDieselBase: dieselPricePerLitre } : {}) }).catch((e) => console.error(e));
   const setCommissionPct = (v) => patchDoc("settings", "main", { commissionPct: typeof v === "function" ? v(commissionPct) : v }).catch((e) => console.error(e));
@@ -12373,7 +12375,7 @@ export default function App() {
   // driver phone number in its driverMobile field — writes are further
   // scoped to the owning driver (or Admin) in firestore.rules.
   const [routeFares, setRouteFares] = useState([]);
-  useEffect(() => (firestoreReady ? subscribeCollection("routeFares", setRouteFares, null) : undefined), authDeps);
+  useEffect(() => (firestoreReady && RATE_TOOLS_ACTIVE ? subscribeCollection("routeFares", setRouteFares, null) : undefined), authDeps); // driver Set Fare entries: only read while the rate tools are active
   // FLEET OWNERS (owner 2026-11-08): the public part of every fleet vehicle (every signed-in user: the customer's vehicle list counts them) and the PRIVATE part (driver
   // name + phone, vehicle number, document photos) only for the owner themself (scoped query) and Admin. See src/FleetOwner.jsx and firestore.rules.
   const [fleetVehicles, setFleetVehicles] = useState([]);
@@ -12423,9 +12425,9 @@ export default function App() {
   // permission error here previously just vanished into the console with
   // adminRouteFares silently stuck at its initial [].
   const [adminRouteFaresError, setAdminRouteFaresError] = useState(null);
-  const adminRouteFares = useMemo(() => applyDieselToSavedRates(applyMarketToSavedRates(adminRouteFaresRaw, marketAdjustPct, settings.ratesMarketBase), dieselPricePerLitre, settings.ratesDieselBase), [adminRouteFaresRaw, marketAdjustPct, settings.ratesMarketBase, dieselPricePerLitre, settings.ratesDieselBase]);
+  const adminRouteFares = useMemo(() => !RATE_TOOLS_ACTIVE ? NO_SAVED_RATES : applyDieselToSavedRates(applyMarketToSavedRates(adminRouteFaresRaw, marketAdjustPct, settings.ratesMarketBase), dieselPricePerLitre, settings.ratesDieselBase), [adminRouteFaresRaw, marketAdjustPct, settings.ratesMarketBase, dieselPricePerLitre, settings.ratesDieselBase]);
   useEffect(() => {
-    if (!firestoreReady) return undefined;
+    if (!firestoreReady || !RATE_TOOLS_ACTIVE) return undefined; // rate tools in the background: nothing reads the saved rates
     let timer = null;
     let latest = null;
     const unsub = subscribeCollection("adminRouteFares", (data) => {
@@ -12485,6 +12487,9 @@ export default function App() {
   // Only Admin needs the full customer list (profile/address oversight).
   const [allCustomers, setAllCustomers] = useState([]);
   useEffect(() => (firestoreReady && role === "admin" && adminAuth ? subscribeCollection("customers", setAllCustomers, null) : undefined), authDeps);
+  // The NEW Saved Routes list (owner 2026-12-13): average agreed fares per route, written by the server, read only by Admin (display only -- no fare reads it).
+  const [routeAverages, setRouteAverages] = useState([]);
+  useEffect(() => (firestoreReady && role === "admin" && adminAuth ? subscribeCollection("routeAverages", setRouteAverages, null) : undefined), authDeps);
   // Customer flow sessions (owner 2026-11-12): every tap / step the customers make, newest 400 sessions, Admin only (see src/customerFlow.js).
   const [flowSessions, setFlowSessions] = useState([]);
   useEffect(() => (firestoreReady && role === "admin" && adminAuth ? subscribeRecent("customerFlow", setFlowSessions, "updatedAt", 400) : undefined), authDeps);
@@ -13508,7 +13513,7 @@ export default function App() {
             <Suspense fallback={<AdminLoadingFallback />}>
               <AdminPanel deleteEveryRide={deleteEveryRide} deleteRideIds={deleteRideIds} flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} drivers={drivers} customers={allCustomers} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} bookings={bookings} tripLog={tripLog} deleteAllRideHistory={deleteAllRideHistory} deleteSelectedRides={deleteSelectedRides} toggleBlacklist={toggleBlacklist} deleteDriver={deleteDriver} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock}
                 commissionPct={commissionPct} setCommissionPct={setCommissionPct} minWallet={minWallet} setMinWallet={setMinWallet}
-                returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode}
+                returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} routeAverages={routeAverages} routeAverages={routeAverages}
                 dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre}
                 bonusPct={bonusPct} setBonusPct={setBonusPct} latestVersionCode={settings.latestVersionCode} setLatestVersionCode={setLatestVersionCode} updateUrl={settings.updateUrl} setUpdateUrl={setUpdateUrl}
                

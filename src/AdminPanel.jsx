@@ -7,6 +7,7 @@
 // one of the imports here.
 import React, { useState, useEffect, useRef } from "react";
 import { useAppBadge, badgeTotal } from "./appBadge.js";
+import { RATE_TOOLS_ACTIVE } from "./rateTools.js";
 import CountPill from "./CountPill.jsx";
 import {
   Activity, AlertTriangle, BarChart3, Bell, Calculator, CalendarCheck, Camera, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock,
@@ -2057,6 +2058,66 @@ function judgeRate(driverQuote, systemRate) {
 }
 const JUDGE_COLOR = { ok: C.success, warn: C.marigoldDeep, bad: C.safety };
 
+// THE NEW SAVED ROUTES (owner 2026-12-13: "Create a new Saved Route (Admin) to save the route fare prices that we are going to fetch from the bookings and average those to save the rate in
+// database"): one row per route + vehicle category = the average of the newest (up to) 5 completed agreed-fare trips (at least 3; the server, functions/agreedFare.js planRouteAverage).
+// For Admin's information ONLY: no fare reads this list. Remove = deletes the row; the next completed trip on that route writes it again.
+function AdminRouteAverages({ routeAverages, fareTiers, lang }) {
+  const T = (en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
+  const [confirmId, setConfirmId] = useState(null);
+  const rows = [...(routeAverages || [])].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const when = (ms) => { if (!ms) return ""; const d = new Date(ms); return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`; };
+  return (
+    <div data-route-averages>
+      <div className="flex items-center justify-between mb-1">
+        <h3 className="text-base font-extrabold" style={{ color: C.ink }}>{T("Saved Routes", "सेव किए रूट्स", "सेव्ह केलेले रूट्स")} · {rows.length}</h3>
+      </div>
+      <p className="text-[11px] mb-3" style={{ color: C.inkSoft }}>
+        {T("Average of the agreed fares of the last 5 completed trips on the same route and vehicle category (needs at least 3 trips). For information only -- it does not set any price.",
+          "एक ही रूट और गाड़ी की श्रेणी की पिछली 5 पूरी हुई ट्रिप के तय किराये का औसत (कम से कम 3 ट्रिप चाहिए)। सिर्फ जानकारी के लिए — इससे कोई भाड़ा तय नहीं होता।",
+          "एकाच रूट आणि गाडी श्रेणीच्या शेवटच्या 5 पूर्ण ट्रिपच्या ठरलेल्या भाड्याची सरासरी (किमान 3 ट्रिप लागतात). फक्त माहितीसाठी — यामुळे कोणताही दर ठरत नाही.")}
+      </p>
+      {rows.length === 0 ? (
+        <p data-route-averages-empty className="text-xs text-center py-8 rounded-xl" style={{ color: C.inkSoft, background: C.paper, border: `1px solid ${C.line}` }}>
+          {T("No route saved yet. A route appears after 3 completed trips with an agreed fare on it.", "अभी कोई रूट सेव नहीं है। किसी रूट पर तय किराये वाली 3 पूरी ट्रिप होने पर वह यहाँ दिखेगा।", "अजून कोणताही रूट सेव्ह नाही. तय भाड्याच्या 3 पूर्ण ट्रिप झाल्यावर रूट येथे दिसेल.")}
+        </p>
+      ) : (
+        <SearchableList items={rows} lang={lang}
+          placeholder={T("Search by pickup or drop...", "पिकअप या ड्रॉप से खोजें...", "पिकअप किंवा ड्रॉपने शोधा...")}
+          textOf={(r) => [r.pickupName, r.dropName].filter(Boolean).join(" ")}
+          renderItem={(r) => (
+            <div key={r.id} data-route-average-row className="rounded-xl p-3 mb-2" style={{ background: C.paper, border: `1.5px solid ${C.line}` }}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold break-words" style={{ color: C.ink }}>{r.pickupName}</div>
+                  <div className="text-xs font-bold break-words" style={{ color: C.ink }}>→ {r.dropName}</div>
+                  <div className="text-[11px] mt-0.5 break-words" style={{ color: C.inkSoft }}>{savedRateCategoryText(r, fareTiers, lang)}{r.estimatedKm != null ? ` · ${formatTripKm(r.estimatedKm, lang)}` : ""}</div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="text-lg font-black" style={{ color: C.navy }}>{fmt(r.avgFare)}</div>
+                  <div className="text-[10px] font-bold" style={{ color: C.inkSoft }}>{T("average", "औसत", "सरासरी")}</div>
+                </div>
+              </div>
+              <div className="text-[11px] mt-1.5" style={{ color: C.inkSoft }}>
+                {T(`Average of ${r.tripCount} agreed fares`, `${r.tripCount} तय किरायों का औसत`, `${r.tripCount} ठरलेल्या भाड्यांची सरासरी`)} · {T("lowest", "सबसे कम", "सर्वात कमी")} {fmt(r.minFare)} · {T("highest", "सबसे ज़्यादा", "सर्वात जास्त")} {fmt(r.maxFare)}
+                {r.updatedAt ? ` · ${when(r.updatedAt)}` : ""}
+              </div>
+              <div className="flex items-center justify-end gap-2 mt-2">
+                {confirmId === r.id ? (
+                  <>
+                    <button onClick={() => { removeDoc("routeAverages", r.id).catch((e) => console.error(e)); setConfirmId(null); }} className="text-xs font-bold px-3 py-2 rounded-lg" style={{ color: "#fff", background: C.safety }}>{T("Remove", "हटाएं", "काढा")}</button>
+                    <button onClick={() => setConfirmId(null)} className="text-xs font-bold px-3 py-2 rounded-lg" style={{ color: C.inkSoft, background: C.paper, border: `1px solid ${C.line}` }}>{T("Cancel", "रद्द करें", "रद्द करा")}</button>
+                  </>
+                ) : (
+                  <button onClick={() => setConfirmId(r.id)} className="text-[11px] font-bold px-3 py-2 rounded-lg" style={{ color: C.safety, background: C.paper, border: `1px solid ${C.safety}` }}>{T("Remove", "हटाएं", "काढा")}</button>
+                )}
+              </div>
+            </div>
+          )} />
+      )}
+    </div>
+  );
+}
+
 // Rates & Diesel tab -- the diesel price control (moved out of the Live
 // Dashboard's "Driver Ride Entries" drill-down tile, see AdminFleet) plus
 // AdminRouteFares below it. Persistent tab now, not a drill-down, so no
@@ -2105,7 +2166,7 @@ function AdminAgreedFareSwitch({ on, setOn, lang }) {
   );
 }
 
-function AdminRatesDiesel({ agreedFareMode = false, setAgreedFareMode, routeFares, adminRouteFares, adminRouteFaresError, fareTiers, drivers, returnPct, setReturnPct, marketAdjustPct = 0, setMarketAdjustPct, lang, dieselPricePerLitre, setDieselPricePerLitre }) {
+function AdminRatesDiesel({ routeAverages, agreedFareMode = false, setAgreedFareMode, routeFares, adminRouteFares, adminRouteFaresError, fareTiers, drivers, returnPct, setReturnPct, marketAdjustPct = 0, setMarketAdjustPct, lang, dieselPricePerLitre, setDieselPricePerLitre }) {
   // Global fuel-price control -- two separate effects, both from the same
   // Save tap, since there are two separate kinds of fare that need it:
   // 1. Live quotes (calculateFare in App.jsx, used by every route with no
@@ -2177,6 +2238,8 @@ function AdminRatesDiesel({ agreedFareMode = false, setAgreedFareMode, routeFare
   return (
     <div>
       {setAgreedFareMode && <AdminAgreedFareSwitch on={agreedFareMode} setOn={setAgreedFareMode} lang={lang} />}
+      {/* Owner 2026-12-13: the Diesel control, the Rate Calculator and the OLD Saved Routes are in the BACKGROUND (src/rateTools.js) -- not shown, and the fare engine ignores what they saved. */}
+      {RATE_TOOLS_ACTIVE && (<>
       <div className="grid grid-cols-3 gap-2 mb-2">
         <button onClick={() => setDieselStagedPrice((p) => (p ?? dieselPricePerLitre) - 1)} disabled={dieselAdjusting} className="h-11 rounded-lg font-black text-lg flex items-center justify-center" style={{ background: C.paper, color: C.safety, border: `1px solid ${C.line}`, opacity: dieselAdjusting ? 0.5 : 1 }}>−</button>
         <div className="h-11 rounded-lg flex items-center justify-center text-sm font-bold" style={{ background: C.bg, border: `1px solid ${C.line}`, color: C.ink }}>
@@ -2197,6 +2260,8 @@ function AdminRatesDiesel({ agreedFareMode = false, setAgreedFareMode, routeFare
         </div>
       )}
       <AdminRouteFares routeFares={routeFares} adminRouteFares={adminRouteFares} adminRouteFaresError={adminRouteFaresError} fareTiers={fareTiers} drivers={drivers} returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} lang={lang} dieselPricePerLitre={dieselPricePerLitre} />
+      </>)}
+      <AdminRouteAverages routeAverages={routeAverages} fareTiers={fareTiers} lang={lang} />
     </div>
   );
 }
@@ -4760,7 +4825,7 @@ function AdminExpenses({ expenses, expenseCategories, addExpense, addExpenseCate
   );
 }
 
-export function AdminPanel({ deleteEveryRide, deleteRideIds, toggleCustomerBlock, flowSessions, deleteCustomerFlowSessions, drivers, customers, updateDriverKyc, updateDriverVehicleSpec, bookings, tripLog, deleteAllRideHistory, deleteSelectedRides, toggleBlacklist, deleteDriver, deleteCustomer, commissionPct, setCommissionPct, minWallet, setMinWallet, returnPct, setReturnPct, marketAdjustPct, setMarketAdjustPct, agreedFareMode, setAgreedFareMode, bonusPct, setBonusPct, latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, fareTiers, lang, onLogout, withdrawals, approveWithdrawal, rechargeRequests, approveRecharge, rejectRecharge, vehicleTypes, addVehicleType, expenses, expenseCategories, addExpense, addExpenseCategory, adminNotifications, deleteAdminNotification, bugs, setBugStatus, addBug, routeFares, adminRouteFares, adminRouteFaresError, systemHealth, dieselPricePerLitre, setDieselPricePerLitre, fleetVehicles, fleetPrivate, setFleetKyc }) {
+export function AdminPanel({ routeAverages, deleteEveryRide, deleteRideIds, toggleCustomerBlock, flowSessions, deleteCustomerFlowSessions, drivers, customers, updateDriverKyc, updateDriverVehicleSpec, bookings, tripLog, deleteAllRideHistory, deleteSelectedRides, toggleBlacklist, deleteDriver, deleteCustomer, commissionPct, setCommissionPct, minWallet, setMinWallet, returnPct, setReturnPct, marketAdjustPct, setMarketAdjustPct, agreedFareMode, setAgreedFareMode, bonusPct, setBonusPct, latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, fareTiers, lang, onLogout, withdrawals, approveWithdrawal, rechargeRequests, approveRecharge, rejectRecharge, vehicleTypes, addVehicleType, expenses, expenseCategories, addExpense, addExpenseCategory, adminNotifications, deleteAdminNotification, bugs, setBugStatus, addBug, routeFares, adminRouteFares, adminRouteFaresError, systemHealth, dieselPricePerLitre, setDieselPricePerLitre, fleetVehicles, fleetPrivate, setFleetKyc }) {
   const [tab, setTab] = useState("fleet");
   useBackHandler(tab !== "fleet", () => setTab("fleet"), 0); // Android Back from any Admin tab = the Live Dashboard
   // Launcher-icon number (owner 2026-11-25): pending withdrawal / recharge requests + drivers waiting for KYC approval + live bookings. Needs the native badge plugin.
@@ -4778,7 +4843,7 @@ export function AdminPanel({ deleteEveryRide, deleteRideIds, toggleCustomerBlock
   // "kyc" is deliberately not in this list -- KYC review lives inside the
   // "drivers" tab now (see AdminDriverList), not its own top-level tab or
   // a separate "Pending KYC approvals" tile.
-  const tabs = [["fleet", "लाइव डैशबोर्ड", MapPinned], ["bookings", "बुकिंग्स", CalendarCheck], ["drivers", "ड्राइवर", ClipboardList], ["customers", "कस्टमर", UserCircle2], ["finance", "फायनान्स", BarChart3], ["rates", "रेट्स व डीज़ल", Fuel], ["changelog", "चेंज लॉग", History], ["notify", "सूचना भेजें", Bell], ["settings", "सिस्टम सेटिंग्स", Settings2]];
+  const tabs = [["fleet", "लाइव डैशबोर्ड", MapPinned], ["bookings", "बुकिंग्स", CalendarCheck], ["drivers", "ड्राइवर", ClipboardList], ["customers", "कस्टमर", UserCircle2], ["finance", "फायनान्स", BarChart3], ["rates", RATE_TOOLS_ACTIVE ? "रेट्स व डीज़ल" : "सेव किए रूट्स", RATE_TOOLS_ACTIVE ? Fuel : ClipboardList], ["changelog", "चेंज लॉग", History], ["notify", "सूचना भेजें", Bell], ["settings", "सिस्टम सेटिंग्स", Settings2]];
   return (
     <div className="p-5">
       <div className="flex items-center justify-between mb-4">
@@ -4812,7 +4877,7 @@ export function AdminPanel({ deleteEveryRide, deleteRideIds, toggleCustomerBlock
             </button>} />)}
       {tab === "customers" && <AdminCustomers customers={customers} bookings={bookings} lang={lang} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock} />}
       {tab === "finance" && <><AdminMoneyRequests withdrawals={withdrawals} approveWithdrawal={approveWithdrawal} rechargeRequests={rechargeRequests} approveRecharge={approveRecharge} rejectRecharge={rejectRecharge} lang={lang} /><AdminFinance commissionPct={commissionPct} setCommissionPct={setCommissionPct} bonusPct={bonusPct} setBonusPct={setBonusPct} minWallet={minWallet} setMinWallet={setMinWallet} tripLog={tripLog} bookings={bookings} deleteAllRideHistory={deleteAllRideHistory} deleteSelectedRides={deleteSelectedRides} deleteEveryRide={deleteEveryRide} expenses={expenses} expenseCategories={expenseCategories} addExpense={addExpense} addExpenseCategory={addExpenseCategory} lang={lang} /></>}
-      {tab === "rates" && <AdminRatesDiesel agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} routeFares={routeFares} adminRouteFares={adminRouteFares} adminRouteFaresError={adminRouteFaresError} fareTiers={fareTiers} drivers={drivers} returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} lang={lang} dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre} />}
+      {tab === "rates" && <AdminRatesDiesel routeAverages={routeAverages} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} routeFares={routeFares} adminRouteFares={adminRouteFares} adminRouteFaresError={adminRouteFaresError} fareTiers={fareTiers} drivers={drivers} returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} lang={lang} dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre} />}
       {tab === "changelog" && <AdminBugTracker bugs={bugs} setBugStatus={setBugStatus} addBug={addBug} lang={lang} />}
       {tab === "notify" && <AdminNotify drivers={drivers} customers={customers} adminNotifications={adminNotifications} deleteAdminNotification={deleteAdminNotification} lang={lang} />}
       {tab === "settings" && <AdminSettings drivers={drivers} customers={customers} bookings={bookings} latestVersionCode={latestVersionCode} setLatestVersionCode={setLatestVersionCode} updateUrl={updateUrl} setUpdateUrl={setUpdateUrl} lang={lang} />}

@@ -11,11 +11,12 @@
  * Disputes: every agreed fare is compared with (a) the average of the last 5 comparable trips (same category, pickup AND drop within 3 km, same one-way / round trip, not disputed;
  * at least 3 needed) and, with fewer, (b) the hidden system fare. More than 40% above or below = `fareFlag` "high" / "low", shown to Admin. The other person can tap "Wrong fare"
  * (`reportWrongFare`) which stamps `fareDispute` for Admin to call about. Nothing blocks the trip -- the owner chose "anyone enters, both move on".
- * SAVED ROUTES (owner 2026-12-12: "track these Agreed fare price in the Saved Route so that you can create an average of 5 and put it up in the database automatically"): when an agreed
- * trip is COMPLETED, `autoSaveAgreedRoute` takes the newest 5 completed, undisputed, one-way trips of the same category whose pickup AND drop are within 3 km of this one (at least 3; with 4+ a
- * trip below half / above double their median is left out), and writes their average as an `adminRouteFares` row marked `auto: true` -- the same Saved Routes the Admin Rate Calculator writes,
- * so it is read by the same fare table. A route the Admin has hand-priced (any row without `auto`) is NEVER touched; an auto row is only refreshed by this function, and editing it in the
- * calculator turns it into a normal hand-set row. Round trips and disputed trips are never counted. The stored `agreedFare` is the fare WITHOUT the halting / extra charges added at completion.
+ * SAVED ROUTES -- the NEW list (owner 2026-12-13: "Create a new Saved Route (Admin) to save the route fare prices that we are going to fetch from the bookings and average those to save the rate
+ * in database"; the old Rate Calculator / Saved Rates / Diesel / Set Fare were put in the background and must not affect any fare): when an agreed trip is COMPLETED,
+ * `autoSaveAgreedRoute` takes the newest 5 completed, undisputed, one-way trips of the same category whose pickup AND drop are within 3 km of this one (at least 3; with 4+ a trip below half /
+ * above double their median is left out) and writes their average into `routeAverages` (one row per route + category, refreshed by every new trip). `routeAverages` is READ ONLY information
+ * for Admin: nothing in the fare engine reads it, it never touches `adminRouteFares`. Round trips and disputed trips are never counted. The stored `agreedFare` is the fare WITHOUT the
+ * halting / extra charges added at completion.
  * Everything here is pure (testable without Firebase) except `register`, which only reads / writes Firestore.
  */
 const MAX_FARE = 999999;
@@ -65,14 +66,11 @@ function fareFlag(fare, reference, systemFare) {
   return { flag: r > 1 + FLAG_RATIO ? "high" : r < 1 - FLAG_RATIO ? "low" : null, base, basis: reference ? "typical" : "system" };
 }
 
-// ---- Saved Routes: the average of the newest 5 comparable completed trips -------------------------------------------------------------------------------------------------
-const AUTO_MIN_TRIPS = 3, AUTO_TRIPS = 5, AUTO_ROUTE_MATCH_KM = 25, CITY_KM = 30;
+// ---- Saved Routes (new list): the average of the newest 5 comparable completed trips -----------------------------------------------------------------------------------------
+const AUTO_MIN_TRIPS = 3, AUTO_TRIPS = 5;
 const median = (a) => { const x = [...a].sort((p, q) => p - q), m = x.length >> 1; return x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2; };
-// The same matching radius the app uses when it reads a saved route (src/App.jsx routeMatchRadiusKm): at least 25 km, 15% of the route's length, at most 60 km.
-const matchRadiusKm = (b) => Math.min(60, Math.max(AUTO_ROUTE_MATCH_KM, haversineKm(b.pickupLat, b.pickupLng, b.dropLat, b.dropLng) * 0.15));
-const rowNear = (r, b, radius) => [r.pickupLat, r.pickupLng, r.dropLat, r.dropLng].every(isNum) && haversineKm(b.pickupLat, b.pickupLng, r.pickupLat, r.pickupLng) <= radius && haversineKm(b.dropLat, b.dropLng, r.dropLat, r.dropLng) <= radius;
-// history: bookings (with id); rows: the adminRouteFares documents (with id). -> { ok:false, reason } | { ok:true, id, doc, count, avg }
-function planAutoRoute({ booking: b, history, rows, now, settings }) {
+// history: bookings (with id); rows: the existing routeAverages documents (with id). -> { ok:false, reason } | { ok:true, id, doc, count, avg }
+function planRouteAverage({ booking: b, history, rows, now }) {
   if (!b || b.fareFlow !== "agree" || b.status !== "Completed") return { ok: false, reason: "not_eligible" };
   if (b.returnTrip) return { ok: false, reason: "round_trip" };
   if (b.fareDispute) return { ok: false, reason: "disputed" };
@@ -86,25 +84,17 @@ function planAutoRoute({ booking: b, history, rows, now, settings }) {
     .sort((x, y) => Number(y.completedAt || y.fareAgreedAt || 0) - Number(x.completedAt || x.fareAgreedAt || 0)).slice(0, AUTO_TRIPS);
   if (cohort.length >= 4) { const m = median(cohort.map(agreedBase)); cohort = cohort.filter((h) => agreedBase(h) >= m * 0.5 && agreedBase(h) <= m * 2); }
   if (cohort.length < AUTO_MIN_TRIPS) return { ok: false, reason: "not_enough_trips", have: cohort.length };
-  const avg = Math.round(cohort.reduce((s, h) => s + agreedBase(h), 0) / cohort.length);
+  const fares = cohort.map(agreedBase);
+  const avg = Math.round(fares.reduce((s, f) => s + f, 0) / fares.length);
   const km = Number(b.distance);
-  const zone = b.fareZone === "out" || b.fareZone === "in" ? b.fareZone : (km > CITY_KM ? "out" : "in");
-  const radius = matchRadiusKm(b);
-  const same = (rows || []).filter((r) => Number(r.tierMaxKg) === tier && (r.zone || "in") === zone && !r.isReturn && rowNear(r, b, radius));
-  if (same.some((r) => !r.auto)) return { ok: false, reason: "hand_set_rate_exists" }; // a rate the Admin set by hand always wins and is never touched
-  const existing = same.find((r) => r.auto);
-  const id = existing ? existing.id : `auto__${tier}__${zone}__${Math.round(b.pickupLat * 30)}_${Math.round(b.pickupLng * 30)}__${Math.round(b.dropLat * 30)}_${Math.round(b.dropLng * 30)}`;
-  const st = settings || {};
+  const existing = (rows || []).find((r) => Number(r.tierMaxKg) === tier && close(r));
+  const id = existing ? existing.id : `route__${tier}__${Math.round(b.pickupLat * 30)}_${Math.round(b.pickupLng * 30)}__${Math.round(b.dropLat * 30)}_${Math.round(b.dropLng * 30)}`;
   const doc = {
     pickupName: String(b.pickup || "").trim(), dropName: String(b.drop || "").trim(),
-    pickupKey: String(b.pickup || "").trim().toLowerCase().replace(/\s+/g, " "), dropKey: String(b.drop || "").trim().toLowerCase().replace(/\s+/g, " "),
     pickupLat: b.pickupLat, pickupLng: b.pickupLng, dropLat: b.dropLat, dropLng: b.dropLng,
-    estimatedKm: isNum(km) ? km : null, tierMaxKg: tier, veh: `${tier} kg`, zone,
-    fix: 0, per: 0, totalFare: avg, manual: false, rateBasis: "km", tons: null, perTon: null, isReturn: false, returnPct: null, driverEntry: null,
-    dieselAtSave: isNum(Number(st.dieselPricePerLitre)) && Number(st.dieselPricePerLitre) > 0 ? Number(st.dieselPricePerLitre) : 98,
-    marketAtSave: isNum(Number(st.marketAdjustPct)) ? Math.round(Number(st.marketAdjustPct)) : 0,
-    updatedAt: now,
-    auto: true, autoCount: cohort.length, autoTripIds: cohort.map((h) => h.id),
+    estimatedKm: isNum(km) ? km : null, tierMaxKg: tier,
+    avgFare: avg, minFare: Math.min(...fares), maxFare: Math.max(...fares), tripCount: cohort.length, tripIds: cohort.map((h) => h.id),
+    createdAt: existing && existing.createdAt ? existing.createdAt : now, updatedAt: now,
   };
   return { ok: true, id, doc, count: cohort.length, avg };
 }
@@ -157,7 +147,7 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, onDocumentUpdat
       return plan.ok ? { ok: true, fare: plan.fare, by: plan.by, ...(plan.already ? { already: true } : {}) } : { ok: false, reason: plan.reason };
     });
   });
-  // SAVED ROUTES: the moment an agreed-fare trip is Completed, refresh the automatic average for its route (see the header). Never throws; a failure only logs.
+  // SAVED ROUTES (new list): the moment an agreed-fare trip is Completed, refresh the average for its route in `routeAverages` (see the header). Never throws; a failure only logs.
   if (onDocumentUpdated) out.autoSaveAgreedRoute = onDocumentUpdated({ document: "bookings/{bookingId}", region: "asia-south1" }, async (event) => {
     try {
       const before = event.data && event.data.before && event.data.before.data(), after = event.data && event.data.after && event.data.after.data();
@@ -165,12 +155,11 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, onDocumentUpdat
       const booking = { id: event.params.bookingId, ...after };
       const hs = await db.collection("bookings").where("fareFlow", "==", "agree").limit(500).get();
       const history = hs.docs.map((d) => ({ id: d.id, ...d.data() })).filter((h) => h.status === "Completed");
-      const rows = (await db.collection("adminRouteFares").limit(3000).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
-      const sSnap = await db.collection("settings").doc("main").get();
-      const plan = planAutoRoute({ booking, history, rows, now: Date.now(), settings: sSnap.exists ? sSnap.data() : {} });
+      const rows = (await db.collection("routeAverages").limit(3000).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
+      const plan = planRouteAverage({ booking, history, rows, now: Date.now() });
       if (!plan.ok) { console.log(`[autoSaveAgreedRoute] ${booking.id}: ${plan.reason}${plan.have != null ? ` (${plan.have} comparable trips)` : ""}`); return; }
-      await db.collection("adminRouteFares").doc(plan.id).set(plan.doc);
-      console.log(`[autoSaveAgreedRoute] ${booking.id}: saved route ${plan.id} = ${plan.avg} (average of ${plan.count} agreed fares)`);
+      await db.collection("routeAverages").doc(plan.id).set(plan.doc);
+      console.log(`[autoSaveAgreedRoute] ${booking.id}: route average ${plan.id} = ${plan.avg} (average of ${plan.count} agreed fares)`);
     } catch (e) { console.error("[autoSaveAgreedRoute]", e.message); }
   });
   out.reportWrongFare = onCall({ region: "asia-south1" }, async (request) => {
@@ -188,4 +177,4 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, onDocumentUpdat
   return out;
 }
 
-module.exports = { agreedBase, planAutoRoute, AUTO_MIN_TRIPS, AUTO_TRIPS, MAX_FARE, REF_MIN_TRIPS, REF_TRIPS, REF_RADIUS_KM, FLAG_RATIO, parseFare, referenceFare, fareFlag, planSetFare, planReportWrongFare, register };
+module.exports = { agreedBase, planRouteAverage, AUTO_MIN_TRIPS, AUTO_TRIPS, MAX_FARE, REF_MIN_TRIPS, REF_TRIPS, REF_RADIUS_KM, FLAG_RATIO, parseFare, referenceFare, fareFlag, planSetFare, planReportWrongFare, register };
