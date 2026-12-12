@@ -28,6 +28,7 @@ input.otp{width:100%;font-size:1.8rem;letter-spacing:.6rem;text-align:center;fon
 button.btn{display:block;width:100%;margin-top:10px;border:0;border-radius:14px;padding:15px 16px;font-size:1.05rem;font-weight:800;color:#fff;background:var(--g);cursor:pointer}
 button.btn[disabled]{background:#9aa3b0}
 .msg{font-weight:700;margin-top:8px;font-size:.92rem}.ok{color:var(--g)}.bad{color:var(--red)}
+.navbtn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:68px;margin-top:10px;border-radius:16px;padding:16px;font-size:1.25rem;font-weight:800;text-decoration:none;color:#0f1b2d;background:#ffcc00;box-shadow:0 2px 6px rgba(15,27,45,.18)}
 .calls{display:flex;flex-direction:column;gap:12px;margin-top:14px}
 .calls a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:68px;text-align:center;border-radius:16px;padding:16px;font-size:1.25rem;font-weight:800;text-decoration:none;color:#fff;background:var(--g);box-shadow:0 2px 6px rgba(15,27,45,.18)}
 .calls a.own{background:var(--navy)}
@@ -46,7 +47,7 @@ button.btn[disabled]{background:#9aa3b0}
     <div class="who"><b id="veh"></b><span id="sched" class="chip hide"></span></div>
     <div class="card" id="routeCard">
       <div class="stop" id="pickStop"><span class="dot g"></span><div class="tx"><div class="lbl">पिकअप</div><div class="val" id="pickup"></div></div><a class="map hide" id="pmap" target="_blank" rel="noopener">नक्शा</a></div>
-      <div class="stop"><span class="dot b"></span><div class="tx"><div class="lbl">ड्रॉप</div><div class="val" id="drop"></div></div><a class="map hide" id="dmap" target="_blank" rel="noopener">नक्शा</a></div>
+      <div class="stop"><span class="dot b"></span><div class="tx"><div class="lbl">ड्रॉप</div><div class="val" id="drop"></div></div><a class="map hide" id="dmap" target="_blank" rel="noopener">रूट</a></div>
     </div>
     <div class="card" id="otpCard">
       <div class="step">पिकअप पर कस्टमर से 4 अंकों का OTP लें</div>
@@ -56,6 +57,7 @@ button.btn[disabled]{background:#9aa3b0}
     </div>
     <div class="card hide" id="delCard">
       <div class="msg ok" id="startedMsg" style="margin:0 0 4px">✓ लोडिंग शुरू हो गई</div>
+      <a class="navbtn" id="navBtn" target="_blank" rel="noopener"><span style="font-size:1.6rem;line-height:1">🧭</span>ड्रॉप का रूट खोलें</a>
       <button class="btn" id="delBtn">डिलीवर हो गया</button>
       <div class="msg" id="delMsg"></div>
     </div>
@@ -73,13 +75,19 @@ button.btn[disabled]{background:#9aa3b0}
   function call(action, extra) {
     return fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ b: b, k: k, action: action }, extra || {})) }).then(function (r) { return r.json().then(function (j) { j._http = r.status; return j; }); });
   }
+  // Turn-by-turn route to the DROP from where the driver is now (Google Maps uses the phone's own location as the start).
+  function route(s) {
+    var d = s.dropLat != null && s.dropLng != null ? s.dropLat + "," + s.dropLng : (s.drop || "");
+    return d ? "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(d) : "";
+  }
   function map(lat, lng) { return lat != null && lng != null ? "https://maps.google.com/?q=" + lat + "," + lng : ""; }
   function render(s) {
     show("loading", false); show("error", false); show("main", true);
     $("veh").textContent = "🚛 " + (s.vehicleNumber || "-") + (s.driverName ? " · " + s.driverName : "");
     $("pickup").textContent = s.pickup || "-"; $("drop").textContent = s.drop || "-";
     var pm = map(s.pickupLat, s.pickupLng), dm = map(s.dropLat, s.dropLng);
-    if (pm) { $("pmap").href = pm; show("pmap", true); } if (dm) { $("dmap").href = dm; show("dmap", true); }
+    var rt = route(s); if (pm) { $("pmap").href = pm; show("pmap", true); } if (dm || rt) { $("dmap").href = rt || dm; show("dmap", true); }
+    if (rt) $("navBtn").href = rt; show("navBtn", !!rt);
     $("callc").href = "tel:" + s.customerMobile; $("callo").href = "tel:" + s.ownerMobile;
     if (s.scheduledFor) { $("sched").textContent = "📅 एडवांस ट्रिप: " + s.scheduledFor; show("sched", true); }
     var active = s.status === "Ongoing", over = !!s.delivered || !active;
@@ -96,7 +104,7 @@ button.btn[disabled]{background:#9aa3b0}
     $("otpBtn").disabled = true; $("otpMsg").className = "msg"; $("otpMsg").textContent = "…";
     call("otp", { otp: v }).then(function (j) {
       $("otpBtn").disabled = false;
-      if (j.valid) { render(j); return; }
+      if (j.valid) { render(j); var rt = route(j); if (rt && !j.already) { try { window.location.href = rt; } catch (e) { /* the big route button is the fallback */ } } return; }
       $("otp").value = "";
       $("otpMsg").className = "msg bad";
       $("otpMsg").textContent = j.error === "fare-not-agreed" ? "ओनर ने अभी किराया तय नहीं किया — थोड़ी देर बाद दोबारा डालें।" : j.locked ? "बहुत ज़्यादा गलत कोशिशें — थोड़ी देर बाद करें।" : j.pending ? "OTP अभी बन रहा है — कुछ सेकंड बाद दोबारा डालें।" : "OTP गलत है — कस्टमर से दोबारा पूछें।";

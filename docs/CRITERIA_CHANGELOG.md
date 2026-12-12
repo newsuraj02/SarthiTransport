@@ -1149,3 +1149,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- Trip page: Call customer / Call owner are big solid full-width buttons (N89)
 - changed (2): code:docs/SYSTEM_CONTRACTS.md, code:public/trip.html
+
+## 2026-12-12 -- Trip page: route to the drop opens in Google Maps after the OTP + big route button (N89)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:public/trip.html, code:scripts/verifyInvariants.mjs#checks
