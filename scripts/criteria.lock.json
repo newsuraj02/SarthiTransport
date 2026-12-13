@@ -161,7 +161,7 @@
   "code:.github/workflows/check-16kb.yml": "aad711246a4158e2",
   "code:.github/workflows/verify.yml": "32112873df9a59fa",
   "code:.gitignore": "85eb3c01be479796",
-  "code:CLAUDE.md": "7bba58e9967b2d44",
+  "code:CLAUDE.md": "7643748d2574792b",
   "code:DEPLOYMENT.md": "a767c307990b6406",
   "code:PLAY_STORE_LISTING.md": "90c972f484541e2e",
   "code:README.md": "b4c70b817af73015",
@@ -343,7 +343,7 @@
   "code:capacitor.admin.config.ts": "f0a37c46e2497cc8",
   "code:capacitor.config.ts": "90638e0b1d9c2962",
   "code:docs/SMS_ACTIVATION.md": "cd28bf7327733676",
-  "code:docs/SYSTEM_CONTRACTS.md": "9cda18f18689cb9d",
+  "code:docs/SYSTEM_CONTRACTS.md": "9f7ac58d3a0cca7f",
   "code:docs/WHATSAPP_ACTIVATION.md": "d77e44d24bc4ad52",
   "code:firebase.json": "900e217b868337c1",
   "code:firestore.rules": "0ea094d268610183",
@@ -912,7 +912,7 @@
   "code:scripts/verifyInvariants.mjs#photo": "59f138fe9edd92a3",
   "code:scripts/verifyInvariants.mjs#fullDriver": "605a3e5eeea82853",
   "code:scripts/verifyInvariants.mjs#VM_ALL_LABELS": "0252744b92ef8156",
-  "code:scripts/verifyInvariants.mjs#checks": "b80c48520d5cf074",
+  "code:scripts/verifyInvariants.mjs#checks": "3b12decb29468dbd",
   "code:scripts/verifyInvariants.mjs#failed": "75a04c1b55cc94b4",
   "code:scripts/verifyInvariants.mjs#other": "d97a2b8f6d95712c",
   "code:scripts/whyNoDriver.js": "7eaf1835626f2adf",
@@ -1613,6 +1613,9 @@
   "code:twa/generate-project.js": "116163e7dbafccb4",
   "code:twa/package.json": "639d5468308366a6",
   "code:twa/patch-project.js": "3a338323c5b69616",
-  "code:vite.config.js": "9cfe2ea5f53d0117"
+  "code:vite.config.js": "9cfe2ea5f53d0117",
+  "code:functions/appAudience.js": "19286dc4d7704a49",
+  "code:scripts/exportAppUsersForAiSensy.js": "e23cbaa5d81b97b1",
+  "code:scripts/serverTests/appAudience.cjs": "1095638ed2cb1c27"
  }
 }

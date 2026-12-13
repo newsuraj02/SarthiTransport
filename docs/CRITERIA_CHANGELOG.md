@@ -1225,3 +1225,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-12 -- Re-pointed category tile marker (nbsp km)
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-13 -- WhatsApp audience export (read-only script + pure segment rules), owner 2026-12-13
+- changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks
+- added (3): code:functions/appAudience.js, code:scripts/exportAppUsersForAiSensy.js, code:scripts/serverTests/appAudience.cjs
