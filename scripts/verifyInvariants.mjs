@@ -1463,6 +1463,30 @@ const checks = [
   ["frozen Cloud Functions still exported", () => ["mintLocationServiceToken", "onDirectRequestBroadcast", "ringAck", "onBookingTaken", "sendTestRing"].every((n) => fns.includes(`exports.${n} =`))],
   ["frozen native files still present", () => ["LocationTrackerService", "LocationTrackerPlugin", "PowerBridgePlugin", "FusedLocationBridgePlugin", "ApnaApplication", "LoadWatcher", "PushTokenSync", "NativePushPlugin", "AppFirebaseMessagingService", "RingingBookingActivity", "RingingBridgePlugin"].every((n) => existsSync(join(root, `android/app/src/main/java/com/apnatransport/app/${n}.java`)))],
   ["frozen manifest entries still present", () => [".LocationTrackerService", ".AppFirebaseMessagingService", ".ApnaApplication", "RingingBookingActivity"].every((n) => manifest.includes(n))],
+  ["WEBSITE www.apnatransport.com SAYS ONLY WHAT THE APP DOES (owner 2026-12-14: informative public website; static, English + Hindi, its own Firebase Hosting site, never the app's): the 14 vehicle categories + weight limits on the site equal the app's own table (CUSTOMER_LIST_CATEGORY_NAMES / _KG), the radii (15 km instant, 50 km advance, 40 km Pune pickup) equal the app's constants, the phone / WhatsApp / Play links equal the app's, no page quotes a rupee price, every page has one h1 + a canonical + hreflang, the sitemap lists every page, and firebase.website.json deploys a DIFFERENT site from firebase.json so a website deploy can never replace the app", async () => {
+    const W = await import(pathToFileURL(join(root, "website/content.mjs")).href);
+    const names = (lang) => { const m = app.match(new RegExp("const CUSTOMER_LIST_CATEGORY_NAMES = \\{[\\s\\S]*?" + lang + ": \\[([^\\]]*)\\]")); return m ? [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]) : null; };
+    const en = names("en"), hi = names("hi");
+    const kg = (app.match(/const CUSTOMER_LIST_CATEGORY_KG = \[([^\]]*)\]/) || [])[1];
+    if (!en || !hi || !kg) return false;
+    const limits = kg.split(",").map((x) => x.trim()).concat(["above 32000"]);
+    const cats = W.CATEGORIES;
+    const catsOk = cats.length === en.length && cats.every((c, i) => c.en === en[i] && c.hi === hi[i] && c.kg === limits[i]);
+    const radiiOk = /CURRENT_BID_RADIUS_KM = 15;/.test(app) && /ADVANCE_BID_RADIUS_KM = 50;/.test(app) && /PUNE_PICKUP_RADIUS_KM = 40;/.test(read("src/serviceArea.js"));
+    const siteSrc = read("website/build.mjs") + read("website/content.mjs");
+    const textRadii = siteSrc.includes("15 km of the pickup") && siteSrc.includes("50 km of the pickup") && siteSrc.includes("40 km");
+    const linksOk = app.includes('const ADMIN_PHONE = "' + W.SITE.phone + '";') && read("src/supportWhatsapp.js").includes('SUPPORT_WHATSAPP = "' + W.SITE.wa.split("/").pop() + '"') && W.SITE.play.startsWith("https://play.google.com/store/apps/details?id=com.apnatransport.app&referrer=") && W.SITE.email === "sarthitransport726@gmail.com";
+    execFileSync(process.execPath, [join(root, "website/build.mjs")], { stdio: "pipe" });
+    const dist = join(root, "website/dist");
+    const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
+    const htmls = walk(dist).filter((f) => f.endsWith(".html") && !f.endsWith("404.html"));
+    const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");
+    const pagesOk = htmls.length >= 20 && htmls.every((f) => { const h = readFileSync(f, "utf8"); return (h.match(/<h1/g) || []).length === 1 && h.includes('rel="canonical"') && h.includes('hreflang="hi"') && !h.includes("₹"); }) && (sitemap.match(/<loc>/g) || []).length === htmls.length;
+    const fb = JSON.parse(read("firebase.json")).hosting, fw = JSON.parse(read("firebase.website.json")).hosting;
+    const separate = fb.site === "sarthi-transport-74865" && fb.public === "dist" && fw.site !== fb.site && fw.public === "website/dist";
+    const noClientJs = htmls.every((f) => !/<script(?![^>]*ld\+json)/.test(readFileSync(f, "utf8")));
+    return catsOk && radiiOk && textRadii && linksOk && pagesOk && separate && noClientJs && read("CLAUDE.md").includes("WEBSITE www.apnatransport.com");
+  }],
 ];
 
 let failed = 0;
