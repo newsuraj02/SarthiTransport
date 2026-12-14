@@ -1302,3 +1302,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-14 -- website: closing band keeps only the Play button (N100)
 - changed (2): code:CLAUDE.md, code:website/build.mjs#ctaBlock
 - removed (1): code:website/build.mjs#waBtn
+
+## 2026-12-14 -- website: closing-band Play button bigger with a pulsing halo (N100, look only)
+- changed (2): code:CLAUDE.md, code:website/assets/site.css

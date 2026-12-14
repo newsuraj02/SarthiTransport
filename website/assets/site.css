@@ -262,3 +262,12 @@ h2[id]{scroll-margin-top:84px}
 .foot a.soc{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:6px 12px;border:1px solid #2a3b66;border-radius:999px;color:#dbe5ff}
 .foot a.soc:hover{background:#16224a;color:#fff;text-decoration:none}
 
+
+/* Closing-band Play button: the main call to action, bigger and attention-grabbing (owner 2026-12-14) */
+.cta .play.final{margin-top:12px;padding:20px 40px 20px 28px;gap:18px;font-size:1.65rem;border-radius:18px;border-width:3px;box-shadow:6px 6px 0 #0e1726,0 0 0 6px rgba(255,214,51,.6);animation:playpulse 2.4s ease-in-out infinite}
+.cta .play.final small{font-size:.8rem}
+.cta .play.final .pi{width:40px;height:40px}
+.cta .play.final:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 #0e1726,0 0 0 8px rgba(255,214,51,.75)}
+@keyframes playpulse{0%,100%{box-shadow:6px 6px 0 #0e1726,0 0 0 6px rgba(255,214,51,.6)}50%{box-shadow:6px 6px 0 #0e1726,0 0 0 14px rgba(255,214,51,.12)}}
+@media (prefers-reduced-motion:reduce){.cta .play.final{animation:none}}
+@media (max-width:640px){.cta .play.final{font-size:1.4rem;padding:18px 20px 18px 18px;gap:14px}.cta .play.final .pi{width:34px;height:34px}}
