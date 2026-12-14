@@ -1474,14 +1474,19 @@ const checks = [
     const catsOk = cats.length === en.length && cats.every((c, i) => c.en === en[i] && c.hi === hi[i] && c.kg === limits[i]);
     const radiiOk = /CURRENT_BID_RADIUS_KM = 15;/.test(app) && /ADVANCE_BID_RADIUS_KM = 50;/.test(app) && /PUNE_PICKUP_RADIUS_KM = 40;/.test(read("src/serviceArea.js"));
     const siteSrc = read("website/build.mjs") + read("website/content.mjs");
-    const textRadii = siteSrc.includes("15 km of the pickup") && siteSrc.includes("50 km of the pickup") && siteSrc.includes("40 km");
+    // CONFIDENTIAL platform internals must never be printed on the public site (owner 2026-12-14): alert radii, the ring / escalation ladder, OTP lock numbers, one-device login, internal review.
+    const secretRe = /\b(15|40|50)\s*(km|किमी)|10 wrong|10 मिनट|larger categories|बड़ी श्रेणियों|one device|एक ही डिवाइस|last known|आखिरी जानी|for our team to review|टीम की समीक्षा|escalat|ring(s|ing)? (round|ladder)/i;
+    const textRadii = !secretRe.test(siteSrc);
     const linksOk = app.includes('const ADMIN_PHONE = "' + W.SITE.phone + '";') && read("src/supportWhatsapp.js").includes('SUPPORT_WHATSAPP = "' + W.SITE.wa.split("/").pop() + '"') && W.SITE.play.startsWith("https://play.google.com/store/apps/details?id=com.apnatransport.app&referrer=") && W.SITE.email === "sarthitransport726@gmail.com";
     execFileSync(process.execPath, [join(root, "website/build.mjs")], { stdio: "pipe" });
     const dist = join(root, "website/dist");
     const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
     const htmls = walk(dist).filter((f) => f.endsWith(".html") && !f.endsWith("404.html"));
     const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");
-    const pagesOk = htmls.length >= 20 && htmls.every((f) => { const h = readFileSync(f, "utf8"); return (h.match(/<h1/g) || []).length === 1 && h.includes('rel="canonical"') && h.includes('hreflang="hi"') && !h.includes("₹"); }) && (sitemap.match(/<loc>/g) || []).length === htmls.length;
+    const mediator = /mediator/.test(siteSrc) && /no commission/i.test(siteSrc) && /मध्यस्थ/.test(siteSrc) && /कोई कमीशन नहीं/.test(siteSrc);
+    // every download / get-the-app button goes to the Play Store listing of the app, nothing else
+    const playOk = htmls.every((f) => { const h = readFileSync(f, "utf8"); const hrefs = [...h.matchAll(/<a [^>]*href="([^"]+)"[^>]*data-play="[^"]+"/g)].map((m) => m[1]); return hrefs.length >= 3 && hrefs.every((x) => x.startsWith("https://play.google.com/store/apps/details?id=com.apnatransport.app&referrer=")) && ![...h.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]*(?:<[^a/][^>]*>[^<]*)*)<\/a>/g)].some((m) => /Get the app|Get it on Google Play|Google Play/.test(m[2]) && !m[1].startsWith("https://play.google.com/")); });
+    const pagesOk = playOk && mediator && htmls.length >= 20 && htmls.every((f) => { const h = readFileSync(f, "utf8"); return (h.match(/<h1/g) || []).length === 1 && h.includes('rel="canonical"') && h.includes('hreflang="hi"') && !h.includes("₹"); }) && (sitemap.match(/<loc>/g) || []).length === htmls.length;
     const fb = JSON.parse(read("firebase.json")).hosting, fw = JSON.parse(read("firebase.website.json")).hosting;
     const separate = fb.site === "sarthi-transport-74865" && fb.public === "dist" && fw.site !== fb.site && fw.public === "website/dist";
     const noClientJs = htmls.every((f) => !/<script(?![^>]*ld\+json)/.test(readFileSync(f, "utf8")));

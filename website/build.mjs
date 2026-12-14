@@ -24,17 +24,17 @@ const faqHtml = (list, lang) => list.map((f) => `<details><summary>${f.q[lang ==
 
 // ---- HOME
 P({
-  path: "/", crumb: ["Home", "होम"],
-  title: ["Apna Transport – Book Mini Truck, Pickup & Goods Vehicle in Pune", "अपना ट्रांसपोर्ट – पुणे में मिनी ट्रक, पिकअप और माल गाड़ी बुक करें"],
-  desc: ["Book a tempo, mini truck, pickup or truck in Pune with the Apna Transport app. Drop anywhere in India, agree the fare with the driver, track live.", "अपना ट्रांसपोर्ट ऐप से पुणे में टेम्पो, मिनी ट्रक, पिकअप या ट्रक बुक करें। गाड़ी चुनें, ड्रॉप पूरे भारत में, ड्राइवर से किराया तय करें, ट्रिप लाइव ट्रैक करें। ग्राहकों के लिए मुफ़्त।"],
+  path: "/", crumb: ["Home", "होम"], cta: "general",
+  title: ["Apna Transport – Book Mini Truck, Pickup & Goods Vehicle in Pune | No Commission", "अपना ट्रांसपोर्ट – पुणे में मिनी ट्रक, पिकअप और माल गाड़ी बुक करें | कोई कमीशन नहीं"],
+  desc: ["Book a tempo, mini truck, pickup or truck in Pune with the Apna Transport app. We only connect you with the driver: you agree the fare, pay the driver directly, no commission.", "अपना ट्रांसपोर्ट ऐप से पुणे में टेम्पो, मिनी ट्रक, पिकअप या ट्रक बुक करें। हम सिर्फ़ आपको ड्राइवर से जोड़ते हैं: किराया आप तय करें, भुगतान सीधे ड्राइवर को, कोई कमीशन नहीं।"],
   body: (t, u, lang) => `
 <section class="hero"><div class="wrap hero-in">
   <div>
     <p class="eyebrow">${t("Goods transport app · Pune", "माल ढुलाई ऐप · पुणे")}</p>
-    <h1>${t("Book a goods vehicle in Pune. Send it anywhere in India.", "पुणे में माल गाड़ी बुक करें। भेजें पूरे भारत में।")}</h1>
-    <p class="lead">${t("From a 3 wheeler for a few cartons to a 16 wheeler for a full load, choose the vehicle that fits your goods. Nearby drivers are alerted, the first to accept comes to you, and you follow the trip live on the map.", "कुछ कार्टन के लिए 3 व्हीलर से लेकर पूरे लोड के लिए 16 चक्का तक, अपने माल के हिसाब से गाड़ी चुनें। पास के ड्राइवरों को अलर्ट जाता है, जो पहले स्वीकार करे वह आपके पास आता है, और आप ट्रिप को मैप पर लाइव देखते हैं।")}</p>
-    <p class="cta-row"><a class="btn big" href="${SITE.play}" rel="noopener">${t("Get it on Google Play", "Google Play पर पाएँ")}</a> <a class="btn ghost" href="${u("/how-it-works")}">${t("See how it works", "कैसे काम करता है")}</a></p>
-    <p class="small">${t("Free for customers · Android · English, हिन्दी, मराठी", "ग्राहकों के लिए मुफ़्त · Android · English, हिन्दी, मराठी")}</p>
+    <h1>${t("Find a goods vehicle in Pune in minutes. Pay the driver directly.", "पुणे में मिनटों में माल गाड़ी पाएँ। भुगतान सीधे ड्राइवर को।")}</h1>
+    <p class="lead">${t("Apna Transport is the mediator that connects you with local drivers. You agree the fare with the driver, and we take no commission. Drop anywhere in India.", "अपना ट्रांसपोर्ट वह मध्यस्थ है जो आपको स्थानीय ड्राइवरों से जोड़ता है। किराया आप ड्राइवर से तय करते हैं और हम कोई कमीशन नहीं लेते। ड्रॉप पूरे भारत में।")}</p>
+    <p class="cta-row">${playBtn(t, "general", "hero")} <a class="btn ghost" href="${u("/how-it-works")}">${t("See how it works", "कैसे काम करता है")}</a></p>
+    <p class="small">${t("Free for customers · Android · English, हिन्दी, मराठी · Are you a driver? ", "ग्राहकों के लिए मुफ़्त · Android · English, हिन्दी, मराठी · ड्राइवर हैं? ")}<a class="inv" href="${u("/drivers")}">${t("Start earning →", "कमाना शुरू करें →")}</a></p>
   </div>
   <div class="hero-card" aria-hidden="true">
     <div class="phone"><div class="ph-top"></div>
@@ -47,69 +47,94 @@ P({
   </div>
 </div></section>
 
-<section class="wrap block"><h2>${t("How booking works in 5 steps", "बुकिंग 5 कदम में")}</h2>
-${stepList([
-    [t("Enter pickup and choose a vehicle", "पिकअप डालें और गाड़ी चुनें"), t("Type the pickup in Pune or use your current location. Pick the vehicle category that fits your load.", "पुणे में पिकअप लिखें या अपनी मौजूदा लोकेशन लें। अपने माल के हिसाब से गाड़ी की श्रेणी चुनें।")],
-    [t("Enter the drop and book", "ड्रॉप डालें और बुक करें"), t("The drop can be anywhere in India. Tap Book now and the request goes to nearby drivers of that category.", "ड्रॉप पूरे भारत में कहीं भी हो सकता है। अभी बुक करें दबाएँ, रिक्वेस्ट उस श्रेणी के पास के ड्राइवरों को जाती है।")],
-    [t("A driver accepts", "ड्राइवर स्वीकार करता है"), t("The first driver to accept gets the trip. You see the driver and vehicle details.", "जो ड्राइवर पहले स्वीकार करता है उसे ट्रिप मिलती है। आपको ड्राइवर और गाड़ी की जानकारी दिखती है।")],
-    [t("Call, agree the fare", "कॉल करें, किराया तय करें"), t("You and the driver talk on a call and agree the fare. One of you enters it in the app.", "आप और ड्राइवर कॉल पर किराया तय करते हैं। आप में से कोई एक उसे ऐप में डालता है।")],
-    [t("Share the OTP, track the trip", "OTP बताएँ, ट्रिप ट्रैक करें"), t("Give the pickup OTP when the vehicle arrives. Follow the trip live until delivery and pay the driver directly.", "गाड़ी पहुँचने पर पिकअप OTP दें। डिलीवरी तक ट्रिप लाइव देखें और ड्राइवर को सीधे भुगतान करें।")],
-  ])}
-<p><a href="${u("/how-it-works")}">${t("Read the full process, screen by screen →", "पूरा प्रोसेस, स्क्रीन दर स्क्रीन पढ़ें →")}</a></p></section>
-
-<section class="band"><div class="wrap block"><h2>${t("Why people use Apna Transport", "लोग अपना ट्रांसपोर्ट क्यों इस्तेमाल करते हैं")}</h2>
-${cards([
-    [t("Right-size vehicles", "सही साइज़ की गाड़ी"), t("14 vehicle categories from 500 kg to over 32 ton, each with its size and weight limit shown.", "500 किग्रा से 32 टन से ऊपर तक 14 श्रेणियाँ, हर एक का साइज़ और वज़न सीमा दिखती है।")],
-    [t("Fare you agree, not a surprise", "आप तय करें किराया, कोई सरप्राइज़ नहीं"), t("You and the driver agree the fare on a call before the trip starts. You can cancel if you do not agree.", "ट्रिप शुरू होने से पहले कॉल पर आप और ड्राइवर किराया तय करते हैं। सहमति न बने तो कैंसिल कर सकते हैं।")],
-    [t("Verified partners", "जाँचे हुए पार्टनर"), t("Drivers fill a KYC form with documents that our team approves before they can accept loads.", "ड्राइवर दस्तावेज़ों वाला KYC फॉर्म भरते हैं, जिसे हमारी टीम अप्रूव करती है; इसके बाद ही वे लोड स्वीकार कर सकते हैं।")],
-    [t("Live tracking and OTP", "लाइव ट्रैकिंग और OTP"), t("See the vehicle on the map. A pickup OTP makes sure the right driver starts your trip.", "मैप पर गाड़ी देखें। पिकअप OTP पक्का करता है कि सही ड्राइवर आपकी ट्रिप शुरू करे।")],
-    [t("Round trip and advance booking", "राउंड ट्रिप और एडवांस बुकिंग"), t("Need the vehicle to come back, or want it tomorrow? Both are in the app.", "गाड़ी को वापस भी आना है, या कल चाहिए? दोनों ऐप में हैं।")],
-    [t("In your language", "आपकी भाषा में"), t("The app works in English, Hindi and Marathi.", "ऐप अंग्रेज़ी, हिंदी और मराठी में चलता है।")],
-  ])}</div></section>
-
-<section class="wrap block"><h2>${t("Who is it for?", "यह किसके लिए है?")}</h2>
-<div class="grid3">
-  <a class="card link" href="${u("/book-a-vehicle")}"><h3>${t("Customers and businesses", "ग्राहक और व्यापारी")}</h3><p>${t("Shops, wholesalers, factories, families shifting homes. Book a vehicle when you need it.", "दुकानदार, थोक व्यापारी, फैक्ट्री, घर शिफ्ट करने वाले परिवार। जब ज़रूरत हो गाड़ी बुक करें।")}</p></a>
-  <a class="card link" href="${u("/drivers")}"><h3>${t("Drivers", "ड्राइवर")}</h3><p>${t("Own and drive a goods vehicle? Get loads near you on your phone.", "माल गाड़ी के मालिक-ड्राइवर? अपने फ़ोन पर पास के लोड पाएँ।")}</p></a>
-  <a class="card link" href="${u("/transporters")}"><h3>${t("Transporters", "ट्रांसपोर्टर")}</h3><p>${t("Several vehicles? Manage them all from one account.", "कई गाड़ियाँ? एक ही अकाउंट से सब संभालें।")}</p></a>
+<section class="trust"><div class="wrap trust-in">
+  <div><b>${t("0% commission", "0% कमीशन")}</b><span>${t("on trip fares", "ट्रिप के किराये पर")}</span></div>
+  <div><b>${t("Verified drivers", "जाँचे हुए ड्राइवर")}</b><span>${t("KYC approved", "KYC अप्रूव")}</span></div>
+  <div><b>${t("Live tracking", "लाइव ट्रैकिंग")}</b><span>${t("on the map", "मैप पर")}</span></div>
+  <div><b>${t("Free", "मुफ़्त")}</b><span>${t("for customers", "ग्राहकों के लिए")}</span></div>
 </div></section>
 
-<section class="wrap block"><h2>${t("Vehicles you can book", "कौन-कौन सी गाड़ियाँ बुक करें")}</h2>
-<p>${t("From small loading autos to heavy trailers, with weight limits and body sizes.", "छोटे लोडिंग ऑटो से भारी ट्रेलर तक, वज़न सीमा और बॉडी साइज़ के साथ।")}</p>
-<p class="chips">${CATEGORIES.map((c) => `<span class="chip">${lang === "hi" ? c.hi : c.en} · ${c.kg} kg</span>`).join("")}</p>
-<p><a href="${u("/vehicles")}">${t("See sizes and what each one carries →", "हर गाड़ी का साइज़ और क्षमता देखें →")}</a></p></section>
+<section class="wrap block"><h2>${t("We only connect you. Nothing is taken from the fare.", "हम सिर्फ़ आपको जोड़ते हैं। किराये से कुछ नहीं कटता।")}</h2>
+${cards([
+    [t("A mediator, not a carrier", "मध्यस्थ, ट्रांसपोर्ट कंपनी नहीं"), t("Apna Transport introduces customers and independent drivers. The driver does the trip; we make the meeting happen.", "अपना ट्रांसपोर्ट ग्राहकों और स्वतंत्र ड्राइवरों की मुलाकात कराता है। ट्रिप ड्राइवर करता है; मिलाने का काम हमारा है।")],
+    [t("You agree the fare", "किराया आप तय करते हैं"), t("After a driver accepts, you talk on a call and agree the fare yourselves. No hidden extras added by us.", "ड्राइवर के स्वीकार करने के बाद आप कॉल पर खुद किराया तय करते हैं। हमारी तरफ़ से कोई छिपा खर्च नहीं।")],
+    [t("No commission", "कोई कमीशन नहीं"), t("The customer pays the driver directly and the driver keeps the fare. We do not take a cut.", "ग्राहक सीधे ड्राइवर को देता है और किराया ड्राइवर का ही रहता है। हम हिस्सा नहीं लेते।")],
+  ])}</section>
 
-<section class="band"><div class="wrap block"><h2>${t("Common questions", "आम सवाल")}</h2>${faqHtml(FAQ.slice(0, 6), lang)}<p><a href="${u("/faq")}">${t("All questions →", "सभी सवाल →")}</a></p></div></section>
-${ctaBlock(t, u)}`,
+<section class="band"><div class="wrap block"><h2>${t("How booking works", "बुकिंग कैसे होती है")}</h2>
+<div class="grid3 three">
+  <div class="card"><span class="n">1</span><h3>${t("Pick pickup and vehicle", "पिकअप और गाड़ी चुनें")}</h3><p>${t("Enter the pickup in Pune and choose the vehicle that fits your load.", "पुणे में पिकअप डालें और अपने माल के हिसाब से गाड़ी चुनें।")}</p></div>
+  <div class="card"><span class="n">2</span><h3>${t("Add drop, a driver accepts", "ड्रॉप डालें, ड्राइवर स्वीकार करे")}</h3><p>${t("Drop anywhere in India. Nearby drivers are alerted and the first to accept comes to you.", "ड्रॉप पूरे भारत में। पास के ड्राइवरों को अलर्ट जाता है और जो पहले स्वीकार करे वह आता है।")}</p></div>
+  <div class="card"><span class="n">3</span><h3>${t("Call, agree, go", "कॉल करें, तय करें, चलें")}</h3><p>${t("Agree the fare on a call, share the pickup OTP, track the trip live.", "कॉल पर किराया तय करें, पिकअप OTP दें, ट्रिप लाइव देखें।")}</p></div>
+</div>
+<p class="cta-row">${playBtn(t, "customer", "inline")} <a class="btn ghost" href="${u("/how-it-works")}">${t("Full process, step by step", "पूरा प्रोसेस, स्टेप बाय स्टेप")}</a></p></div></section>
+
+<section class="wrap block"><h2>${t("Who is it for?", "यह किसके लिए है?")}</h2>
+<div class="grid2">
+  <div class="card aud"><p class="eyebrow dk">${t("For customers", "ग्राहकों के लिए")}</p><h3>${t("Need to move goods?", "माल भेजना है?")}</h3>
+    <ul class="tick"><li>${t("Shops, wholesalers, factories and families shifting homes", "दुकानदार, थोक व्यापारी, फैक्ट्री और घर शिफ्ट करने वाले परिवार")}</li><li>${t("14 vehicle sizes, from a 3 wheeler to a heavy truck", "3 व्हीलर से भारी ट्रक तक 14 गाड़ी साइज़")}</li><li>${t("Round trip and advance booking", "राउंड ट्रिप और एडवांस बुकिंग")}</li></ul>
+    <p>${playBtn(t, "customer", "card")} <a class="more" href="${u("/book-a-vehicle")}">${t("Learn more →", "और जानें →")}</a></p></div>
+  <div class="card aud"><p class="eyebrow dk">${t("For drivers and owners", "ड्राइवर और मालिकों के लिए")}</p><h3>${t("Own a goods vehicle?", "माल गाड़ी के मालिक हैं?")}</h3>
+    <ul class="tick"><li>${t("Loads come to your phone, near where you are", "लोड आपके फ़ोन पर, आपके पास के")}</li><li>${t("Keep the full fare: no commission on trips", "पूरा किराया आपका: ट्रिप पर कोई कमीशन नहीं")}</li><li>${t("Several vehicles? Manage them from one account", "कई गाड़ियाँ? एक अकाउंट से संभालें")}</li></ul>
+    <p>${playBtn(t, "driver", "card")} <a class="more" href="${u("/drivers")}">${t("How to join →", "कैसे जुड़ें →")}</a></p></div>
+</div></section>
+
+<section class="band"><div class="wrap block"><h2>${t("Vehicles you can book", "कौन-कौन सी गाड़ियाँ बुक करें")}</h2>
+<p>${t("From small loading autos to heavy trailers, each with its weight limit and body size.", "छोटे लोडिंग ऑटो से भारी ट्रेलर तक, हर एक की वज़न सीमा और बॉडी साइज़ के साथ।")}</p>
+<p class="chips">${CATEGORIES.map((c) => `<span class="chip">${lang === "hi" ? c.hi : c.en} · ${c.kg} kg</span>`).join("")}</p>
+<p><a class="btn ghost" href="${u("/vehicles")}">${t("See sizes and what each one carries", "हर गाड़ी का साइज़ और क्षमता देखें")}</a></p></div></section>
+
+<section class="wrap block"><h2>${t("Built to be trusted", "भरोसे के लिए बनाया गया")}</h2>
+${cards([
+    [t("Drivers are checked", "ड्राइवरों की जाँच"), t("Every driver submits documents that our team approves before accepting loads.", "हर ड्राइवर दस्तावेज़ देता है, जिन्हें हमारी टीम अप्रूव करती है; इसके बाद ही वह लोड स्वीकार कर सकता है।")],
+    [t("Pickup OTP", "पिकअप OTP"), t("Your trip starts only when the driver enters the OTP shown on your phone.", "आपकी ट्रिप तभी शुरू होती है जब ड्राइवर आपके फ़ोन पर दिखा OTP डाले।")],
+    [t("Follow the trip live", "ट्रिप लाइव देखें"), t("See the vehicle on the map from pickup to drop.", "पिकअप से ड्रॉप तक मैप पर गाड़ी देखें।")],
+    [t("Help when you need it", "ज़रूरत पर मदद"), t("Support on WhatsApp and phone, in Hindi and English.", "हिंदी और अंग्रेज़ी में WhatsApp और फ़ोन पर सपोर्ट।")],
+  ])}</section>
+
+<section class="band"><div class="wrap block"><h2>${t("Common questions", "आम सवाल")}</h2>${faqHtml(FAQ.slice(0, 6), lang)}<p><a href="${u("/faq")}">${t("All questions →", "सभी सवाल →")}</a></p></div></section>`,
 });
 
-function ctaBlock(t, u) {
-  return `<section class="cta"><div class="wrap"><h2>${t("Ready to move your goods?", "माल भेजने के लिए तैयार?")}</h2><p>${t("Download the Apna Transport app and make your first booking in a few minutes.", "अपना ट्रांसपोर्ट ऐप डाउनलोड करें और कुछ ही मिनट में पहली बुकिंग करें।")}</p><p><a class="btn big" href="${SITE.play}" rel="noopener">${t("Get it on Google Play", "Google Play पर पाएँ")}</a></p></div></section>`;
+// ---- shared pieces
+const PLAY_ICON = '<svg class="pi" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#34a853" d="M3.6 2.4 13.3 12 3.6 21.6a1.5 1.5 0 0 1-.6-1.2V3.6c0-.5.2-.9.6-1.2z"/><path fill="#fbbc04" d="m17 8.3-3.7 3.7L17 15.7l4-2.3c1-.6 1-2.2 0-2.8z"/><path fill="#ea4335" d="M13.3 12 3.6 21.6c.4.4 1 .5 1.6.2l11.8-6.1z"/><path fill="#4285f4" d="M17 8.3 5.2 2.2c-.6-.3-1.2-.2-1.6.2L13.3 12z"/></svg>';
+// The ONE way a download / get-the-app button is made: always a link to the Play Store listing (kind picks the tracking tag).
+function playBtn(t, kind, where) {
+  const href = kind === "driver" ? SITE.playDriver : kind === "customer" ? SITE.playCustomer : SITE.play;
+  const label = kind === "driver" ? t("Get the app on Google Play", "Google Play से ऐप पाएँ") : t("Get it on Google Play", "Google Play पर पाएँ");
+  return `<a class="play ${where}" href="${href}" rel="noopener" data-play="${kind}">${PLAY_ICON}<span><small>${t("Free download", "मुफ़्त डाउनलोड")}</small>${label}</span></a>`;
+}
+const waBtn = (t, label) => `<a class="btn ghost wa" href="${SITE.wa}" rel="noopener">${label || t("Ask us on WhatsApp", "WhatsApp पर पूछें")}</a>`;
+function ctaBlock(t, u, kind) {
+  const head = kind === "driver" ? [t("Start getting loads near you", "अपने पास के लोड पाना शुरू करें"), t("Sign up in the app, get approved, switch Duty on. No commission on your trips.", "ऐप में साइन-अप करें, अप्रूव हों, ड्यूटी ऑन करें। आपकी ट्रिप पर कोई कमीशन नहीं।")]
+    : kind === "customer" ? [t("Need a vehicle today?", "आज गाड़ी चाहिए?"), t("Book in a few minutes. Free for customers, no commission, pay the driver directly.", "कुछ ही मिनट में बुक करें। ग्राहकों के लिए मुफ़्त, कोई कमीशन नहीं, भुगतान सीधे ड्राइवर को।")]
+    : [t("Ready to move your goods, or earn with your vehicle?", "माल भेजने या अपनी गाड़ी से कमाने के लिए तैयार?"), t("Download the Apna Transport app. It takes a few minutes to start.", "अपना ट्रांसपोर्ट ऐप डाउनलोड करें। शुरू करने में कुछ ही मिनट लगते हैं।")];
+  return `<section class="cta"><div class="wrap"><h2>${head[0]}</h2><p>${head[1]}</p><p class="cta-row c">${playBtn(t, kind, "final")} ${waBtn(t)}</p></div></section>`;
 }
 
 // ---- HOW IT WORKS
 P({
-  path: "/how-it-works", crumb: ["How it works", "कैसे काम करता है"],
+  path: "/how-it-works", cta: "general", crumb: ["How it works", "कैसे काम करता है"],
   title: ["How Apna Transport Works – Booking a Goods Vehicle Step by Step", "अपना ट्रांसपोर्ट कैसे काम करता है – माल गाड़ी बुकिंग स्टेप बाय स्टेप"],
   desc: ["The full Apna Transport process for customers and drivers: pickup, vehicle choice, drop, driver acceptance, agreed fare, pickup OTP, live tracking, round trip and advance booking.", "ग्राहकों और ड्राइवरों के लिए अपना ट्रांसपोर्ट का पूरा प्रोसेस: पिकअप, गाड़ी का चुनाव, ड्रॉप, ड्राइवर का स्वीकार करना, तय किराया, पिकअप OTP, लाइव ट्रैकिंग, राउंड ट्रिप और एडवांस बुकिंग।"],
   body: (t, u, lang) => `
 <section class="wrap page"><h1>${t("How Apna Transport works", "अपना ट्रांसपोर्ट कैसे काम करता है")}</h1>
 <p class="lead">${t("This page explains the whole journey of a booking, from the customer's first tap to the end of the trip, and what the driver sees at each point.", "यह पेज एक बुकिंग का पूरा सफ़र समझाता है, ग्राहक के पहले टैप से ट्रिप खत्म होने तक, और हर मोड़ पर ड्राइवर को क्या दिखता है।")}</p>
 
-<h2>${t("For customers", "ग्राहकों के लिए")}</h2>
+<p class="jump"><a class="chip" href="#customers">${t("For customers", "ग्राहकों के लिए")}</a> <a class="chip" href="#drivers">${t("For drivers", "ड्राइवरों के लिए")}</a></p>
+<h2 id="customers">${t("For customers", "ग्राहकों के लिए")}</h2>
 ${stepList([
     [t("1. Log in with your mobile number", "1. मोबाइल नंबर से लॉगिन करें"), t("Choose Customer / Grahak, enter your name and mobile number and the OTP sent by SMS. There is no PIN or password. After you log in once you stay logged in until you log out yourself.", "कस्टमर / ग्राहक चुनें, अपना नाम, मोबाइल नंबर और SMS से आया OTP डालें। कोई PIN या पासवर्ड नहीं। एक बार लॉगिन करने के बाद आप खुद लॉगआउट करने तक लॉगिन रहते हैं।")],
     [t("2. Enter the pickup", "2. पिकअप डालें"), t("Type the pickup address or tap Use Current Location. Suggestions appear as you type, like in a maps app. Pickups are accepted inside Pune for now. Your recent trips appear on the first screen so you can repeat them with one tap.", "पिकअप का पता लिखें या मौजूदा लोकेशन इस्तेमाल करें दबाएँ। मैप ऐप की तरह लिखते ही सुझाव आते हैं। अभी पिकअप पुणे के अंदर लिए जाते हैं। पिछली ट्रिप पहली स्क्रीन पर दिखती हैं, एक टैप में दोहराई जा सकती हैं।")],
     [t("3. Choose the vehicle category", "3. गाड़ी की श्रेणी चुनें"), t("You see one row per category with its weight limit and how many minutes away the nearest vehicle is. Tap the one that fits your goods. Tap once and you move to the drop.", "हर श्रेणी की एक पंक्ति दिखती है, वज़न सीमा और सबसे पास की गाड़ी कितने मिनट दूर है, इसके साथ। अपने माल के हिसाब से वाली पर टैप करें। एक टैप से आप ड्रॉप पर पहुँच जाते हैं।")],
     [t("4. Enter the drop", "4. ड्रॉप डालें"), t("The drop can be anywhere in India. The app shows the distance. If you want the vehicle to come back, tick Round trip on the very first screen before the pickup. For a later day, switch to Advance Booking at the top.", "ड्रॉप पूरे भारत में कहीं भी हो सकता है। ऐप दूरी दिखाता है। गाड़ी को वापस भी आना है तो पिकअप से पहले पहली स्क्रीन पर राउंड ट्रिप टिक करें। किसी और दिन के लिए ऊपर से एडवांस बुकिंग चुनें।")],
-    [t("5. Tap Book now", "5. अभी बुक करें दबाएँ"), t("Drivers of your chosen category who are on duty and near the pickup are alerted on their phones, even if their app is closed. If nobody accepts, the alert widens to larger categories in rounds. If still nobody accepts within an hour, the request closes and you can book again.", "आपकी चुनी श्रेणी के जो ड्राइवर ड्यूटी पर और पिकअप के पास हैं, उनके फ़ोन पर अलर्ट बजता है, ऐप बंद हो तब भी। कोई स्वीकार न करे तो अलर्ट राउंड में बड़ी श्रेणियों तक बढ़ता है। फिर भी एक घंटे में कोई स्वीकार न करे तो रिक्वेस्ट बंद हो जाती है और आप फिर बुक कर सकते हैं।")],
+    [t("5. Tap Book now", "5. अभी बुक करें दबाएँ"), t("Nearby drivers with a suitable vehicle are alerted on their phones. If nobody accepts, we widen the search to more vehicles. If still nobody accepts within an hour, the request closes and you can book again.", "पास के उपयुक्त गाड़ी वाले ड्राइवरों के फ़ोन पर अलर्ट जाता है। कोई स्वीकार न करे तो हम और गाड़ियों तक खोज बढ़ाते हैं। फिर भी एक घंटे में कोई स्वीकार न करे तो रिक्वेस्ट बंद हो जाती है और आप फिर बुक कर सकते हैं।")],
     [t("6. A driver accepts", "6. ड्राइवर स्वीकार करता है"), t("You see the driver's name and vehicle. The first driver to accept gets the trip; the others stop seeing it.", "आपको ड्राइवर का नाम और गाड़ी दिखती है। जो ड्राइवर पहले स्वीकार करता है उसे ट्रिप मिलती है; बाकी को वह दिखना बंद हो जाती है।")],
     [t("7. Call and agree the fare", "7. कॉल करें और किराया तय करें"), t("A screen shows a Call button. Talk to the driver, agree the fare, and either of you enters it in the app. The fare box opens after someone taps Call. If you do not agree, use Cancel ride. If you think the entered fare is wrong, tap Wrong fare.", "एक स्क्रीन पर कॉल बटन दिखता है। ड्राइवर से बात करें, किराया तय करें, और आप में से कोई उसे ऐप में डाल दे। किसी के कॉल दबाने के बाद किराया बॉक्स खुलता है। सहमति न बने तो कैंसिल राइड दबाएँ। डाला हुआ किराया ग़लत लगे तो गलत किराया दबाएँ।")],
-    [t("8. Share the pickup OTP", "8. पिकअप OTP बताएँ"), t("When the vehicle arrives, tell the driver the 4-digit OTP on your screen. The driver enters it and loading starts. A wrong OTP is refused, and after 10 wrong tries it is locked for 10 minutes.", "गाड़ी पहुँचने पर अपनी स्क्रीन का 4 अंकों का OTP ड्राइवर को बताएँ। ड्राइवर उसे डालता है और लोडिंग शुरू होती है। ग़लत OTP नहीं चलता, और 10 ग़लत कोशिश के बाद 10 मिनट के लिए लॉक हो जाता है।")],
+    [t("8. Share the pickup OTP", "8. पिकअप OTP बताएँ"), t("When the vehicle arrives, tell the driver the 4-digit OTP on your screen. The driver enters it and loading starts. A wrong OTP is refused.", "गाड़ी पहुँचने पर अपनी स्क्रीन का 4 अंकों का OTP ड्राइवर को बताएँ। ड्राइवर उसे डालता है और लोडिंग शुरू होती है। ग़लत OTP नहीं चलता।")],
     [t("9. Track and receive", "9. ट्रैक करें और माल पाएँ"), t("Follow the vehicle on the live map. The driver ends the trip at the drop (for a Round trip, once the vehicle is back at the pickup). Pay the driver directly as agreed.", "लाइव मैप पर गाड़ी को देखें। ड्राइवर ड्रॉप पर ट्रिप खत्म करता है (राउंड ट्रिप में गाड़ी के पिकअप पर लौटने पर)। जैसा तय हुआ वैसे ड्राइवर को सीधे भुगतान करें।")],
   ].map(([h, d]) => [h.replace(/^\d+\.\s*/, ""), d]))}
 
-<h2>${t("For drivers", "ड्राइवरों के लिए")}</h2>
+<h2 id="drivers">${t("For drivers", "ड्राइवरों के लिए")}</h2>
 ${stepList([
     [t("Sign up and get approved", "साइन-अप करें और अप्रूव हों"), t("Choose Partner (Driver and Owner), sign up with your mobile number and OTP, upload your photo and driving licence, pick your vehicle model and enter the registration number. Our team approves the form.", "पार्टनर (ड्राइवर और ओनर) चुनें, मोबाइल नंबर और OTP से साइन-अप करें, अपनी फोटो और ड्राइविंग लाइसेंस अपलोड करें, गाड़ी का मॉडल चुनें और रजिस्ट्रेशन नंबर डालें। हमारी टीम फॉर्म अप्रूव करती है।")],
     [t("Switch Duty on", "ड्यूटी ऑन करें"), t("While Duty is on, loads that match your vehicle category and are near you ring on your phone, even when the app is closed.", "ड्यूटी ऑन रहने पर आपकी गाड़ी की श्रेणी से मेल खाते और आपके पास के लोड आपके फ़ोन पर बजते हैं, ऐप बंद हो तब भी।")],
@@ -124,17 +149,16 @@ ${stepList([
 <thead><tr><th></th><th>${t("Instant (Current)", "तुरंत (करंट)")}</th><th>${t("Advance", "एडवांस")}</th></tr></thead>
 <tbody>
 <tr><td>${t("When", "कब")}</td><td>${t("Now", "अभी")}</td><td>${t("Tomorrow, day after tomorrow or in 3 days, 8:00 AM", "कल, परसों या 3 दिन बाद, सुबह 8:00 बजे")}</td></tr>
-<tr><td>${t("Drivers alerted within", "ड्राइवरों को अलर्ट, दायरा")}</td><td>${t("15 km of the pickup", "पिकअप से 15 किमी")}</td><td>${t("50 km of the pickup", "पिकअप से 50 किमी")}</td></tr>
 <tr><td>${t("Fare", "किराया")}</td><td colspan="2">${t("Agreed with the driver on a call after acceptance", "स्वीकार होने के बाद कॉल पर ड्राइवर से तय")}</td></tr>
 <tr><td>${t("Round trip option", "राउंड ट्रिप विकल्प")}</td><td colspan="2">${t("Yes", "हाँ")}</td></tr>
 </tbody></table></div>
 <p class="small">${t("The driver is not blocked for the whole day by an advance booking, only for the time the trip needs.", "एडवांस बुकिंग से ड्राइवर पूरे दिन के लिए रुकता नहीं, सिर्फ़ ट्रिप के ज़रूरी समय के लिए।")}</p>
-</section>${ctaBlock(t, u)}`,
+</section>`,
 });
 
 // ---- BOOK A VEHICLE (customers)
 P({
-  path: "/book-a-vehicle", crumb: ["For customers", "ग्राहकों के लिए"],
+  path: "/book-a-vehicle", cta: "customer", crumb: ["For customers", "ग्राहकों के लिए"],
   title: ["Book a Tempo, Mini Truck or Pickup in Pune – For Customers | Apna Transport", "पुणे में टेम्पो, मिनी ट्रक या पिकअप बुक करें – ग्राहकों के लिए | अपना ट्रांसपोर्ट"],
   desc: ["How customers and businesses book goods vehicles in Pune with Apna Transport: shifting, shop deliveries, wholesale loads and long-distance transport. What to keep ready and what to expect.", "ग्राहक और व्यापारी अपना ट्रांसपोर्ट से पुणे में माल गाड़ी कैसे बुक करते हैं: शिफ्टिंग, दुकान की डिलीवरी, थोक माल और लंबी दूरी की ढुलाई। क्या तैयार रखें और क्या उम्मीद करें।"],
   body: (t, u) => `
@@ -159,16 +183,16 @@ ${cards([
 <ul>
 <li>${t("The app shows, for each category, how far the nearest vehicle is.", "ऐप हर श्रेणी में बताता है कि सबसे पास की गाड़ी कितनी दूर है।")}</li>
 <li>${t("The fare is agreed with the driver on a call after the driver accepts. The app does not show a price before booking.", "ड्राइवर के स्वीकार करने के बाद कॉल पर किराया तय होता है। बुकिंग से पहले ऐप कीमत नहीं दिखाता।")}</li>
-<li>${t("You pay the driver directly. The app does not take the trip fare from you.", "भुगतान सीधे ड्राइवर को। ऐप आपसे ट्रिप का किराया नहीं लेता।")}</li>
+<li>${t("You pay the driver directly. Apna Transport only connects you: it does not take the trip fare and charges no commission.", "भुगतान सीधे ड्राइवर को। अपना ट्रांसपोर्ट सिर्फ़ जोड़ता है: वह ट्रिप का किराया नहीं लेता और कोई कमीशन नहीं।")}</li>
 <li>${t("Availability depends on drivers on duty near you at that moment. If nobody accepts within an hour the request closes and you can try again.", "उपलब्धता उस समय आपके पास ड्यूटी पर मौजूद ड्राइवरों पर निर्भर है। एक घंटे में कोई स्वीकार न करे तो रिक्वेस्ट बंद हो जाती है और आप फिर कोशिश कर सकते हैं।")}</li>
 </ul>
 <p><a class="btn" href="${u("/vehicles")}">${t("Choose the right vehicle", "सही गाड़ी चुनें")}</a> <a class="btn ghost" href="${u("/fare-and-payment")}">${t("How fare and payment work", "किराया और भुगतान कैसे होता है")}</a></p>
-</section>${ctaBlock(t, u)}`,
+</section>`,
 });
 
 // ---- VEHICLES
 P({
-  path: "/vehicles", crumb: ["Vehicles", "गाड़ियाँ"],
+  path: "/vehicles", cta: "customer", crumb: ["Vehicles", "गाड़ियाँ"],
   title: ["Goods Vehicles, Sizes & Capacity – 3 Wheeler to 16 Wheeler | Apna Transport", "माल गाड़ियाँ, साइज़ और क्षमता – 3 व्हीलर से 16 चक्का | अपना ट्रांसपोर्ट"],
   desc: ["All 14 vehicle categories on Apna Transport with weight capacity and approximate body size in feet: 3 wheeler, mini truck, pickup, 10ft and 14ft truck, 20ft container, 6 wheeler and heavy trucks.", "अपना ट्रांसपोर्ट की सभी 14 गाड़ी श्रेणियाँ, वज़न क्षमता और अंदाज़न बॉडी साइज़ (फीट में) के साथ: 3 व्हीलर, मिनी ट्रक, पिकअप, 10 और 14 फीट ट्रक, 20 फीट कंटेनर, 6 चक्का और भारी ट्रक।"],
   body: (t, u, lang) => `
@@ -185,17 +209,18 @@ P({
 <li>${t("For a mixed load, add up the weight of everything, including packing.", "मिले-जुले माल में पैकिंग समेत सब चीज़ों का वज़न जोड़ें।")}</li>
 </ul>
 <p><a href="${u("/guide/choose-the-right-goods-vehicle")}">${t("Read the full guide: choosing the right goods vehicle →", "पूरी गाइड पढ़ें: सही माल गाड़ी कैसे चुनें →")}</a></p>
-</section>${ctaBlock(t, u)}`,
+</section>`,
 });
 
 // ---- DRIVERS
 P({
-  path: "/drivers", crumb: ["For drivers", "ड्राइवरों के लिए"],
+  path: "/drivers", cta: "driver", crumb: ["For drivers", "ड्राइवरों के लिए"],
   title: ["Become an Apna Transport Driver – Get Loads in Pune on Your Phone", "अपना ट्रांसपोर्ट ड्राइवर बनें – पुणे में अपने फ़ोन पर लोड पाएँ"],
   desc: ["Own a tempo, pickup or truck? Sign up on Apna Transport, complete KYC, switch Duty on and get nearby loads on your phone. Documents needed, how approval works, and how a trip runs.", "टेम्पो, पिकअप या ट्रक के मालिक हैं? अपना ट्रांसपोर्ट पर साइन-अप करें, KYC पूरा करें, ड्यूटी ऑन करें और पास के लोड फ़ोन पर पाएँ। कौन से दस्तावेज़, अप्रूवल कैसे होता है, और ट्रिप कैसे चलती है।"],
   body: (t, u) => `
 <section class="wrap page"><h1>${t("Drive with Apna Transport", "अपना ट्रांसपोर्ट के साथ चलाएँ")}</h1>
 <p class="lead">${t("If you own and drive a goods vehicle, Apna Transport brings customers who need your vehicle to your phone, near where you are.", "अगर आप माल गाड़ी के मालिक और ड्राइवर हैं, तो अपना ट्रांसपोर्ट आपके फ़ोन पर, आपके पास के उन ग्राहकों को लाता है जिन्हें आपकी गाड़ी चाहिए।")}</p>
+<div class="callout"><b>${t("No commission on your trips.", "आपकी ट्रिप पर कोई कमीशन नहीं।")}</b> ${t("Apna Transport only connects you with customers. The customer pays you directly and you keep the fare.", "अपना ट्रांसपोर्ट सिर्फ़ आपको ग्राहकों से जोड़ता है। ग्राहक आपको सीधे भुगतान करता है और किराया आपका रहता है।")}</div>
 <h2>${t("What you need to sign up", "साइन-अप के लिए क्या चाहिए")}</h2>
 <ul>
 <li>${t("A mobile number that can receive an SMS OTP (no PIN or password).", "SMS OTP पा सकने वाला मोबाइल नंबर (कोई PIN या पासवर्ड नहीं)।")}</li>
@@ -209,8 +234,7 @@ P({
 <h2>${t("How you get loads", "लोड कैसे मिलते हैं")}</h2>
 <ul>
 <li>${t("Switch Duty on. Only drivers on duty are alerted.", "ड्यूटी ऑन करें। सिर्फ़ ड्यूटी वाले ड्राइवरों को अलर्ट जाता है।")}</li>
-<li>${t("A new load alerts you if its vehicle category is yours, you are within the radius of the pickup (15 km for instant, 50 km for advance bookings, measured from your last known location) and you are not on another trip.", "नया लोड आपको तभी अलर्ट करता है जब उसकी गाड़ी श्रेणी आपकी हो, आप पिकअप के दायरे में हों (तुरंत में 15 किमी, एडवांस में 50 किमी, आपकी आखिरी जानी हुई लोकेशन से) और आप किसी दूसरी ट्रिप पर न हों।")}</li>
-<li>${t("If nobody in the customer's category accepts, the alert widens to the next two larger categories in later rounds, so a bigger vehicle can also be alerted.", "ग्राहक की श्रेणी में कोई स्वीकार न करे तो बाद के राउंड में अलर्ट अगली दो बड़ी श्रेणियों तक बढ़ता है, इसलिए बड़ी गाड़ी को भी अलर्ट जा सकता है।")}</li>
+<li>${t("A new load alerts you when its vehicle category suits yours, it is near you and you are not on another trip.", "नया लोड आपको तभी अलर्ट करता है जब उसकी गाड़ी श्रेणी आपकी गाड़ी से मेल खाए, वह आपके पास हो और आप किसी दूसरी ट्रिप पर न हों।")}</li>
 <li>${t("When the app is open on its home screen, the load appears on screen with a sound; when it is closed or the phone is locked, the phone rings. For the ring to work, allow notifications, location and battery permissions. The app's load bell lists whatever is missing.", "ऐप होम स्क्रीन पर खुला हो तो लोड स्क्रीन पर आवाज़ के साथ दिखता है; ऐप बंद या फ़ोन लॉक हो तो फ़ोन बजता है। इसके लिए नोटिफ़िकेशन, लोकेशन और बैटरी की अनुमतियाँ दें। ऐप की लोड-घंटी बताती है कि क्या बाकी है।")}</li>
 </ul>
 <h2>${t("How a trip runs", "ट्रिप कैसे चलती है")}</h2>
@@ -224,18 +248,17 @@ ${stepList([
 <h2>${t("Good to know", "जानने लायक बातें")}</h2>
 <ul>
 <li>${t("The app uses your location while you are on duty, so customers can see vehicles near them and you can be matched to nearby loads.", "ड्यूटी पर रहते समय ऐप आपकी लोकेशन इस्तेमाल करता है, ताकि ग्राहकों को पास की गाड़ियाँ दिखें और आपको पास के लोड मिलें।")}</li>
-<li>${t("You can be logged in on one device at a time. Logging in on a new phone signs you out of the old one.", "आप एक समय में एक ही डिवाइस पर लॉगिन रह सकते हैं। नए फ़ोन पर लॉगिन करने से पुराने से लॉगआउट हो जाता है।")}</li>
-<li>${t("A wallet is available in the app. For the current terms for drivers, read the Terms of Use or ask support.", "ऐप में वॉलेट उपलब्ध है। ड्राइवरों की मौजूदा शर्तों के लिए उपयोग की शर्तें पढ़ें या सपोर्ट से पूछें।")}</li>
+<li>${t("The app has a wallet for drivers. How it works is explained in the app and in the Terms of Use.", "ऐप में ड्राइवरों के लिए वॉलेट है। वह कैसे काम करता है यह ऐप और उपयोग की शर्तों में बताया गया है।")}</li>
 <li>${t("Support is on WhatsApp inside the app.", "सपोर्ट ऐप के अंदर WhatsApp पर है।")}</li>
 </ul>
-<p><a class="btn big" href="${SITE.play}" rel="noopener">${t("Download the app and sign up", "ऐप डाउनलोड करें और साइन-अप करें")}</a></p>
+<p>${playBtn(t, "driver", "inline")}</p>
 <p class="small">${t("In the app, choose Partner (Driver and Owner) on the first screen.", "ऐप में पहली स्क्रीन पर पार्टनर (ड्राइवर और ओनर) चुनें।")}</p>
 </section>`,
 });
 
 // ---- TRANSPORTERS
 P({
-  path: "/transporters", crumb: ["For transporters", "ट्रांसपोर्टरों के लिए"],
+  path: "/transporters", cta: "driver", crumb: ["For transporters", "ट्रांसपोर्टरों के लिए"],
   title: ["Apna Transport for Transporters & Fleet Owners – Manage Several Vehicles", "ट्रांसपोर्टर और फ्लीट मालिकों के लिए अपना ट्रांसपोर्ट – कई गाड़ियाँ संभालें"],
   desc: ["Fleet owners and transporters can add several vehicles, each with its own driver, to one Apna Transport account, receive loads on one phone and send trip details to the driver on WhatsApp.", "फ्लीट मालिक और ट्रांसपोर्टर एक अपना ट्रांसपोर्ट अकाउंट में कई गाड़ियाँ, हर एक के अपने ड्राइवर के साथ, जोड़ सकते हैं, एक फ़ोन पर लोड पा सकते हैं और ड्राइवर को ट्रिप की जानकारी WhatsApp पर भेज सकते हैं।"],
   body: (t, u) => `
@@ -255,13 +278,13 @@ ${stepList([
 <li>${t("A vehicle driven by a driver without the app has no live GPS on the customer's map.", "बिना ऐप वाले ड्राइवर की गाड़ी ग्राहक के मैप पर लाइव GPS नहीं दिखाती।")}</li>
 <li>${t("The owner still ends the trip in the app.", "ट्रिप ऐप में मालिक ही खत्म करता है।")}</li>
 </ul>
-<p><a class="btn big" href="${SITE.play}" rel="noopener">${t("Download the app", "ऐप डाउनलोड करें")}</a></p>
+<p>${playBtn(t, "driver", "inline")}</p>
 </section>`,
 });
 
 // ---- FARE & PAYMENT
 P({
-  path: "/fare-and-payment", crumb: ["Fare & payment", "किराया और भुगतान"],
+  path: "/fare-and-payment", cta: "general", crumb: ["Fare & payment", "किराया और भुगतान"],
   title: ["Fare and Payment on Apna Transport – How the Fare Is Agreed", "अपना ट्रांसपोर्ट पर किराया और भुगतान – किराया कैसे तय होता है"],
   desc: ["How fares work on Apna Transport: the fare is agreed with the driver on a call, entered in the app and paid directly to the driver. What affects it and what to do if you disagree.", "अपना ट्रांसपोर्ट पर किराया कैसे काम करता है: बुकिंग से पहले कीमत नहीं, ड्राइवर से कॉल पर किराया तय, ऐप में दर्ज, और सीधे ड्राइवर को भुगतान। किराया किन बातों पर निर्भर और असहमति हो तो क्या करें।"],
   body: (t, u) => `
@@ -284,21 +307,21 @@ ${stepList([
 </ul>
 <h2>${t("Paying", "भुगतान")}</h2>
 <ul>
-<li>${t("You pay the driver directly, as agreed on the call. Apna Transport does not collect the trip fare and does not store your card details.", "आप सीधे ड्राइवर को भुगतान करते हैं, जैसा कॉल पर तय हुआ। अपना ट्रांसपोर्ट ट्रिप का किराया नहीं लेता और आपके कार्ड की जानकारी सेव नहीं करता।")}</li>
+<li>${t("You pay the driver directly, as agreed on the call. Apna Transport only connects you with the driver: it does not collect the trip fare, takes no commission and does not store your card details.", "आप सीधे ड्राइवर को भुगतान करते हैं, जैसा कॉल पर तय हुआ। अपना ट्रांसपोर्ट सिर्फ़ आपको ड्राइवर से जोड़ता है: वह ट्रिप का किराया नहीं लेता, कोई कमीशन नहीं लेता और आपके कार्ड की जानकारी सेव नहीं करता।")}</li>
 <li>${t("Keep the agreed amount in mind; both phones show the fare that was entered.", "तय रकम याद रखें; दोनों फ़ोन पर दर्ज किया हुआ किराया दिखता है।")}</li>
 </ul>
 <h2>${t("If you disagree", "असहमति हो तो")}</h2>
 <ul>
 <li>${t("Before the trip starts: use Cancel ride on the fare screen. You can book again.", "ट्रिप शुरू होने से पहले: किराया स्क्रीन पर कैंसिल राइड दबाएँ। आप फिर बुक कर सकते हैं।")}</li>
-<li>${t("If the other person entered a fare you did not agree to, tap Wrong fare. This is recorded for our team to review.", "दूसरे ने ऐसा किराया डाला जिस पर आप सहमत नहीं थे, तो गलत किराया दबाएँ। यह हमारी टीम की समीक्षा के लिए दर्ज होता है।")}</li>
+<li>${t("If the other person entered a fare you did not agree to, tap Wrong fare to report it.", "दूसरे ने ऐसा किराया डाला जिस पर आप सहमत नहीं थे, तो गलत किराया दबाकर रिपोर्ट करें।")}</li>
 <li>${t("Contact support on WhatsApp from inside the app.", "ऐप के अंदर से WhatsApp पर सपोर्ट से संपर्क करें।")}</li>
 </ul>
-</section>${ctaBlock(t, u)}`,
+</section>`,
 });
 
 // ---- SAFETY
 P({
-  path: "/safety", crumb: ["Safety & trust", "सुरक्षा और भरोसा"],
+  path: "/safety", cta: "general", crumb: ["Safety & trust", "सुरक्षा और भरोसा"],
   title: ["Safety and Trust on Apna Transport – KYC, OTP, Live Tracking", "अपना ट्रांसपोर्ट पर सुरक्षा और भरोसा – KYC, OTP, लाइव ट्रैकिंग"],
   desc: ["How Apna Transport keeps trips safer: driver KYC approval, pickup OTP, live trip tracking, support on WhatsApp and phone, and what you can do to stay safe.", "अपना ट्रांसपोर्ट ट्रिप को कैसे ज़्यादा सुरक्षित रखता है: ड्राइवर KYC अप्रूवल, पिकअप OTP, लाइव ट्रिप ट्रैकिंग, WhatsApp और फ़ोन पर सपोर्ट, और आप सुरक्षित रहने के लिए क्या कर सकते हैं।"],
   body: (t, u) => `
@@ -306,11 +329,10 @@ P({
 <p class="lead">${t("Moving goods means handing your belongings to a stranger. These are the things the app does to make that safer. They reduce risk; they cannot remove it, so please also use the tips below.", "माल भेजना यानी अपना सामान किसी अनजान को सौंपना। ऐप इसे सुरक्षित बनाने के लिए ये चीज़ें करता है। ये जोखिम घटाती हैं, खत्म नहीं करतीं, इसलिए नीचे के सुझाव भी अपनाएँ।")}</p>
 ${cards([
     [t("Driver KYC approval", "ड्राइवर KYC अप्रूवल"), t("A driver must submit a photo, a driving licence photo, the vehicle and its registration number, and our team approves it. A driver with an incomplete form cannot accept loads.", "ड्राइवर को फोटो, ड्राइविंग लाइसेंस की फोटो, गाड़ी और रजिस्ट्रेशन नंबर देना होता है और हमारी टीम उसे अप्रूव करती है। अधूरा फॉर्म वाला ड्राइवर लोड स्वीकार नहीं कर सकता।")],
-    [t("Pickup OTP", "पिकअप OTP"), t("The trip starts only when the driver enters the 4-digit OTP that only you can see. Wrong guesses are limited and then locked.", "ट्रिप तभी शुरू होती है जब ड्राइवर वह 4 अंकों का OTP डाले जो सिर्फ़ आपको दिखता है। ग़लत अंदाज़े सीमित हैं और फिर लॉक हो जाते हैं।")],
+    [t("Pickup OTP", "पिकअप OTP"), t("The trip starts only when the driver enters the 4-digit OTP that only you can see. A wrong OTP is refused.", "ट्रिप तभी शुरू होती है जब ड्राइवर वह 4 अंकों का OTP डाले जो सिर्फ़ आपको दिखता है। ग़लत OTP नहीं चलता।")],
     [t("Live tracking", "लाइव ट्रैकिंग"), t("You see the vehicle's live location on the map during the trip.", "ट्रिप के दौरान मैप पर गाड़ी की लाइव लोकेशन दिखती है।")],
     [t("A recorded fare", "दर्ज किया हुआ किराया"), t("The agreed fare is entered in the app and visible on both phones. Either side can report a wrong fare.", "तय किराया ऐप में दर्ज होता है और दोनों फ़ोन पर दिखता है। कोई भी पक्ष गलत किराया रिपोर्ट कर सकता है।")],
     [t("Help inside the app", "ऐप के अंदर मदद"), t("A helpline page with calling and WhatsApp support is one tap away.", "कॉल और WhatsApp सपोर्ट वाला हेल्पलाइन पेज एक टैप दूर है।")],
-    [t("One login per driver", "ड्राइवर का एक ही लॉगिन"), t("A driver account works on one phone at a time, so an account cannot be used by two people at once.", "ड्राइवर का अकाउंट एक समय में एक ही फ़ोन पर चलता है, इसलिए एक अकाउंट दो लोग एक साथ इस्तेमाल नहीं कर सकते।")],
   ])}
 <h2>${t("Tips for customers", "ग्राहकों के लिए सुझाव")}</h2>
 <ul>
@@ -322,19 +344,19 @@ ${cards([
 </ul>
 <h2>${t("Your data", "आपका डेटा")}</h2>
 <p>${t("Read exactly what we collect and why in the", "हम क्या इकट्ठा करते हैं और क्यों, यह")} <a href="${SITE.privacy}" rel="noopener">${t("Privacy Policy", "प्राइवेसी पॉलिसी")}</a> ${t("and request deletion on the", "में पढ़ें, और डेटा हटाने का अनुरोध")} <a href="${SITE.deleteData}" rel="noopener">${t("Delete your data page", "डेटा हटाएँ पेज")}</a>${t(".", " पर करें।")}</p>
-</section>${ctaBlock(t, u)}`,
+</section>`,
 });
 
 // ---- PUNE
 P({
-  path: "/pune-goods-transport", crumb: ["Pune service area", "पुणे सेवा क्षेत्र"],
+  path: "/pune-goods-transport", cta: "customer", crumb: ["Pune service area", "पुणे सेवा क्षेत्र"],
   title: ["Goods Transport in Pune – Tempo, Mini Truck, Pickup Booking | Apna Transport", "पुणे में माल ढुलाई – टेम्पो, मिनी ट्रक, पिकअप बुकिंग | अपना ट्रांसपोर्ट"],
-  desc: ["Where Apna Transport picks up in Pune (about 40 km around the city), which areas are covered, and how to book a tempo, mini truck or pickup in Pune for local and outstation goods transport.", "अपना ट्रांसपोर्ट पुणे में कहाँ से पिकअप करता है (शहर के आसपास लगभग 40 किमी), कौन से इलाके आते हैं, और स्थानीय व बाहर के माल के लिए पुणे में टेम्पो, मिनी ट्रक या पिकअप कैसे बुक करें।"],
+  desc: ["Where Apna Transport picks up in Pune and nearby areas, which areas are covered, and how to book a tempo, mini truck or pickup in Pune for local and outstation goods transport.", "अपना ट्रांसपोर्ट पुणे और आसपास के इलाकों में कहाँ से पिकअप करता है, कौन से इलाके आते हैं, और स्थानीय व बाहर के माल के लिए पुणे में टेम्पो, मिनी ट्रक या पिकअप कैसे बुक करें।"],
   body: (t, u) => `
 <section class="wrap page"><h1>${t("Goods transport in Pune", "पुणे में माल ढुलाई")}</h1>
 <p class="lead">${t("Apna Transport currently takes pickups inside Pune. Book a tempo, mini truck, pickup or truck for loads inside the city, to nearby towns or to any city in India.", "अपना ट्रांसपोर्ट अभी पुणे के अंदर पिकअप लेता है। शहर के अंदर, आसपास के कस्बों या भारत के किसी भी शहर के लिए टेम्पो, मिनी ट्रक, पिकअप या ट्रक बुक करें।")}</p>
 <h2>${t("Pickup area", "पिकअप का क्षेत्र")}</h2>
-<p>${t("A pickup is accepted within about 40 km of the Pune city centre. This includes Pune city, Pimpri-Chinchwad, Hinjewadi, Hadapsar and Chakan. A pickup outside this area shows a \"currently unavailable\" note. We plan to add more cities; until then pickups elsewhere are not possible.", "पिकअप पुणे शहर के केंद्र से लगभग 40 किमी के अंदर लिया जाता है। इसमें पुणे शहर, पिंपरी-चिंचवड, हिंजवडी, हडपसर और चाकण शामिल हैं। इस क्षेत्र के बाहर के पिकअप पर \"फ़िलहाल उपलब्ध नहीं\" दिखता है। हम और शहर जोड़ना चाहते हैं; तब तक दूसरी जगह से पिकअप संभव नहीं।")}</p>
+<p>${t("A pickup is accepted in Pune and the areas around it. This includes Pune city, Pimpri-Chinchwad, Hinjewadi, Hadapsar and Chakan. A pickup outside this area shows a \"currently unavailable\" note. We plan to add more cities; until then pickups elsewhere are not possible.", "पिकअप पुणे और उसके आसपास के इलाकों में लिया जाता है। इसमें पुणे शहर, पिंपरी-चिंचवड, हिंजवडी, हडपसर और चाकण शामिल हैं। इस क्षेत्र के बाहर के पिकअप पर \"फ़िलहाल उपलब्ध नहीं\" दिखता है। हम और शहर जोड़ना चाहते हैं; तब तक दूसरी जगह से पिकअप संभव नहीं।")}</p>
 <h2>${t("Drop area", "ड्रॉप का क्षेत्र")}</h2>
 <p>${t("The drop can be anywhere in India. Drop locations are not limited to Maharashtra.", "ड्रॉप पूरे भारत में कहीं भी हो सकता है। ड्रॉप सिर्फ़ महाराष्ट्र तक सीमित नहीं है।")}</p>
 <h2>${t("Common uses in Pune", "पुणे में आम इस्तेमाल")}</h2>
@@ -346,12 +368,12 @@ P({
 </ul>
 <p>${t("How quickly a vehicle comes depends on drivers on duty near your pickup at that time. The app shows, for each category, how many minutes away the nearest vehicle is.", "गाड़ी कितनी जल्दी आती है यह उस समय आपके पिकअप के पास ड्यूटी पर मौजूद ड्राइवरों पर निर्भर है। ऐप हर श्रेणी में बताता है कि सबसे पास की गाड़ी कितने मिनट दूर है।")}</p>
 <p><a class="btn" href="${u("/how-it-works")}">${t("How to book", "बुक कैसे करें")}</a> <a class="btn ghost" href="${u("/vehicles")}">${t("Vehicle sizes", "गाड़ियों के साइज़")}</a></p>
-</section>${ctaBlock(t, u)}`,
+</section>`,
 });
 
 // ---- GUIDE
 P({
-  path: "/guide/choose-the-right-goods-vehicle", crumb: ["Guide: choose a vehicle", "गाइड: गाड़ी चुनना"],
+  path: "/guide/choose-the-right-goods-vehicle", cta: "customer", crumb: ["Guide: choose a vehicle", "गाइड: गाड़ी चुनना"],
   title: ["How to Choose the Right Goods Vehicle for Your Load (Tempo, Pickup, Truck)", "अपने माल के लिए सही गाड़ी कैसे चुनें (टेम्पो, पिकअप, ट्रक)"],
   desc: ["A simple guide to choosing between a 3 wheeler, mini truck, pickup, 10ft and 14ft truck, container and heavy truck by weight, size, distance and type of goods. With a quick table.", "वज़न, आकार, दूरी और माल के प्रकार के हिसाब से 3 व्हीलर, मिनी ट्रक, पिकअप, 10 और 14 फीट ट्रक, कंटेनर और भारी ट्रक में से चुनने की आसान गाइड। एक त्वरित तालिका के साथ।"],
   body: (t, u, lang) => `
@@ -375,12 +397,12 @@ ${CATEGORIES.filter((c) => c.kg !== "above 32000").map((c) => `<tr><td>${c.kg} k
 </ul>
 <p>${t("When in doubt, choose one category up and tell the driver what you are moving when you call. The driver can tell you if it fits before the trip starts.", "संदेह हो तो एक श्रेणी ऊपर लें और कॉल पर ड्राइवर को बताएँ कि क्या भेज रहे हैं। ट्रिप शुरू होने से पहले ड्राइवर बता सकता है कि फिट होगा या नहीं।")}</p>
 <p><a class="btn" href="${u("/vehicles")}">${t("See all vehicles", "सभी गाड़ियाँ देखें")}</a></p>
-</section>${ctaBlock(t, u)}`,
+</section>`,
 });
 
 // ---- FAQ
 P({
-  path: "/faq", crumb: ["FAQ", "सवाल-जवाब"],
+  path: "/faq", cta: "general", crumb: ["FAQ", "सवाल-जवाब"],
   title: ["Apna Transport FAQ – Booking, Fare, OTP, Drivers, Vehicles", "अपना ट्रांसपोर्ट सवाल-जवाब – बुकिंग, किराया, OTP, ड्राइवर, गाड़ियाँ"],
   desc: ["Answers to common questions about Apna Transport: where it works, how to book, fares, payment, pickup OTP, advance and round trip, becoming a driver, documents and support.", "अपना ट्रांसपोर्ट के आम सवालों के जवाब: कहाँ काम करता है, बुकिंग कैसे करें, किराया, भुगतान, पिकअप OTP, एडवांस और राउंड ट्रिप, ड्राइवर कैसे बनें, दस्तावेज़ और सपोर्ट।"],
   schema: (lang) => [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q[lang === "hi" ? 1 : 0], acceptedAnswer: { "@type": "Answer", text: f.a[lang === "hi" ? 1 : 0] } })) }],
@@ -388,34 +410,34 @@ P({
 <section class="wrap page"><h1>${t("Frequently asked questions", "अक्सर पूछे जाने वाले सवाल")}</h1>
 ${faqHtml(FAQ, lang)}
 <p>${t("Still stuck? ", "फिर भी सवाल है? ")}<a href="${u("/contact")}">${t("Contact us", "हमसे संपर्क करें")}</a>.</p>
-</section>${ctaBlock(t, u)}`,
+</section>`,
 });
 
 // ---- ABOUT
 P({
-  path: "/about", crumb: ["About", "हमारे बारे में"],
+  path: "/about", cta: "general", crumb: ["About", "हमारे बारे में"],
   title: ["About Apna Transport – A Goods Transport App for Pune", "अपना ट्रांसपोर्ट के बारे में – पुणे के लिए माल ढुलाई ऐप"],
   desc: ["Apna Transport is an app that connects people who need goods moved with drivers and transporters, starting in Pune. What we do, how we work and what we do not do.", "अपना ट्रांसपोर्ट एक ऐप है जो माल भेजने वालों को ड्राइवरों और ट्रांसपोर्टरों से जोड़ता है, शुरुआत पुणे से। हम क्या करते हैं, कैसे काम करते हैं और क्या नहीं करते।"],
   body: (t, u) => `
 <section class="wrap page"><h1>${t("About Apna Transport", "अपना ट्रांसपोर्ट के बारे में")}</h1>
 <p class="lead">${t("Apna Transport (\"our own transport\") is an app that makes it simple to find a goods vehicle near you, and gives drivers and transporters a steady way to find loads.", "अपना ट्रांसपोर्ट एक ऐप है जो अपने पास की माल गाड़ी ढूँढना आसान बनाता है, और ड्राइवरों व ट्रांसपोर्टरों को लोड पाने का एक नियमित तरीक़ा देता है।")}</p>
 <h2>${t("What we do", "हम क्या करते हैं")}</h2>
-<p>${t("We connect customers with independent drivers and transporters. We run the app, check driver documents, alert nearby drivers and help both sides when something goes wrong.", "हम ग्राहकों को स्वतंत्र ड्राइवरों और ट्रांसपोर्टरों से जोड़ते हैं। हम ऐप चलाते हैं, ड्राइवर के दस्तावेज़ जाँचते हैं, पास के ड्राइवरों को अलर्ट भेजते हैं और कुछ गड़बड़ होने पर दोनों पक्षों की मदद करते हैं।")}</p>
+<p>${t("Apna Transport is a mediator: we connect customers with independent drivers and transporters, and we take no commission. We run the app, check driver documents, alert nearby drivers and help both sides when something goes wrong.", "अपना ट्रांसपोर्ट एक मध्यस्थ है: हम ग्राहकों को स्वतंत्र ड्राइवरों और ट्रांसपोर्टरों से जोड़ते हैं और कोई कमीशन नहीं लेते। हम ऐप चलाते हैं, ड्राइवर के दस्तावेज़ जाँचते हैं, पास के ड्राइवरों को अलर्ट भेजते हैं और कुछ गड़बड़ होने पर दोनों पक्षों की मदद करते हैं।")}</p>
 <h2>${t("What we do not do", "हम क्या नहीं करते")}</h2>
 <ul>
 <li>${t("We do not own the vehicles. Trips are done by independent drivers and transporters.", "गाड़ियाँ हमारी नहीं हैं। ट्रिप स्वतंत्र ड्राइवर और ट्रांसपोर्टर करते हैं।")}</li>
-<li>${t("We do not collect the trip fare. The customer pays the driver directly.", "हम ट्रिप का किराया नहीं लेते। ग्राहक सीधे ड्राइवर को देता है।")}</li>
+<li>${t("We do not collect the trip fare and we take no commission. The customer pays the driver directly.", "हम ट्रिप का किराया नहीं लेते और कोई कमीशन नहीं लेते। ग्राहक सीधे ड्राइवर को देता है।")}</li>
 <li>${t("We do not insure goods. Please read the Terms of Use.", "हम माल का बीमा नहीं करते। कृपया उपयोग की शर्तें पढ़ें।")}</li>
 </ul>
 <h2>${t("Where we are", "हम कहाँ हैं")}</h2>
 <p>${t("We are starting in Pune and will add more cities over time.", "हम पुणे से शुरू कर रहे हैं और समय के साथ और शहर जोड़ेंगे।")}</p>
 <p><a href="${SITE.terms}" rel="noopener">${t("Terms of Use", "उपयोग की शर्तें")}</a> · <a href="${SITE.privacy}" rel="noopener">${t("Privacy Policy", "प्राइवेसी पॉलिसी")}</a></p>
-</section>${ctaBlock(t, u)}`,
+</section>`,
 });
 
 // ---- CONTACT
 P({
-  path: "/contact", crumb: ["Contact", "संपर्क"],
+  path: "/contact", cta: "general", crumb: ["Contact", "संपर्क"],
   title: ["Contact Apna Transport – Phone, WhatsApp and Email Support", "अपना ट्रांसपोर्ट से संपर्क – फ़ोन, WhatsApp और ईमेल सपोर्ट"],
   desc: ["Contact Apna Transport support by phone, WhatsApp or email for booking help, driver sign-up questions, KYC and account queries.", "बुकिंग में मदद, ड्राइवर साइन-अप, KYC और अकाउंट के सवालों के लिए अपना ट्रांसपोर्ट सपोर्ट से फ़ोन, WhatsApp या ईमेल पर संपर्क करें।"],
   body: (t, u) => `
@@ -428,7 +450,7 @@ P({
 <p>${t("For the fastest help, use the WhatsApp Support button inside the app: it opens a chat with a ready message.", "सबसे तेज़ मदद के लिए ऐप के अंदर WhatsApp सपोर्ट बटन इस्तेमाल करें: यह तैयार मैसेज के साथ चैट खोलता है।")}</p>
 <h2>${t("Delete your data", "अपना डेटा हटाएँ")}</h2>
 <p><a href="${SITE.deleteData}" rel="noopener">${t("How to request deletion of your account and data", "अकाउंट और डेटा हटाने का अनुरोध कैसे करें")}</a></p>
-</section>${ctaBlock(t, u)}`,
+</section>`,
 });
 
 // ---------------------------------------------------------------- rendering
@@ -462,6 +484,8 @@ function render(pg, lang) {
   if (pg.schema) ld.push(...pg.schema(lang));
   const nav = NAV.map(([p, l]) => `<a href="${u(p)}"${p === pg.path ? ' aria-current="page"' : ""}>${l[hi ? 1 : 0]}</a>`).join("");
   const other = hi ? "en" : "hi";
+  const kind = pg.cta || "general";
+  const kindHref = kind === "driver" ? SITE.playDriver : kind === "customer" ? SITE.playCustomer : SITE.play;
   return `<!doctype html>
 <html lang="${hi ? "hi" : "en"}">
 <head>
@@ -491,16 +515,18 @@ ${ld.map(jsonLd).join("\n")}
 <header class="top"><div class="wrap bar">
   <a class="brand" href="${u("/")}"><img src="/assets/logo-192.png" width="36" height="36" alt=""><span>Apna Transport</span></a>
   <nav class="nav" aria-label="${t("Main", "मुख्य")}">${nav}</nav>
-  <div class="bar-r"><a class="lang" href="${urlFor(pg.path === "/404" ? "/" : pg.path, other)}" hreflang="${other}" lang="${other}">${hi ? "English" : "हिन्दी"}</a><a class="btn sm" href="${SITE.play}" rel="noopener">${t("Get the app", "ऐप पाएँ")}</a></div>
+  <div class="bar-r"><a class="lang" href="${urlFor(pg.path === "/404" ? "/" : pg.path, other)}" hreflang="${other}" lang="${other}">${hi ? "English" : "हिन्दी"}</a><a class="btn sm gp" href="${kindHref}" rel="noopener" data-play="${kind}">${t("Get the app", "ऐप पाएँ")}</a></div>
   <details class="menu"><summary aria-label="${t("Menu", "मेन्यू")}">☰</summary><div class="menu-in">${nav}</div></details>
 </div></header>
 <main>${pg.path !== "/" ? `<nav class="crumbs wrap" aria-label="breadcrumb"><a href="${u("/")}">${t("Home", "होम")}</a> › <span>${pg.crumb[hi ? 1 : 0]}</span></nav>` : ""}${body}</main>
+${pg.path === "/404" ? "" : ctaBlock(t, u, kind)}
 <footer class="foot"><div class="wrap fgrid">
-  <div><strong>Apna Transport</strong><p>${t("Goods vehicles on your phone. Starting in Pune.", "आपके फ़ोन पर माल गाड़ियाँ। शुरुआत पुणे से।")}</p><p><a class="btn sm" href="${SITE.play}" rel="noopener">${t("Get it on Google Play", "Google Play पर पाएँ")}</a></p></div>
+  <div><strong>Apna Transport</strong><p>${t("Goods vehicles on your phone. Starting in Pune.", "आपके फ़ोन पर माल गाड़ियाँ। शुरुआत पुणे से।")}</p><p>${playBtn(t, "general", "foot")}</p></div>
   <div><strong>${t("Customers", "ग्राहक")}</strong><a href="${u("/book-a-vehicle")}">${t("Book a vehicle", "गाड़ी बुक करें")}</a><a href="${u("/vehicles")}">${t("Vehicles", "गाड़ियाँ")}</a><a href="${u("/fare-and-payment")}">${t("Fare & payment", "किराया और भुगतान")}</a><a href="${u("/pune-goods-transport")}">${t("Goods transport in Pune", "पुणे में माल ढुलाई")}</a><a href="${u("/guide/choose-the-right-goods-vehicle")}">${t("Choosing a vehicle", "गाड़ी चुनना")}</a></div>
   <div><strong>${t("Partners", "पार्टनर")}</strong><a href="${u("/drivers")}">${t("For drivers", "ड्राइवरों के लिए")}</a><a href="${u("/transporters")}">${t("For transporters", "ट्रांसपोर्टरों के लिए")}</a><a href="${u("/how-it-works")}">${t("How it works", "कैसे काम करता है")}</a></div>
   <div><strong>${t("Company", "कंपनी")}</strong><a href="${u("/about")}">${t("About", "हमारे बारे में")}</a><a href="${u("/safety")}">${t("Safety", "सुरक्षा")}</a><a href="${u("/faq")}">${t("FAQ", "सवाल-जवाब")}</a><a href="${u("/contact")}">${t("Contact", "संपर्क")}</a><a href="${SITE.privacy}" rel="noopener">${t("Privacy Policy", "प्राइवेसी पॉलिसी")}</a><a href="${SITE.terms}" rel="noopener">${t("Terms of Use", "उपयोग की शर्तें")}</a><a href="${SITE.deleteData}" rel="noopener">${t("Delete your data", "डेटा हटाएँ")}</a></div>
 </div><div class="wrap copy">© ${new Date().getFullYear()} Apna Transport · <a href="tel:${SITE.phone}">${SITE.phoneShow}</a> · <a href="mailto:${SITE.email}">${SITE.email}</a></div></footer>
+${pg.path === "/404" ? "" : `<div class="sticky" role="region" aria-label="${t("Get the app", "ऐप पाएँ")}"><a class="play stk" href="${kindHref}" rel="noopener" data-play="${kind}">${PLAY_ICON}<span>${t("Get the app · Free", "ऐप पाएँ · मुफ़्त")}</span></a><a class="wa-ic" href="${SITE.wa}" rel="noopener" aria-label="WhatsApp">WhatsApp</a></div>`}
 </body></html>`;
 }
 
