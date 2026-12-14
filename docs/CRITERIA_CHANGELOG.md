@@ -1247,3 +1247,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-14 -- Website round 3: concise copy, free for customers and drivers, original hero illustration
 - changed (5): code:CLAUDE.md, code:website/assets/site.css, code:website/build.mjs#other, code:website/build.mjs#ctaBlock, code:website/content.mjs
 - added (1): code:website/build.mjs#HERO_ART
+
+## 2026-12-14 -- Website: removed the small line under the hero buttons
+- changed (1): code:website/build.mjs#other

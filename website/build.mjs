@@ -72,7 +72,6 @@ P({
     <h1>${t("Find a goods vehicle in Pune in minutes.", "पुणे में मिनटों में माल गाड़ी पाएँ।")} <mark class="plate">${t("Pay the driver directly.", "भुगतान सीधे ड्राइवर को।")}</mark></h1>
     <p class="lead">${t("Apna Transport connects you with local drivers. You agree the fare, we take no commission. Free for customers and drivers.", "अपना ट्रांसपोर्ट आपको स्थानीय ड्राइवरों से जोड़ता है। किराया आप तय करते हैं, हम कोई कमीशन नहीं लेते। ग्राहक और ड्राइवर दोनों के लिए मुफ़्त।")}</p>
     <p class="cta-row">${playBtn(t, "general", "hero")} <a class="btn ghost" href="${u("/how-it-works")}">${t("See how it works", "कैसे काम करता है")}</a></p>
-    <p class="small">${t("Android · English, हिन्दी, मराठी", "Android · English, हिन्दी, मराठी")} · ${t("Drive a vehicle?", "गाड़ी चलाते हैं?")} <a href="${u("/drivers")}"><b>${t("Start earning →", "कमाना शुरू करें →")}</b></a></p>
   </div>
   <div class="hero-art" aria-hidden="true">${HERO_ART}</div>
 </div></section>
