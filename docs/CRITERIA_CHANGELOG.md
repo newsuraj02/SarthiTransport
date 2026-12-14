@@ -1262,3 +1262,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-14 -- Website: hero-trucks.jpg now tracked by git
 - added (1): code:website/assets/hero-trucks.jpg
+
+## 2026-12-14 -- website: hero photo feathered into the page background (CSS only)
+- changed (1): code:website/assets/site.css

@@ -250,3 +250,9 @@ h2[id]{scroll-margin-top:84px}
 .hero-art svg.scene{width:100%;max-width:520px;height:auto;border-radius:18px;box-shadow:0 30px 60px rgba(7,23,53,.35),0 2px 6px rgba(7,23,53,.2);display:block;overflow:hidden}
 .hero-art{padding:0}
 .hero-art img.scene{width:100%;max-width:520px;height:auto;aspect-ratio:612/409;object-fit:cover;border-radius:18px;box-shadow:0 30px 60px rgba(7,23,53,.28),0 2px 6px rgba(7,23,53,.18);display:block}
+
+/* hero photo blends into the page: no box, edges feather into the background */
+.hero-art img.scene{border-radius:0;box-shadow:none;max-width:600px;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 24%,#000 70%,transparent 100%);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 24%,#000 70%,transparent 100%);mask-composite:intersect}
+@media(max-width:899px){.hero-art img.scene{max-width:100%}}
