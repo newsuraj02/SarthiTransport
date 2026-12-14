@@ -1275,3 +1275,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-14 -- website: home limited to 3 Play buttons; Our Website entry in customer + driver hamburger menus
 - changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#CustomerApp, code:src/App.jsx#DriverApp, code:website/build.mjs#other
 - added (1): code:src/App.jsx#WEBSITE_URL
+
+## 2026-12-14 -- App.jsx: removed a duplicated routeAverages prop on the AdminPanel mount (same value, build warning)
+- changed (2): code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#App
