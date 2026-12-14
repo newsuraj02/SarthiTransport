@@ -1250,3 +1250,9 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-14 -- Website: removed the small line under the hero buttons
 - changed (1): code:website/build.mjs#other
+
+## 2026-12-14 -- Website: removed the How we work section from the home page
+- changed (1): code:website/build.mjs#other
+
+## 2026-12-14 -- Website: removed How we work section; hero picture redrawn as a realistic dusk truck scene
+- changed (2): code:website/assets/site.css, code:website/build.mjs#HERO_ART
