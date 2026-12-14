@@ -1232,3 +1232,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-14 -- Public website www.apnatransport.com: static site in website/ + firebase.website.json (separate Firebase Hosting site), contract N100, invariant
 - changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-14 -- Website files are now tracked by git: lock updated with website/ and firebase.website.json fingerprints
+- added (27): code:firebase.website.json, code:website/assets/favicon.svg, code:website/assets/logo-192.png, code:website/assets/logo-512.png, code:website/assets/og.png, code:website/assets/site.css, code:website/build.mjs#imports, code:website/build.mjs#here, code:website/build.mjs#OUT, code:website/build.mjs#LASTMOD, code:website/build.mjs#esc, code:website/build.mjs#jsonLd, code:website/build.mjs#pages, code:website/build.mjs#P, code:website/build.mjs#stepList, code:website/build.mjs#cards, code:website/build.mjs#faqHtml, code:website/build.mjs#other, code:website/build.mjs#ctaBlock, code:website/build.mjs#NAV, code:website/build.mjs#urlFor, code:website/build.mjs#canon, code:website/build.mjs#fileFor, code:website/build.mjs#render, code:website/build.mjs#urls, code:website/build.mjs#sm, code:website/content.mjs
