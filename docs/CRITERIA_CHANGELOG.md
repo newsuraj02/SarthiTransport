@@ -1243,3 +1243,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-14 -- Website design pass: new site.css + markup (icons, plates, steps, FAQ), fonts, skip link; no claims changed
 - changed (5): code:CLAUDE.md, code:website/assets/site.css, code:website/build.mjs#cards, code:website/build.mjs#other, code:website/build.mjs#render
 - added (2): code:website/build.mjs#svg, code:website/build.mjs#ICON
+
+## 2026-12-14 -- Website round 3: concise copy, free for customers and drivers, original hero illustration
+- changed (5): code:CLAUDE.md, code:website/assets/site.css, code:website/build.mjs#other, code:website/build.mjs#ctaBlock, code:website/content.mjs
+- added (1): code:website/build.mjs#HERO_ART

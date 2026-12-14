@@ -161,7 +161,7 @@
   "code:.github/workflows/check-16kb.yml": "aad711246a4158e2",
   "code:.github/workflows/verify.yml": "32112873df9a59fa",
   "code:.gitignore": "85eb3c01be479796",
-  "code:CLAUDE.md": "7d32ee59af27653b",
+  "code:CLAUDE.md": "1b4eced36b118461",
   "code:DEPLOYMENT.md": "a767c307990b6406",
   "code:PLAY_STORE_LISTING.md": "90c972f484541e2e",
   "code:README.md": "b4c70b817af73015",
@@ -1622,7 +1622,7 @@
   "code:website/assets/logo-192.png": "23d6d098734fd54a",
   "code:website/assets/logo-512.png": "6034568bbcb69866",
   "code:website/assets/og.png": "326e4d1558cdae6e",
-  "code:website/assets/site.css": "087e41867b0c202f",
+  "code:website/assets/site.css": "dfb5aef9c7f9e8e8",
   "code:website/build.mjs#imports": "8d2a0573fa299d39",
   "code:website/build.mjs#here": "c8104fd6fdb6d7b8",
   "code:website/build.mjs#OUT": "a6fed95b0df991ee",
@@ -1636,11 +1636,12 @@
   "code:website/build.mjs#ICON": "60ca95c5ea8c0be6",
   "code:website/build.mjs#cards": "b8a80c5d73092ec9",
   "code:website/build.mjs#faqHtml": "c5cd76bc539aaa97",
-  "code:website/build.mjs#other": "a213f2ec0a08022b",
+  "code:website/build.mjs#HERO_ART": "08b84441b7602df1",
+  "code:website/build.mjs#other": "bfdd9b124c72ce9a",
   "code:website/build.mjs#PLAY_ICON": "c6bda3b4c312f73e",
   "code:website/build.mjs#playBtn": "a1073ab9fef9a0ce",
   "code:website/build.mjs#waBtn": "add1aa395c4b3242",
-  "code:website/build.mjs#ctaBlock": "1d0c93065da07711",
+  "code:website/build.mjs#ctaBlock": "0f3ac2a659414c4a",
   "code:website/build.mjs#NAV": "d9ddc87420183a4b",
   "code:website/build.mjs#urlFor": "c0f970dc432605bf",
   "code:website/build.mjs#canon": "2bd2f343a8f15141",
@@ -1648,6 +1649,6 @@
   "code:website/build.mjs#render": "b0f3ba0f6316144a",
   "code:website/build.mjs#urls": "57edd8415f277ec3",
   "code:website/build.mjs#sm": "7e6429b49ea9acd0",
-  "code:website/content.mjs": "6a983231187f2615"
+  "code:website/content.mjs": "8650c314916ac8b1"
  }
 }

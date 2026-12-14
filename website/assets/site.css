@@ -247,3 +247,5 @@ h2[id]{scroll-margin-top:84px}
 .page,.crumbs{max-width:1120px}
 .page>h1,.page>h2,.page>p,.page>ul,.page>ol,.page>details,.page>.callout{max-width:800px}
 .page>.grid,.page>.tablewrap{max-width:none}
+.hero-art svg.scene{width:100%;max-width:520px;height:auto;border-radius:30px;box-shadow:0 24px 50px rgba(5,20,60,.28);display:block}
+.hero-art{padding:0}
