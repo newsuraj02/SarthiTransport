@@ -1,4 +1,4 @@
-// Builds the static website for www.apnatransport.co.in into website/dist (English at /, Hindi at /hi/).
+// Builds the static website for www.apnatransportapp.in into website/dist (English at /, Hindi at /hi/).
 //   node website/build.mjs
 // No framework, no client JavaScript: every page is plain HTML + one small stylesheet, so it loads fast and Google can read all of it.
 import fs from "node:fs";

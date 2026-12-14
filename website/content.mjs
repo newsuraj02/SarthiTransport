@@ -2,7 +2,7 @@
 // RULE: every sentence here must match what the app does TODAY. When the app changes, change the line here too (docs/SYSTEM_CONTRACTS.md N100).
 
 export const SITE = {
-  base: "https://www.apnatransport.co.in",
+  base: "https://www.apnatransportapp.in",
   name: "Apna Transport",
   play: "https://play.google.com/store/apps/details?id=com.apnatransport.app&referrer=utm_source%3Dwebsite%26utm_medium%3Dorganic%26utm_campaign%3Dapnatransport_com",
   playCustomer: "https://play.google.com/store/apps/details?id=com.apnatransport.app&referrer=utm_source%3Dwebsite%26utm_medium%3Dorganic%26utm_campaign%3Dwebsite_customer",
