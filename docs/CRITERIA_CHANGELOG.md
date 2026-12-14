@@ -1265,3 +1265,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-14 -- website: hero photo feathered into the page background (CSS only)
 - changed (1): code:website/assets/site.css
+
+## 2026-12-14 -- website: domain switched to www.apnatransport.co.in (.com and .in taken)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:website/content.mjs

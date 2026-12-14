@@ -1463,7 +1463,7 @@ const checks = [
   ["frozen Cloud Functions still exported", () => ["mintLocationServiceToken", "onDirectRequestBroadcast", "ringAck", "onBookingTaken", "sendTestRing"].every((n) => fns.includes(`exports.${n} =`))],
   ["frozen native files still present", () => ["LocationTrackerService", "LocationTrackerPlugin", "PowerBridgePlugin", "FusedLocationBridgePlugin", "ApnaApplication", "LoadWatcher", "PushTokenSync", "NativePushPlugin", "AppFirebaseMessagingService", "RingingBookingActivity", "RingingBridgePlugin"].every((n) => existsSync(join(root, `android/app/src/main/java/com/apnatransport/app/${n}.java`)))],
   ["frozen manifest entries still present", () => [".LocationTrackerService", ".AppFirebaseMessagingService", ".ApnaApplication", "RingingBookingActivity"].every((n) => manifest.includes(n))],
-  ["WEBSITE www.apnatransport.com SAYS ONLY WHAT THE APP DOES (owner 2026-12-14: informative public website; static, English + Hindi, its own Firebase Hosting site, never the app's): the 14 vehicle categories + weight limits on the site equal the app's own table (CUSTOMER_LIST_CATEGORY_NAMES / _KG), the radii (15 km instant, 50 km advance, 40 km Pune pickup) equal the app's constants, the phone / WhatsApp / Play links equal the app's, no page quotes a rupee price, every page has one h1 + a canonical + hreflang, the sitemap lists every page, and firebase.website.json deploys a DIFFERENT site from firebase.json so a website deploy can never replace the app", async () => {
+  ["WEBSITE www.apnatransport.co.in SAYS ONLY WHAT THE APP DOES (owner 2026-12-14: informative public website; static, English + Hindi, its own Firebase Hosting site, never the app's): the 14 vehicle categories + weight limits on the site equal the app's own table (CUSTOMER_LIST_CATEGORY_NAMES / _KG), the radii (15 km instant, 50 km advance, 40 km Pune pickup) equal the app's constants, the phone / WhatsApp / Play links equal the app's, no page quotes a rupee price, every page has one h1 + a canonical + hreflang, the sitemap lists every page, and firebase.website.json deploys a DIFFERENT site from firebase.json so a website deploy can never replace the app", async () => {
     const W = await import(pathToFileURL(join(root, "website/content.mjs")).href);
     const names = (lang) => { const m = app.match(new RegExp("const CUSTOMER_LIST_CATEGORY_NAMES = \\{[\\s\\S]*?" + lang + ": \\[([^\\]]*)\\]")); return m ? [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]) : null; };
     const en = names("en"), hi = names("hi");
@@ -1490,7 +1490,7 @@ const checks = [
     const fb = JSON.parse(read("firebase.json")).hosting, fw = JSON.parse(read("firebase.website.json")).hosting;
     const separate = fb.site === "sarthi-transport-74865" && fb.public === "dist" && fw.site !== fb.site && fw.public === "website/dist";
     const noClientJs = htmls.every((f) => !/<script(?![^>]*ld\+json)/.test(readFileSync(f, "utf8")));
-    return catsOk && radiiOk && textRadii && linksOk && pagesOk && separate && noClientJs && read("CLAUDE.md").includes("WEBSITE www.apnatransport.com");
+    return catsOk && radiiOk && textRadii && linksOk && pagesOk && separate && noClientJs && read("CLAUDE.md").includes("WEBSITE www.apnatransport.co.in");
   }],
 ];
 
