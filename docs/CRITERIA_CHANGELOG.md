@@ -1293,3 +1293,8 @@ Every change to a rule, condition, function or config file the app depends on, n
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:website/assets/site.css, code:website/build.mjs#ctaBlock
 - added (1): code:website/build.mjs#ctaSocial
 - removed (1): code:website/build.mjs#waBtn
+
+## 2026-12-14 -- website: social buttons only in the footer as a 2x2 grid; closing band back to Play + WhatsApp (N100)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:website/assets/site.css, code:website/build.mjs#ctaBlock
+- added (1): code:website/build.mjs#waBtn
+- removed (1): code:website/build.mjs#ctaSocial
