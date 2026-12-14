@@ -66,7 +66,7 @@ P({
     <div class="card"><span class="n">2</span><h3>${t("Add drop, a driver accepts", "ड्रॉप डालें, ड्राइवर स्वीकार करे")}</h3><p>${t("Drop anywhere in India. The first nearby driver to accept comes to you.", "ड्रॉप पूरे भारत में। पास का जो ड्राइवर पहले स्वीकार करे वह आता है।")}</p></div>
     <div class="card"><span class="n">3</span><h3>${t("Call, agree, go", "कॉल करें, तय करें, चलें")}</h3><p>${t("Agree the fare, share the OTP, track live.", "किराया तय करें, OTP दें, लाइव ट्रैक करें।")}</p></div>
   </div>
-  <p class="cta-row">${playBtn(t, "customer", "inline")} <a class="btn ghost" href="${u("/how-it-works")}">${t("Full process", "पूरा प्रोसेस")}</a></p>
+  <p class="cta-row"><a class="btn ghost" href="${u("/how-it-works")}">${t("Full process", "पूरा प्रोसेस")}</a></p>
 </div></section>
 
 <section class="sec"><div class="wrap">
@@ -74,10 +74,10 @@ P({
   <div class="grid2">
     <div class="card aud cus"><div class="aud-h">${ICON.user}<p class="kicker">${t("For customers", "ग्राहकों के लिए")}</p></div><div class="aud-b"><h3>${t("Need to move goods?", "माल भेजना है?")}</h3>
       <ul class="tick"><li>${t("14 vehicle sizes, 3 wheeler to heavy truck", "3 व्हीलर से भारी ट्रक तक 14 साइज़")}</li><li>${t("Round trip and advance booking", "राउंड ट्रिप और एडवांस बुकिंग")}</li><li>${t("Free, pay only the driver", "मुफ़्त, भुगतान सिर्फ़ ड्राइवर को")}</li></ul>
-      <p>${playBtn(t, "customer", "incard")} <a class="more" href="${u("/book-a-vehicle")}">${t("Learn more →", "और जानें →")}</a></p></div></div>
+      <p><a class="more" href="${u("/book-a-vehicle")}">${t("Learn more →", "और जानें →")}</a></p></div></div>
     <div class="card aud drv"><div class="aud-h">${ICON.truck}<p class="kicker">${t("For drivers and owners", "ड्राइवर और मालिकों के लिए")}</p></div><div class="aud-b"><h3>${t("Own a goods vehicle?", "माल गाड़ी के मालिक हैं?")}</h3>
       <ul class="tick"><li>${t("Loads near you, on your phone", "आपके पास के लोड, आपके फ़ोन पर")}</li><li>${t("Free, no commission: keep the full fare", "मुफ़्त, कोई कमीशन नहीं: पूरा किराया आपका")}</li><li>${t("Several vehicles? One account", "कई गाड़ियाँ? एक अकाउंट")}</li></ul>
-      <p>${playBtn(t, "driver", "incard")} <a class="more" href="${u("/drivers")}">${t("How to join →", "कैसे जुड़ें →")}</a></p></div></div>
+      <p><a class="more" href="${u("/drivers")}">${t("How to join →", "कैसे जुड़ें →")}</a></p></div></div>
   </div>
 </div></section>
 
@@ -429,12 +429,12 @@ ${ld.map(jsonLd).join("\n")}
 <main id="main">${pg.path !== "/" ? `<nav class="crumbs" aria-label="breadcrumb"><a href="${u("/")}">${t("Home", "होम")}</a> › <span>${pg.crumb[hi ? 1 : 0]}</span></nav>` : ""}${body}</main>
 ${pg.path === "/404" ? "" : ctaBlock(t, u, kind)}
 <footer class="foot"><div class="wrap fgrid">
-  <div><strong>Apna Transport</strong><p>${t("Goods vehicles on your phone. Pune.", "आपके फ़ोन पर माल गाड़ियाँ। पुणे।")}</p><p>${playBtn(t, "general", "foot")}</p></div>
+  <div><strong>Apna Transport</strong><p>${t("Goods vehicles on your phone. Pune.", "आपके फ़ोन पर माल गाड़ियाँ। पुणे।")}</p>${pg.path === "/" ? "" : `<p>${playBtn(t, "general", "foot")}</p>`}</div>
   <div><strong>${t("Customers", "ग्राहक")}</strong><a href="${u("/book-a-vehicle")}">${t("Book a vehicle", "गाड़ी बुक करें")}</a><a href="${u("/vehicles")}">${t("Vehicles", "गाड़ियाँ")}</a><a href="${u("/fare-and-payment")}">${t("Fare & payment", "किराया और भुगतान")}</a><a href="${u("/pune-goods-transport")}">${t("Goods transport in Pune", "पुणे में माल ढुलाई")}</a><a href="${u("/guide/choose-the-right-goods-vehicle")}">${t("Choosing a vehicle", "गाड़ी चुनना")}</a></div>
   <div><strong>${t("Partners", "पार्टनर")}</strong><a href="${u("/drivers")}">${t("For drivers", "ड्राइवरों के लिए")}</a><a href="${u("/transporters")}">${t("For transporters", "ट्रांसपोर्टरों के लिए")}</a><a href="${u("/how-it-works")}">${t("How it works", "कैसे काम करता है")}</a></div>
   <div><strong>${t("Company", "कंपनी")}</strong><a href="${u("/about")}">${t("About", "हमारे बारे में")}</a><a href="${u("/safety")}">${t("Safety", "सुरक्षा")}</a><a href="${u("/faq")}">${t("FAQ", "सवाल-जवाब")}</a><a href="${u("/contact")}">${t("Contact", "संपर्क")}</a><a href="${SITE.privacy}" rel="noopener">${t("Privacy Policy", "प्राइवेसी पॉलिसी")}</a><a href="${SITE.terms}" rel="noopener">${t("Terms of Use", "उपयोग की शर्तें")}</a><a href="${SITE.deleteData}" rel="noopener">${t("Delete your data", "डेटा हटाएँ")}</a></div>
 </div><div class="wrap copy">© ${new Date().getFullYear()} Apna Transport · <a href="tel:${SITE.phone}">${SITE.phoneShow}</a> · <a href="mailto:${SITE.email}">${SITE.email}</a></div></footer>
-${pg.path === "/404" ? "" : `<div class="sticky" role="region" aria-label="${t("Get the app", "ऐप पाएँ")}"><a class="play stk" href="${kindHref}" rel="noopener" data-play="${kind}">${PLAY_ICON}<span>${t("Get the app · Free", "ऐप पाएँ · मुफ़्त")}</span></a><a class="wa-ic" href="${SITE.wa}" rel="noopener" aria-label="WhatsApp">WhatsApp</a></div>`}
+${pg.path === "/404" || pg.path === "/" ? "" : `<div class="sticky" role="region" aria-label="${t("Get the app", "ऐप पाएँ")}"><a class="play stk" href="${kindHref}" rel="noopener" data-play="${kind}">${PLAY_ICON}<span>${t("Get the app · Free", "ऐप पाएँ · मुफ़्त")}</span></a><a class="wa-ic" href="${SITE.wa}" rel="noopener" aria-label="WhatsApp">WhatsApp</a></div>`}
 </body></html>`;
 }
 

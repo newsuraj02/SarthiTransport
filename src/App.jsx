@@ -20,7 +20,7 @@ function AdminLoadingFallback() {
   return <div style={{ padding: 24, textAlign: "center", color: "#666" }}>Loading admin panel…</div>;
 }
 import {
-  Truck, MapPin, Package, Wallet, UserCircle2, ShieldCheck, Camera, Clock3,
+  Truck, MapPin, Package, Wallet, UserCircle2, ShieldCheck, Globe, Camera, Clock3,
   Phone, MessageCircle, CheckCircle2, XCircle, Bell, Navigation,
   Download, IndianRupee,
   ClipboardList, Siren, Menu, ChevronLeft, ChevronDown, Eye, EyeOff, Loader2, RefreshCw,
@@ -4552,6 +4552,8 @@ function StarRating({ value, onRate }) {
 }
 
 const ADMIN_PHONE = "+917972399892";
+// The public website (owner 2026-12-14); shown as "Our website" in the customer and driver hamburger menus. Same host as website/content.mjs SITE.base (pinned by an invariant).
+const WEBSITE_URL = "https://apnatransportapp.in";
 const ADMIN_WHATSAPP = SUPPORT_WHATSAPP; // owner 2026-12-03: the AiSensy Live Chat number (src/supportWhatsapp.js)
 
 // Best-effort phone-brand sniff from the User-Agent string, purely to
@@ -8837,6 +8839,9 @@ function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cance
               <button onClick={() => { setSettingsView("helpline"); setMenuOpen(false); }} className="w-full flex items-center gap-3 px-5 py-4 text-base font-semibold text-left" style={{ color: C.ink, borderBottom: `1px solid ${C.line}` }}>
                 <Phone size={16} color={C.safety} /> {lang === "en" ? "Contact & Helpline" : lang === "mr" ? "संपर्क व हेल्पलाइन" : "संपर्क व हेल्पलाइन"}
               </button>
+              <button data-website-link onClick={() => { window.open(WEBSITE_URL, "_blank", "noopener,noreferrer"); setMenuOpen(false); }} className="w-full flex items-center gap-3 px-5 py-4 text-base font-semibold text-left" style={{ color: C.ink, borderBottom: `1px solid ${C.line}` }}>
+                <Globe size={16} color={C.marigoldDeep} /> {lang === "en" ? "Our Website" : lang === "mr" ? "आमची वेबसाइट" : "हमारी वेबसाइट"}
+              </button>
               <button onClick={() => { onOpenTerms(); setMenuOpen(false); }} className="w-full flex items-center gap-3 px-5 py-4 text-base font-semibold text-left" style={{ color: C.ink, borderBottom: `1px solid ${C.line}` }}>
                 <ClipboardList size={16} color={C.marigoldDeep} /> {lang === "en" ? "Terms & Conditions" : lang === "mr" ? "नियम व अटी" : "नियम व शर्तें"}
               </button>
@@ -11734,6 +11739,9 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
               </button>
               <button onClick={() => { setSettingsView("batteryGuide"); setMenuOpen(false); }} className="w-full flex items-center gap-3 px-5 py-4 text-base font-semibold text-left" style={{ color: C.ink, borderBottom: `1px solid ${C.line}` }}>
                 <Smartphone size={16} color={C.marigoldDeep} /> {lang === "en" ? "Fix Background Alerts" : lang === "mr" ? "बॅकग्राउंड अलर्ट सुरळीत करा" : "बैकग्राउंड अलर्ट ठीक करें"}
+              </button>
+              <button data-website-link onClick={() => { window.open(WEBSITE_URL, "_blank", "noopener,noreferrer"); setMenuOpen(false); }} className="w-full flex items-center gap-3 px-5 py-4 text-base font-semibold text-left" style={{ color: C.ink, borderBottom: `1px solid ${C.line}` }}>
+                <Globe size={16} color={C.marigoldDeep} /> {lang === "en" ? "Our Website" : lang === "mr" ? "आमची वेबसाइट" : "हमारी वेबसाइट"}
               </button>
               <button onClick={() => { onOpenTerms(); setMenuOpen(false); }} className="w-full flex items-center gap-3 px-5 py-4 text-base font-semibold text-left" style={{ color: C.ink, borderBottom: `1px solid ${C.line}` }}>
                 <ClipboardList size={16} color={C.marigoldDeep} /> {lang === "en" ? "Terms & Conditions" : lang === "mr" ? "नियम व अटी" : "नियम व शर्तें"}
