@@ -1281,3 +1281,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-14 -- firebase.website.json: site id is apnatransport-web (the site the owner created and connected to apnatransportapp.in)
 - changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:firebase.website.json
+
+## 2026-12-14 -- website: YouTube + Instagram profile links in footer, contact page and JSON-LD
+- changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:website/assets/site.css, code:website/build.mjs#other, code:website/build.mjs#render, code:website/content.mjs
+- added (2): code:website/build.mjs#SOCIAL_ICON, code:website/build.mjs#socialLinks

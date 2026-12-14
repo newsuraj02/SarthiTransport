@@ -256,3 +256,8 @@ h2[id]{scroll-margin-top:84px}
   -webkit-mask-image:linear-gradient(to right,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 24%,#000 70%,transparent 100%);-webkit-mask-composite:source-in;
   mask-image:linear-gradient(to right,transparent 0,#000 22%,#000 78%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 24%,#000 70%,transparent 100%);mask-composite:intersect}
 @media(max-width:899px){.hero-art img.scene{max-width:100%}}
+
+/* social profiles (footer) */
+.foot .socials{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+.foot a.soc{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid #2a3b66;border-radius:999px;color:#dbe5ff}
+.foot a.soc:hover{background:#16224a;color:#fff;text-decoration:none}

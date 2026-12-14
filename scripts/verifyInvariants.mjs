@@ -1490,8 +1490,9 @@ const checks = [
     const pagesOk = playOk && mediator && htmls.length >= 20 && htmls.every((f) => { const h = readFileSync(f, "utf8"); return (h.match(/<h1/g) || []).length === 1 && h.includes('rel="canonical"') && h.includes('hreflang="hi"') && !h.includes("₹"); }) && (sitemap.match(/<loc>/g) || []).length === htmls.length;
     const fb = JSON.parse(read("firebase.json")).hosting, fw = JSON.parse(read("firebase.website.json")).hosting;
     const separate = fb.site === "sarthi-transport-74865" && fb.public === "dist" && fw.site !== fb.site && fw.public === "website/dist";
+    const socialOk = W.SITE.youtube === "https://www.youtube.com/@APNA_TRANSPORT" && W.SITE.instagram === "https://www.instagram.com/apna_transport_/" && htmls.every((f) => { const h = readFileSync(f, "utf8"); return h.includes('href="' + W.SITE.youtube + '"') && h.includes('href="' + W.SITE.instagram + '"') && h.includes('"sameAs"'); });
     const noClientJs = htmls.every((f) => !/<script(?![^>]*ld\+json)/.test(readFileSync(f, "utf8")));
-    return catsOk && radiiOk && textRadii && linksOk && pagesOk && separate && noClientJs && read("CLAUDE.md").includes("WEBSITE www.apnatransportapp.in");
+    return catsOk && radiiOk && textRadii && linksOk && pagesOk && socialOk && separate && noClientJs && read("CLAUDE.md").includes("WEBSITE www.apnatransportapp.in");
   }],
 ];
 

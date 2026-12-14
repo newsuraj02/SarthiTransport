@@ -20,6 +20,11 @@ const P = (p) => pages.push(p);
 
 const stepList = (items) => `<ol class="steps">${items.map(([h, d], i) => `<li><span class="n">${i + 1}</span><div><h3>${h}</h3><p>${d}</p></div></li>`).join("")}</ol>`;
 const svg = (d, extra = "") => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${extra}</svg>`;
+const SOCIAL_ICON = {
+  youtube: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.200 0-7.800.4A2.500 2.500 0 0 0 2.400 7.200C2 8.800 2 12 2 12s0 3.200.4 4.800a2.500 2.500 0 0 0 1.800 1.800C5.800 19 12 19 12 19s6.200 0 7.800-.4a2.500 2.500 0 0 0 1.800-1.800c.4-1.600.4-4.800.4-4.800s0-3.200-.4-4.800zM10 15V9l5.200 3z"/></svg>',
+  instagram: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.500" cy="6.500" r="1.200" fill="currentColor"/></svg>',
+};
+const socialLinks = () => `<a class="soc" href="${SITE.youtube}" rel="me noopener" target="_blank">${SOCIAL_ICON.youtube}<span>YouTube</span></a><a class="soc" href="${SITE.instagram}" rel="me noopener" target="_blank">${SOCIAL_ICON.instagram}<span>Instagram</span></a>`;
 const ICON = {
   link: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>'),
   call: svg('<path d="M6 3h3l2 5-2 1.5a11 11 0 0 0 5.500 5.500L16 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/>'),
@@ -352,6 +357,8 @@ P({
 <div class="card"><div class="ic">${ICON.call}</div><h3>${t("Call", "कॉल")}</h3><p><a href="tel:${SITE.phone}">${SITE.phoneShow}</a></p></div>
 <div class="card"><div class="ic g">${ICON.chat}</div><h3>WhatsApp</h3><p><a href="${SITE.wa}" rel="noopener">${SITE.waShow}</a></p></div>
 <div class="card"><div class="ic y">${ICON.link}</div><h3>${t("Email", "ईमेल")}</h3><p><a href="mailto:${SITE.email}">${SITE.email}</a></p></div>
+<div class="card"><div class="ic">${SOCIAL_ICON.youtube}</div><h3>YouTube</h3><p><a href="${SITE.youtube}" rel="me noopener" target="_blank">@APNA_TRANSPORT</a></p></div>
+<div class="card"><div class="ic y">${SOCIAL_ICON.instagram}</div><h3>Instagram</h3><p><a href="${SITE.instagram}" rel="me noopener" target="_blank">@apna_transport_</a></p></div>
 </div>
 <p class="small"><a href="${SITE.deleteData}" rel="noopener">${t("Delete your account and data", "अपना अकाउंट और डेटा हटाएँ")}</a></p>
 </section>`,
@@ -381,7 +388,7 @@ function render(pg, lang) {
   const body = pg.body(t, u, lang);
   const crumbs = [{ "@type": "ListItem", position: 1, name: t("Home", "होम"), item: canon("/", lang) }];
   if (pg.path !== "/") crumbs.push({ "@type": "ListItem", position: 2, name: pg.crumb[hi ? 1 : 0], item: canon(pg.path, lang) });
-  const org = { "@context": "https://schema.org", "@type": "Organization", name: SITE.name, url: SITE.base + "/", logo: SITE.base + "/assets/logo-512.png", email: SITE.email, contactPoint: [{ "@type": "ContactPoint", telephone: SITE.phone, contactType: "customer support", areaServed: "IN", availableLanguage: ["English", "Hindi", "Marathi"] }] };
+  const org = { "@context": "https://schema.org", "@type": "Organization", name: SITE.name, url: SITE.base + "/", logo: SITE.base + "/assets/logo-512.png", email: SITE.email, sameAs: [SITE.youtube, SITE.instagram], contactPoint: [{ "@type": "ContactPoint", telephone: SITE.phone, contactType: "customer support", areaServed: "IN", availableLanguage: ["English", "Hindi", "Marathi"] }] };
   const app = { "@context": "https://schema.org", "@type": "MobileApplication", name: SITE.name, operatingSystem: "ANDROID", applicationCategory: "BusinessApplication", downloadUrl: "https://play.google.com/store/apps/details?id=com.apnatransport.app", inLanguage: ["en", "hi", "mr"], offers: { "@type": "Offer", price: "0", priceCurrency: "INR" }, image: SITE.base + "/assets/logo-512.png" };
   const ld = [org, { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs }];
   if (pg.path === "/") ld.push(app, { "@context": "https://schema.org", "@type": "WebSite", name: SITE.name, url: SITE.base + "/" });
@@ -429,7 +436,7 @@ ${ld.map(jsonLd).join("\n")}
 <main id="main">${pg.path !== "/" ? `<nav class="crumbs" aria-label="breadcrumb"><a href="${u("/")}">${t("Home", "होम")}</a> › <span>${pg.crumb[hi ? 1 : 0]}</span></nav>` : ""}${body}</main>
 ${pg.path === "/404" ? "" : ctaBlock(t, u, kind)}
 <footer class="foot"><div class="wrap fgrid">
-  <div><strong>Apna Transport</strong><p>${t("Goods vehicles on your phone. Pune.", "आपके फ़ोन पर माल गाड़ियाँ। पुणे।")}</p>${pg.path === "/" ? "" : `<p>${playBtn(t, "general", "foot")}</p>`}</div>
+  <div><strong>Apna Transport</strong><p>${t("Goods vehicles on your phone. Pune.", "आपके फ़ोन पर माल गाड़ियाँ। पुणे।")}</p>${pg.path === "/" ? "" : `<p>${playBtn(t, "general", "foot")}</p>`}<p class="socials">${socialLinks()}</p></div>
   <div><strong>${t("Customers", "ग्राहक")}</strong><a href="${u("/book-a-vehicle")}">${t("Book a vehicle", "गाड़ी बुक करें")}</a><a href="${u("/vehicles")}">${t("Vehicles", "गाड़ियाँ")}</a><a href="${u("/fare-and-payment")}">${t("Fare & payment", "किराया और भुगतान")}</a><a href="${u("/pune-goods-transport")}">${t("Goods transport in Pune", "पुणे में माल ढुलाई")}</a><a href="${u("/guide/choose-the-right-goods-vehicle")}">${t("Choosing a vehicle", "गाड़ी चुनना")}</a></div>
   <div><strong>${t("Partners", "पार्टनर")}</strong><a href="${u("/drivers")}">${t("For drivers", "ड्राइवरों के लिए")}</a><a href="${u("/transporters")}">${t("For transporters", "ट्रांसपोर्टरों के लिए")}</a><a href="${u("/how-it-works")}">${t("How it works", "कैसे काम करता है")}</a></div>
   <div><strong>${t("Company", "कंपनी")}</strong><a href="${u("/about")}">${t("About", "हमारे बारे में")}</a><a href="${u("/safety")}">${t("Safety", "सुरक्षा")}</a><a href="${u("/faq")}">${t("FAQ", "सवाल-जवाब")}</a><a href="${u("/contact")}">${t("Contact", "संपर्क")}</a><a href="${SITE.privacy}" rel="noopener">${t("Privacy Policy", "प्राइवेसी पॉलिसी")}</a><a href="${SITE.terms}" rel="noopener">${t("Terms of Use", "उपयोग की शर्तें")}</a><a href="${SITE.deleteData}" rel="noopener">${t("Delete your data", "डेटा हटाएँ")}</a></div>
