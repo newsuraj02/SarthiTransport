@@ -19,7 +19,21 @@ const pages = [];
 const P = (p) => pages.push(p);
 
 const stepList = (items) => `<ol class="steps">${items.map(([h, d], i) => `<li><span class="n">${i + 1}</span><div><h3>${h}</h3><p>${d}</p></div></li>`).join("")}</ol>`;
-const cards = (items) => `<div class="grid">${items.map(([h, d]) => `<div class="card"><h3>${h}</h3><p>${d}</p></div>`).join("")}</div>`;
+const svg = (d, extra = "") => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}${extra}</svg>`;
+const ICON = {
+  link: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>'),
+  call: svg('<path d="M6 3h3l2 5-2 1.5a11 11 0 0 0 5.500 5.500L16 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/>'),
+  percent: svg('<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.500"/><circle cx="17" cy="17" r="2.500"/>'),
+  shield: svg('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/>'),
+  otp: svg('<rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.200"/>'),
+  pin: svg('<path d="M12 21s-7-6.200-7-11a7 7 0 0 1 14 0c0 4.800-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/>'),
+  truck: svg('<path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'),
+  chat: svg('<path d="M4 5h16v11H9l-5 4z"/>'),
+  user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  wallet: svg('<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l12-3v3"/><circle cx="17" cy="13.500" r="1"/>'),
+};
+const cards = (items) => `<div class="grid">${items.map(([h, d, ic, tone]) => `<div class="card">${ic ? `<div class="ic ${tone || ""}">${ICON[ic]}</div>` : ""}<h3>${h}</h3><p>${d}</p></div>`).join("")}</div>`;
 const faqHtml = (list, lang) => list.map((f) => `<details><summary>${f.q[lang === "hi" ? 1 : 0]}</summary><p>${f.a[lang === "hi" ? 1 : 0]}</p></details>`).join("");
 
 // ---- HOME
@@ -29,70 +43,86 @@ P({
   desc: ["Book a tempo, mini truck, pickup or truck in Pune with the Apna Transport app. We only connect you with the driver: you agree the fare, pay the driver directly, no commission.", "अपना ट्रांसपोर्ट ऐप से पुणे में टेम्पो, मिनी ट्रक, पिकअप या ट्रक बुक करें। हम सिर्फ़ आपको ड्राइवर से जोड़ते हैं: किराया आप तय करें, भुगतान सीधे ड्राइवर को, कोई कमीशन नहीं।"],
   body: (t, u, lang) => `
 <section class="hero"><div class="wrap hero-in">
-  <div>
-    <p class="eyebrow">${t("Goods transport app · Pune", "माल ढुलाई ऐप · पुणे")}</p>
-    <h1>${t("Find a goods vehicle in Pune in minutes. Pay the driver directly.", "पुणे में मिनटों में माल गाड़ी पाएँ। भुगतान सीधे ड्राइवर को।")}</h1>
+  <div class="hero-copy">
+    <p class="kicker">${t("Goods transport app · Pune", "माल ढुलाई ऐप · पुणे")}</p>
+    <h1>${t("Find a goods vehicle in Pune in minutes.", "पुणे में मिनटों में माल गाड़ी पाएँ।")} <mark class="plate">${t("Pay the driver directly.", "भुगतान सीधे ड्राइवर को।")}</mark></h1>
     <p class="lead">${t("Apna Transport is the mediator that connects you with local drivers. You agree the fare with the driver, and we take no commission. Drop anywhere in India.", "अपना ट्रांसपोर्ट वह मध्यस्थ है जो आपको स्थानीय ड्राइवरों से जोड़ता है। किराया आप ड्राइवर से तय करते हैं और हम कोई कमीशन नहीं लेते। ड्रॉप पूरे भारत में।")}</p>
     <p class="cta-row">${playBtn(t, "general", "hero")} <a class="btn ghost" href="${u("/how-it-works")}">${t("See how it works", "कैसे काम करता है")}</a></p>
-    <p class="small">${t("Free for customers · Android · English, हिन्दी, मराठी · Are you a driver? ", "ग्राहकों के लिए मुफ़्त · Android · English, हिन्दी, मराठी · ड्राइवर हैं? ")}<a class="inv" href="${u("/drivers")}">${t("Start earning →", "कमाना शुरू करें →")}</a></p>
+    <p class="small">${t("Free for customers · Android · English, हिन्दी, मराठी", "ग्राहकों के लिए मुफ़्त · Android · English, हिन्दी, मराठी")} · ${t("Drive a vehicle?", "गाड़ी चलाते हैं?")} <a href="${u("/drivers")}"><b>${t("Start earning →", "कमाना शुरू करें →")}</b></a></p>
   </div>
-  <div class="hero-card" aria-hidden="true">
+  <div class="hero-art" aria-hidden="true">
+    <div class="road"></div>
     <div class="phone"><div class="ph-top"></div>
+      <div class="ph-hd"><i></i>Apna Transport</div>
       <div class="ph-row"><b>${t("Pickup", "पिकअप")}</b> ${t("Hinjewadi, Pune", "हिंजवडी, पुणे")}</div>
+      <div class="ph-veh on"><span>${t("Pickup", "पिकअप")}<em>6 ${t("min away", "मिनट दूर")}</em></span><span class="kg">1200 kg</span></div>
+      <div class="ph-veh"><span>${t("10ft truck", "10 फीट ट्रक")}<em>9 ${t("min away", "मिनट दूर")}</em></span><span class="kg">2500 kg</span></div>
       <div class="ph-row"><b>${t("Drop", "ड्रॉप")}</b> ${t("Mumbai", "मुंबई")}</div>
-      <div class="ph-veh on"><span>${t("Pickup", "पिकअप")}</span><em>1200 kg · 6 ${t("min away", "मिनट दूर")}</em></div>
-      <div class="ph-veh"><span>${t("10ft truck", "10 फीट ट्रक")}</span><em>2500 kg · 9 ${t("min away", "मिनट दूर")}</em></div>
       <div class="ph-btn">${t("Book now", "अभी बुक करें")}</div>
     </div>
+    <div class="float a">${ICON.shield}${t("Verified driver", "जाँचा हुआ ड्राइवर")}</div>
+    <div class="float b">${ICON.pin}${t("Live on map", "मैप पर लाइव")}</div>
   </div>
 </div></section>
 
 <section class="trust"><div class="wrap trust-in">
-  <div><b>${t("0% commission", "0% कमीशन")}</b><span>${t("on trip fares", "ट्रिप के किराये पर")}</span></div>
-  <div><b>${t("Verified drivers", "जाँचे हुए ड्राइवर")}</b><span>${t("KYC approved", "KYC अप्रूव")}</span></div>
-  <div><b>${t("Live tracking", "लाइव ट्रैकिंग")}</b><span>${t("on the map", "मैप पर")}</span></div>
-  <div><b>${t("Free", "मुफ़्त")}</b><span>${t("for customers", "ग्राहकों के लिए")}</span></div>
+  <div>${ICON.percent}<p><b>${t("0% commission", "0% कमीशन")}</b><span>${t("on trip fares", "ट्रिप के किराये पर")}</span></p></div>
+  <div>${ICON.shield}<p><b>${t("Verified drivers", "जाँचे हुए ड्राइवर")}</b><span>${t("KYC approved", "KYC अप्रूव")}</span></p></div>
+  <div>${ICON.pin}<p><b>${t("Live tracking", "लाइव ट्रैकिंग")}</b><span>${t("on the map", "मैप पर")}</span></p></div>
+  <div>${ICON.wallet}<p><b>${t("Free for customers", "ग्राहकों के लिए मुफ़्त")}</b><span>${t("pay only the driver", "भुगतान सिर्फ़ ड्राइवर को")}</span></p></div>
 </div></section>
 
-<section class="wrap block"><h2>${t("We only connect you. Nothing is taken from the fare.", "हम सिर्फ़ आपको जोड़ते हैं। किराये से कुछ नहीं कटता।")}</h2>
-${cards([
-    [t("A mediator, not a carrier", "मध्यस्थ, ट्रांसपोर्ट कंपनी नहीं"), t("Apna Transport introduces customers and independent drivers. The driver does the trip; we make the meeting happen.", "अपना ट्रांसपोर्ट ग्राहकों और स्वतंत्र ड्राइवरों की मुलाकात कराता है। ट्रिप ड्राइवर करता है; मिलाने का काम हमारा है।")],
-    [t("You agree the fare", "किराया आप तय करते हैं"), t("After a driver accepts, you talk on a call and agree the fare yourselves. No hidden extras added by us.", "ड्राइवर के स्वीकार करने के बाद आप कॉल पर खुद किराया तय करते हैं। हमारी तरफ़ से कोई छिपा खर्च नहीं।")],
-    [t("No commission", "कोई कमीशन नहीं"), t("The customer pays the driver directly and the driver keeps the fare. We do not take a cut.", "ग्राहक सीधे ड्राइवर को देता है और किराया ड्राइवर का ही रहता है। हम हिस्सा नहीं लेते।")],
-  ])}</section>
-
-<section class="band"><div class="wrap block"><h2>${t("How booking works", "बुकिंग कैसे होती है")}</h2>
-<div class="grid3 three">
-  <div class="card"><span class="n">1</span><h3>${t("Pick pickup and vehicle", "पिकअप और गाड़ी चुनें")}</h3><p>${t("Enter the pickup in Pune and choose the vehicle that fits your load.", "पुणे में पिकअप डालें और अपने माल के हिसाब से गाड़ी चुनें।")}</p></div>
-  <div class="card"><span class="n">2</span><h3>${t("Add drop, a driver accepts", "ड्रॉप डालें, ड्राइवर स्वीकार करे")}</h3><p>${t("Drop anywhere in India. Nearby drivers are alerted and the first to accept comes to you.", "ड्रॉप पूरे भारत में। पास के ड्राइवरों को अलर्ट जाता है और जो पहले स्वीकार करे वह आता है।")}</p></div>
-  <div class="card"><span class="n">3</span><h3>${t("Call, agree, go", "कॉल करें, तय करें, चलें")}</h3><p>${t("Agree the fare on a call, share the pickup OTP, track the trip live.", "कॉल पर किराया तय करें, पिकअप OTP दें, ट्रिप लाइव देखें।")}</p></div>
-</div>
-<p class="cta-row">${playBtn(t, "customer", "inline")} <a class="btn ghost" href="${u("/how-it-works")}">${t("Full process, step by step", "पूरा प्रोसेस, स्टेप बाय स्टेप")}</a></p></div></section>
-
-<section class="wrap block"><h2>${t("Who is it for?", "यह किसके लिए है?")}</h2>
-<div class="grid2">
-  <div class="card aud"><p class="eyebrow dk">${t("For customers", "ग्राहकों के लिए")}</p><h3>${t("Need to move goods?", "माल भेजना है?")}</h3>
-    <ul class="tick"><li>${t("Shops, wholesalers, factories and families shifting homes", "दुकानदार, थोक व्यापारी, फैक्ट्री और घर शिफ्ट करने वाले परिवार")}</li><li>${t("14 vehicle sizes, from a 3 wheeler to a heavy truck", "3 व्हीलर से भारी ट्रक तक 14 गाड़ी साइज़")}</li><li>${t("Round trip and advance booking", "राउंड ट्रिप और एडवांस बुकिंग")}</li></ul>
-    <p>${playBtn(t, "customer", "card")} <a class="more" href="${u("/book-a-vehicle")}">${t("Learn more →", "और जानें →")}</a></p></div>
-  <div class="card aud"><p class="eyebrow dk">${t("For drivers and owners", "ड्राइवर और मालिकों के लिए")}</p><h3>${t("Own a goods vehicle?", "माल गाड़ी के मालिक हैं?")}</h3>
-    <ul class="tick"><li>${t("Loads come to your phone, near where you are", "लोड आपके फ़ोन पर, आपके पास के")}</li><li>${t("Keep the full fare: no commission on trips", "पूरा किराया आपका: ट्रिप पर कोई कमीशन नहीं")}</li><li>${t("Several vehicles? Manage them from one account", "कई गाड़ियाँ? एक अकाउंट से संभालें")}</li></ul>
-    <p>${playBtn(t, "driver", "card")} <a class="more" href="${u("/drivers")}">${t("How to join →", "कैसे जुड़ें →")}</a></p></div>
+<section class="sec"><div class="wrap">
+  <div class="sec-head"><p class="kicker">${t("How we work", "हम कैसे काम करते हैं")}</p><h2>${t("We only connect you. Nothing is taken from the fare.", "हम सिर्फ़ आपको जोड़ते हैं। किराये से कुछ नहीं कटता।")}</h2></div>
+  ${cards([
+    [t("A mediator, not a carrier", "मध्यस्थ, ट्रांसपोर्ट कंपनी नहीं"), t("Apna Transport introduces customers and independent drivers. The driver does the trip; we make the meeting happen.", "अपना ट्रांसपोर्ट ग्राहकों और स्वतंत्र ड्राइवरों की मुलाकात कराता है। ट्रिप ड्राइवर करता है; मिलाने का काम हमारा है।"), "link"],
+    [t("You agree the fare", "किराया आप तय करते हैं"), t("After a driver accepts, you talk on a call and agree the fare yourselves. No hidden extras added by us.", "ड्राइवर के स्वीकार करने के बाद आप कॉल पर खुद किराया तय करते हैं। हमारी तरफ़ से कोई छिपा खर्च नहीं।"), "call", "y"],
+    [t("No commission", "कोई कमीशन नहीं"), t("The customer pays the driver directly and the driver keeps the fare. We do not take a cut.", "ग्राहक सीधे ड्राइवर को देता है और किराया ड्राइवर का ही रहता है। हम हिस्सा नहीं लेते।"), "percent", "g"],
+  ])}
 </div></section>
 
-<section class="band"><div class="wrap block"><h2>${t("Vehicles you can book", "कौन-कौन सी गाड़ियाँ बुक करें")}</h2>
-<p>${t("From small loading autos to heavy trailers, each with its weight limit and body size.", "छोटे लोडिंग ऑटो से भारी ट्रेलर तक, हर एक की वज़न सीमा और बॉडी साइज़ के साथ।")}</p>
-<p class="chips">${CATEGORIES.map((c) => `<span class="chip">${lang === "hi" ? c.hi : c.en} · ${c.kg} kg</span>`).join("")}</p>
-<p><a class="btn ghost" href="${u("/vehicles")}">${t("See sizes and what each one carries", "हर गाड़ी का साइज़ और क्षमता देखें")}</a></p></div></section>
+<section class="sec alt"><div class="wrap">
+  <div class="sec-head"><p class="kicker">${t("Booking", "बुकिंग")}</p><h2>${t("Three steps from pickup to delivery", "पिकअप से डिलीवरी तक तीन कदम")}</h2></div>
+  <div class="three">
+    <div class="card"><span class="n">1</span><h3>${t("Pick pickup and vehicle", "पिकअप और गाड़ी चुनें")}</h3><p>${t("Enter the pickup in Pune and choose the vehicle that fits your load.", "पुणे में पिकअप डालें और अपने माल के हिसाब से गाड़ी चुनें।")}</p></div>
+    <div class="card"><span class="n">2</span><h3>${t("Add drop, a driver accepts", "ड्रॉप डालें, ड्राइवर स्वीकार करे")}</h3><p>${t("Drop anywhere in India. Nearby drivers are alerted and the first to accept comes to you.", "ड्रॉप पूरे भारत में। पास के ड्राइवरों को अलर्ट जाता है और जो पहले स्वीकार करे वह आता है।")}</p></div>
+    <div class="card"><span class="n">3</span><h3>${t("Call, agree, go", "कॉल करें, तय करें, चलें")}</h3><p>${t("Agree the fare on a call, share the pickup OTP, track the trip live.", "कॉल पर किराया तय करें, पिकअप OTP दें, ट्रिप लाइव देखें।")}</p></div>
+  </div>
+  <p class="cta-row">${playBtn(t, "customer", "inline")} <a class="btn ghost" href="${u("/how-it-works")}">${t("Full process, step by step", "पूरा प्रोसेस, स्टेप बाय स्टेप")}</a></p>
+</div></section>
 
-<section class="wrap block"><h2>${t("Built to be trusted", "भरोसे के लिए बनाया गया")}</h2>
-${cards([
-    [t("Drivers are checked", "ड्राइवरों की जाँच"), t("Every driver submits documents that our team approves before accepting loads.", "हर ड्राइवर दस्तावेज़ देता है, जिन्हें हमारी टीम अप्रूव करती है; इसके बाद ही वह लोड स्वीकार कर सकता है।")],
-    [t("Pickup OTP", "पिकअप OTP"), t("Your trip starts only when the driver enters the OTP shown on your phone.", "आपकी ट्रिप तभी शुरू होती है जब ड्राइवर आपके फ़ोन पर दिखा OTP डाले।")],
-    [t("Follow the trip live", "ट्रिप लाइव देखें"), t("See the vehicle on the map from pickup to drop.", "पिकअप से ड्रॉप तक मैप पर गाड़ी देखें।")],
-    [t("Help when you need it", "ज़रूरत पर मदद"), t("Support on WhatsApp and phone, in Hindi and English.", "हिंदी और अंग्रेज़ी में WhatsApp और फ़ोन पर सपोर्ट।")],
-  ])}</section>
+<section class="sec"><div class="wrap">
+  <div class="sec-head"><p class="kicker">${t("Who it is for", "यह किसके लिए है")}</p><h2>${t("Two sides, one app", "दो पक्ष, एक ऐप")}</h2></div>
+  <div class="grid2">
+    <div class="card aud cus"><div class="aud-h">${ICON.user}<p class="kicker">${t("For customers", "ग्राहकों के लिए")}</p></div><div class="aud-b"><h3>${t("Need to move goods?", "माल भेजना है?")}</h3>
+      <ul class="tick"><li>${t("Shops, wholesalers, factories and families shifting homes", "दुकानदार, थोक व्यापारी, फैक्ट्री और घर शिफ्ट करने वाले परिवार")}</li><li>${t("14 vehicle sizes, from a 3 wheeler to a heavy truck", "3 व्हीलर से भारी ट्रक तक 14 गाड़ी साइज़")}</li><li>${t("Round trip and advance booking", "राउंड ट्रिप और एडवांस बुकिंग")}</li></ul>
+      <p>${playBtn(t, "customer", "incard")} <a class="more" href="${u("/book-a-vehicle")}">${t("Learn more →", "और जानें →")}</a></p></div></div>
+    <div class="card aud drv"><div class="aud-h">${ICON.truck}<p class="kicker">${t("For drivers and owners", "ड्राइवर और मालिकों के लिए")}</p></div><div class="aud-b"><h3>${t("Own a goods vehicle?", "माल गाड़ी के मालिक हैं?")}</h3>
+      <ul class="tick"><li>${t("Loads come to your phone, near where you are", "लोड आपके फ़ोन पर, आपके पास के")}</li><li>${t("Keep the full fare: no commission on trips", "पूरा किराया आपका: ट्रिप पर कोई कमीशन नहीं")}</li><li>${t("Several vehicles? Manage them from one account", "कई गाड़ियाँ? एक अकाउंट से संभालें")}</li></ul>
+      <p>${playBtn(t, "driver", "incard")} <a class="more" href="${u("/drivers")}">${t("How to join →", "कैसे जुड़ें →")}</a></p></div></div>
+  </div>
+</div></section>
 
-<section class="band"><div class="wrap block"><h2>${t("Common questions", "आम सवाल")}</h2>${faqHtml(FAQ.slice(0, 6), lang)}<p><a href="${u("/faq")}">${t("All questions →", "सभी सवाल →")}</a></p></div></section>`,
+<section class="sec alt"><div class="wrap">
+  <div class="sec-head"><p class="kicker">${t("Vehicles", "गाड़ियाँ")}</p><h2>${t("Pick the size that fits your load", "अपने माल के हिसाब से साइज़ चुनें")}</h2><p>${t("From small loading autos to heavy trailers, each with its weight limit and body size.", "छोटे लोडिंग ऑटो से भारी ट्रेलर तक, हर एक की वज़न सीमा और बॉडी साइज़ के साथ।")}</p></div>
+  <div class="chips">${CATEGORIES.map((c) => `<span class="chip">${lang === "hi" ? c.hi : c.en}<i>${c.kg}${c.kg.startsWith("above") ? "" : " kg"}</i></span>`).join("")}</div>
+  <p><a class="btn ghost" href="${u("/vehicles")}">${t("See sizes and what each one carries", "हर गाड़ी का साइज़ और क्षमता देखें")}</a></p>
+</div></section>
+
+<section class="sec"><div class="wrap">
+  <div class="sec-head"><p class="kicker">${t("Trust", "भरोसा")}</p><h2>${t("Built to be trusted", "भरोसे के लिए बनाया गया")}</h2></div>
+  ${cards([
+    [t("Drivers are checked", "ड्राइवरों की जाँच"), t("Every driver submits documents that our team approves before accepting loads.", "हर ड्राइवर दस्तावेज़ देता है, जिन्हें हमारी टीम अप्रूव करती है; इसके बाद ही वह लोड स्वीकार कर सकता है।"), "shield", "g"],
+    [t("Pickup OTP", "पिकअप OTP"), t("Your trip starts only when the driver enters the OTP shown on your phone.", "आपकी ट्रिप तभी शुरू होती है जब ड्राइवर आपके फ़ोन पर दिखा OTP डाले।"), "otp"],
+    [t("Follow the trip live", "ट्रिप लाइव देखें"), t("See the vehicle on the map from pickup to drop.", "पिकअप से ड्रॉप तक मैप पर गाड़ी देखें।"), "pin", "y"],
+    [t("Help when you need it", "ज़रूरत पर मदद"), t("Support on WhatsApp and phone, in Hindi and English.", "हिंदी और अंग्रेज़ी में WhatsApp और फ़ोन पर सपोर्ट।"), "chat"],
+  ])}
+</div></section>
+
+<section class="sec alt"><div class="wrap page-narrow">
+  <div class="sec-head"><p class="kicker">FAQ</p><h2>${t("Common questions", "आम सवाल")}</h2></div>
+  ${faqHtml(FAQ.slice(0, 6), lang)}<p><a href="${u("/faq")}"><b>${t("All questions →", "सभी सवाल →")}</b></a></p>
+</div></section>`,
 });
 
 // ---- shared pieces
@@ -198,9 +228,9 @@ P({
   body: (t, u, lang) => `
 <section class="wrap page"><h1>${t("Vehicles you can book", "बुक होने वाली गाड़ियाँ")}</h1>
 <p class="lead">${t("Apna Transport has 14 vehicle categories. The weight limit is the maximum load of the category. The body size is the approximate loading space (length × width × height in feet); real vehicles vary a little.", "अपना ट्रांसपोर्ट में 14 गाड़ी श्रेणियाँ हैं। वज़न सीमा उस श्रेणी का अधिकतम लोड है। बॉडी साइज़ अंदाज़न लोडिंग जगह है (लंबाई × चौड़ाई × ऊँचाई, फीट में); असली गाड़ियों में थोड़ा फ़र्क़ हो सकता है।")}</p>
-<div class="tablewrap"><table>
+<div class="tablewrap"><table class="stack">
 <thead><tr><th>${t("Category", "श्रेणी")}</th><th>${t("Max load", "अधिकतम लोड")}</th><th>${t("Body size (ft)", "बॉडी साइज़ (फीट)")}</th><th>${t("Typical use", "आम इस्तेमाल")}</th></tr></thead>
-<tbody>${CATEGORIES.map((c) => `<tr><th scope="row">${lang === "hi" ? c.hi : c.en}</th><td>${c.kg} kg</td><td>${c.size}</td><td>${lang === "hi" ? c.useHi : c.useEn}</td></tr>`).join("")}</tbody></table></div>
+<tbody>${CATEGORIES.map((c) => `<tr><th scope="row">${lang === "hi" ? c.hi : c.en}</th><td data-l="${t("Max load", "अधिकतम लोड")}">${c.kg}${c.kg.startsWith("above") ? "" : " kg"}</td><td data-l="${t("Body size (ft)", "बॉडी साइज़ (फीट)")}">${c.size}</td><td data-l="${t("Typical use", "आम इस्तेमाल")}">${lang === "hi" ? c.useHi : c.useEn}</td></tr>`).join("")}</tbody></table></div>
 <h2>${t("Tips for choosing", "चुनने के सुझाव")}</h2>
 <ul>
 <li>${t("Choose by weight first, then check that the goods fit the body size.", "पहले वज़न से चुनें, फिर देखें कि माल बॉडी साइज़ में आता है या नहीं।")}</li>
@@ -508,17 +538,21 @@ function render(pg, lang) {
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/logo-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..900&family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="/assets/site.css?v=${LASTMOD}">
 ${ld.map(jsonLd).join("\n")}
 </head>
 <body>
+<a class="skip" href="#main">${t("Skip to content", "सामग्री पर जाएँ")}</a>
 <header class="top"><div class="wrap bar">
   <a class="brand" href="${u("/")}"><img src="/assets/logo-192.png" width="36" height="36" alt=""><span>Apna Transport</span></a>
   <nav class="nav" aria-label="${t("Main", "मुख्य")}">${nav}</nav>
   <div class="bar-r"><a class="lang" href="${urlFor(pg.path === "/404" ? "/" : pg.path, other)}" hreflang="${other}" lang="${other}">${hi ? "English" : "हिन्दी"}</a><a class="btn sm gp" href="${kindHref}" rel="noopener" data-play="${kind}">${t("Get the app", "ऐप पाएँ")}</a></div>
   <details class="menu"><summary aria-label="${t("Menu", "मेन्यू")}">☰</summary><div class="menu-in">${nav}</div></details>
 </div></header>
-<main>${pg.path !== "/" ? `<nav class="crumbs wrap" aria-label="breadcrumb"><a href="${u("/")}">${t("Home", "होम")}</a> › <span>${pg.crumb[hi ? 1 : 0]}</span></nav>` : ""}${body}</main>
+<main id="main">${pg.path !== "/" ? `<nav class="crumbs" aria-label="breadcrumb"><a href="${u("/")}">${t("Home", "होम")}</a> › <span>${pg.crumb[hi ? 1 : 0]}</span></nav>` : ""}${body}</main>
 ${pg.path === "/404" ? "" : ctaBlock(t, u, kind)}
 <footer class="foot"><div class="wrap fgrid">
   <div><strong>Apna Transport</strong><p>${t("Goods vehicles on your phone. Starting in Pune.", "आपके फ़ोन पर माल गाड़ियाँ। शुरुआत पुणे से।")}</p><p>${playBtn(t, "general", "foot")}</p></div>

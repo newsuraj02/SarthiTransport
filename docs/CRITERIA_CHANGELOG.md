@@ -1239,3 +1239,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-14 -- Website second round: mediator / no-commission positioning, confidential internals removed, Play-store CTA system, invariant tightened
 - changed (8): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:website/assets/site.css, code:website/build.mjs#other, code:website/build.mjs#ctaBlock, code:website/build.mjs#render, code:website/content.mjs
 - added (3): code:website/build.mjs#PLAY_ICON, code:website/build.mjs#playBtn, code:website/build.mjs#waBtn
+
+## 2026-12-14 -- Website design pass: new site.css + markup (icons, plates, steps, FAQ), fonts, skip link; no claims changed
+- changed (5): code:CLAUDE.md, code:website/assets/site.css, code:website/build.mjs#cards, code:website/build.mjs#other, code:website/build.mjs#render
+- added (2): code:website/build.mjs#svg, code:website/build.mjs#ICON
