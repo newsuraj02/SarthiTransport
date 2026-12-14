@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "site": "apnatransport-site",
+    "site": "apnatransport-web",
     "public": "website/dist",
     "predeploy": ["node website/build.mjs"],
     "cleanUrls": true,

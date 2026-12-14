@@ -1278,3 +1278,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-14 -- App.jsx: removed a duplicated routeAverages prop on the AdminPanel mount (same value, build warning)
 - changed (2): code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#App
+
+## 2026-12-14 -- firebase.website.json: site id is apnatransport-web (the site the owner created and connected to apnatransportapp.in)
+- changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:firebase.website.json
