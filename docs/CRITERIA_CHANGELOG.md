@@ -1298,3 +1298,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:website/assets/site.css, code:website/build.mjs#ctaBlock
 - added (1): code:website/build.mjs#waBtn
 - removed (1): code:website/build.mjs#ctaSocial
+
+## 2026-12-14 -- website: closing band keeps only the Play button (N100)
+- changed (2): code:CLAUDE.md, code:website/build.mjs#ctaBlock
+- removed (1): code:website/build.mjs#waBtn
