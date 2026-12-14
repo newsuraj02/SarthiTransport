@@ -249,3 +249,4 @@ h2[id]{scroll-margin-top:84px}
 .page>.grid,.page>.tablewrap{max-width:none}
 .hero-art svg.scene{width:100%;max-width:520px;height:auto;border-radius:18px;box-shadow:0 30px 60px rgba(7,23,53,.35),0 2px 6px rgba(7,23,53,.2);display:block;overflow:hidden}
 .hero-art{padding:0}
+.hero-art img.scene{width:100%;max-width:520px;height:auto;aspect-ratio:612/409;object-fit:cover;border-radius:18px;box-shadow:0 30px 60px rgba(7,23,53,.28),0 2px 6px rgba(7,23,53,.18);display:block}

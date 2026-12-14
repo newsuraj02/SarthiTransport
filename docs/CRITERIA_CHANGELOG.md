@@ -1256,3 +1256,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-14 -- Website: removed How we work section; hero picture redrawn as a realistic dusk truck scene
 - changed (2): code:website/assets/site.css, code:website/build.mjs#HERO_ART
+
+## 2026-12-14 -- Website: hero picture is the owner's supplied photo (hero-trucks.jpg)
+- changed (4): code:CLAUDE.md, code:website/assets/site.css, code:website/build.mjs#HERO_ART, code:website/build.mjs#other
