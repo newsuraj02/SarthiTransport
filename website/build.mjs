@@ -118,12 +118,13 @@ function playBtn(t, kind, where) {
   const label = kind === "driver" ? t("Get the app on Google Play", "Google Play से ऐप पाएँ") : t("Get it on Google Play", "Google Play पर पाएँ");
   return `<a class="play ${where}" href="${href}" rel="noopener" data-play="${kind}">${PLAY_ICON}<span><small>${t("Free download", "मुफ़्त डाउनलोड")}</small>${label}</span></a>`;
 }
-const waBtn = (t, label) => `<a class="btn ghost wa" href="${SITE.wa}" rel="noopener">${label || t("Ask us on WhatsApp", "WhatsApp पर पूछें")}</a>`;
+// Closing band (owner 2026-12-14): Play button centred, then WhatsApp + Instagram, then YouTube + LinkedIn (a 2 x 2 grid).
+const ctaSocial = () => `<a class="soc" href="${SITE.wa}" rel="noopener" target="_blank">${SOCIAL_ICON.whatsapp}<span>WhatsApp</span></a><a class="soc" href="${SITE.instagram}" rel="me noopener" target="_blank">${SOCIAL_ICON.instagram}<span>Instagram</span></a><a class="soc" href="${SITE.youtube}" rel="me noopener" target="_blank">${SOCIAL_ICON.youtube}<span>YouTube</span></a><a class="soc" href="${SITE.linkedin}" rel="me noopener" target="_blank">${SOCIAL_ICON.linkedin}<span>LinkedIn</span></a>`;
 function ctaBlock(t, u, kind) {
   const head = kind === "driver" ? [t("Get loads near you", "अपने पास के लोड पाएँ"), t("Free. No commission.", "मुफ़्त। कोई कमीशन नहीं।")]
     : kind === "customer" ? [t("Need a vehicle today?", "आज गाड़ी चाहिए?"), t("Free for customers. Pay the driver directly.", "ग्राहकों के लिए मुफ़्त। भुगतान सीधे ड्राइवर को।")]
     : [t("Move goods or earn with your vehicle", "माल भेजें या अपनी गाड़ी से कमाएँ"), t("Free for customers and drivers. No commission.", "ग्राहक और ड्राइवर दोनों के लिए मुफ़्त। कोई कमीशन नहीं।")];
-  return `<section class="cta"><div class="wrap"><h2>${head[0]}</h2><p>${head[1]}</p><p class="cta-row c">${playBtn(t, kind, "final")} ${waBtn(t)}</p></div></section>`;
+  return `<section class="cta"><div class="wrap"><h2>${head[0]}</h2><p>${head[1]}</p><p class="cta-row c">${playBtn(t, kind, "final")}</p><div class="cta-soc">${ctaSocial()}</div></div></section>`;
 }
 
 // ---- HOW IT WORKS

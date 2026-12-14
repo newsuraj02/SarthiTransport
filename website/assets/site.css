@@ -261,3 +261,8 @@ h2[id]{scroll-margin-top:84px}
 .foot .socials{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
 .foot a.soc{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid #2a3b66;border-radius:999px;color:#dbe5ff}
 .foot a.soc:hover{background:#16224a;color:#fff;text-decoration:none}
+
+/* Closing band social buttons (owner 2026-12-14): 2 x 2 grid under the Play button */
+.cta .cta-soc{display:grid;grid-template-columns:repeat(2,minmax(0,170px));gap:12px;justify-content:center;margin:14px auto 0}
+.cta .cta-soc a.soc{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;border:1px solid rgba(255,255,255,.45);border-radius:12px;color:#fff;font-weight:700;text-decoration:none}
+.cta .cta-soc a.soc:hover{background:rgba(255,255,255,.12);text-decoration:none}

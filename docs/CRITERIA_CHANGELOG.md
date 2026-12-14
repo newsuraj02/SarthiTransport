@@ -1288,3 +1288,8 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-14 -- website: LinkedIn profile + WhatsApp button added to footer social row (N100)
 - changed (8): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:website/build.mjs#SOCIAL_ICON, code:website/build.mjs#socialLinks, code:website/build.mjs#other, code:website/build.mjs#render, code:website/content.mjs
+
+## 2026-12-14 -- website: closing band shows Play centred + WhatsApp/Instagram/YouTube/LinkedIn grid (N100)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:website/assets/site.css, code:website/build.mjs#ctaBlock
+- added (1): code:website/build.mjs#ctaSocial
+- removed (1): code:website/build.mjs#waBtn
