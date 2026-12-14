@@ -15,6 +15,7 @@ export const SITE = {
   // Owner 2026-12-14: social profiles shown in the footer, on /contact and in the Organization JSON-LD (sameAs).
   youtube: "https://www.youtube.com/@APNA_TRANSPORT",
   instagram: "https://www.instagram.com/apna_transport_/",
+  linkedin: "https://www.linkedin.com/company/apnatransportapp",
   privacy: "https://sarthi-transport-74865.web.app/privacy.html",
   terms: "https://sarthi-transport-74865.web.app/terms.html",
   deleteData: "https://sarthi-transport-74865.web.app/delete-data.html",
