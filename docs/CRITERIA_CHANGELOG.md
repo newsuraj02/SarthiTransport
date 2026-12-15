@@ -1349,3 +1349,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-15 -- Website: Send wording
 - changed (2): code:website/build.mjs#other, code:website/content.mjs
+
+## 2026-12-15 -- Driver bid box: no vehicle tag for a one-vehicle transporter; fare label bold + highlighted (owner 2026-12-15)
+- changed (3): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/BidUI.jsx#BidBox

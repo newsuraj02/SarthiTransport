@@ -45,7 +45,7 @@ export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = 
       {isFleet && (
         fleetFree.length === 0
           ? <div className="rounded-lg p-2 text-xs font-bold text-center" style={{ background: C.paper, border: `1.5px solid ${C.safety}`, color: C.safety }}>{L(lang, "No free vehicle of yours fits this load.", "आपकी कोई खाली गाड़ी इस लोड के लिए फिट नहीं।", "तुमची कोणतीही रिकामी गाडी या लोडसाठी योग्य नाही.")}</div>
-          : (
+          : fleetFree.length === 1 ? null /* one free vehicle is picked for him -- no tag (owner 2026-12-15) */ : (
             <div data-bid-vehicles className="space-y-1">
               {fleetFree.slice(0, 6).map((pv) => {
                 const p = fleetPrivateById[pv.fleetVehicleId] || {};
@@ -60,7 +60,7 @@ export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = 
             </div>
           )
       )}
-      <div className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{L(lang, "Enter the trip fare at the market rate", "ट्रिप के लिए भाड़ा मार्केट रेट से डालें", "ट्रिपसाठी भाडे मार्केट रेटने टाका")}</div>
+      <div data-bid-label className="rounded-md px-2 py-1 text-[13px] font-black" style={{ background: "#FFE680", color: C.ink }}>{L(lang, "Enter the trip fare at the market rate", "ट्रिप के लिए भाड़ा मार्केट रेट से डालें", "ट्रिपसाठी भाडे मार्केट रेटने टाका")}</div>
       <div className="flex items-center rounded-lg px-3" style={{ background: C.paper, border: `2px solid ${C.marigoldDeep}` }}>
         <span className="text-lg font-black mr-1" style={{ color: C.navy }}>₹</span>
         <input ref={inputRef} data-bid-input value={value} onChange={(e) => setValue(cleanFareInput(e.target.value))} inputMode="numeric" maxLength={6}
