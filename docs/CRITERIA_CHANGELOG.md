@@ -1320,3 +1320,10 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-15 -- CLAUDE.md note: driver new-load card fare box first
 - changed (1): code:CLAUDE.md
+
+## 2026-12-15 -- Driver load card: compact, no customer name, no vehicle question, waiting state after the bid, customer booked someone else notice
+- changed (6): code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#RideTypeBanner, code:src/App.jsx#DriverHome, code:src/App.jsx#DriverApp, code:src/BidUI.jsx#BidBox
+- added (4): code:src/BidUI.jsx#BidWaiting, code:src/BidUI.jsx#LOST_SEEN_KEY, code:src/BidUI.jsx#readSeen, code:src/BidUI.jsx#BidLostToast
+
+## 2026-12-15 -- Driver bidding card follow-up 2: docs and toast position
+- changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:src/BidUI.jsx#BidLostToast

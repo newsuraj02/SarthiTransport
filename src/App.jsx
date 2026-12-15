@@ -50,7 +50,7 @@ import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessag
 import { applyAgreedFareMode, agreedFareModeOn, agreeFareNeeded } from "./agreedFareRules.js";
 import { AgreeFare } from "./AgreeFare.jsx";
 import { applyBiddingMode, biddingModeOn, isBidLoad, myBidFor } from "./biddingRules.js";
-import { BidBox, BidsPanel } from "./BidUI.jsx";
+import { BidBox, BidWaiting, BidLostToast, BidsPanel } from "./BidUI.jsx";
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { RATE_TOOLS_ACTIVE } from "./rateTools.js";
 const NO_SAVED_RATES = []; // stable empty list handed to every fare consumer while the rate tools are in the background
@@ -7883,12 +7883,12 @@ export function ReturnTripTag({ lang }) {
 // is an Immediate or Advance ride, plus its date/time — deliberately big
 // and bold rather than a small pill, so it's the first thing anyone sees
 // on any screen showing load/booking details, for both Customer and Driver.
-function RideTypeBanner({ booking, lang }) {
+function RideTypeBanner({ booking, lang, compact = false }) {
   const advance = !!booking.scheduledFor;
   return (
-    <div className="w-full rounded-xl px-4 py-3.5 mb-3 flex items-center justify-center gap-2.5 text-center" style={{ background: advance ? C.marigoldDeep : C.success }}>
-      <Clock3 size={20} color="#fff" strokeWidth={2.5} />
-      <span className="text-sm sm:text-base font-extrabold text-white tracking-wide">
+    <div className={compact ? "w-full rounded-lg px-3 py-1.5 mb-1.5 flex items-center justify-center gap-2 text-center" : "w-full rounded-xl px-4 py-3.5 mb-3 flex items-center justify-center gap-2.5 text-center"} style={{ background: advance ? C.marigoldDeep : C.success }}>
+      <Clock3 size={compact ? 14 : 20} color="#fff" strokeWidth={2.5} />
+      <span className={compact ? "text-xs font-extrabold text-white" : "text-sm sm:text-base font-extrabold text-white tracking-wide"}>
         {advance ? (lang === "en" ? "Advance Ride" : lang === "mr" ? "अ‍ॅडव्हान्स राइड" : "एडवांस राइड") : (lang === "en" ? "Immediate Ride" : lang === "mr" ? "तात्काळ राइड" : "तुरंत राइड")} · {rideDateTimeLabel(booking)}
       </span>
       {booking.returnTrip && <span className="rounded-full px-2 py-0.5 text-[11px] font-extrabold" style={{ background: "#FFFFFF", color: C.ink }}>↩ {lang === "en" ? "Return trip" : lang === "mr" ? "परतीचा प्रवास" : "वापसी यात्रा"}</span>}
@@ -9763,25 +9763,33 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
             // itself only applies once accepted (see driverRespondBooking);
             // this badge is just letting the driver know before they tap.
             const isReturn = !b.returnTrip && isReturnLoadFor(driver, b); // a customer's Round trip already carries its own return discount -- never stack the Return Load one on top
+            const bidLoad = isBidLoad(b);
+            // Owner 2026-12-15: once the fare is sent the card shows ONLY a spinner + "waiting for the customer's response" (no route, no fare, no buttons).
+            if (bidLoad && myBidFor(driverBids, b.id)?.status === "open") {
+              return (
+                <div key={b.id} className="rounded-xl p-3 shadow-sm" style={{ background: C.paper, border: `2px solid ${C.marigoldDeep}` }}>
+                  <BidWaiting lang={lang} />
+                </div>
+              );
+            }
             return (
-              <div key={b.id} className={`rounded-xl p-3 shadow-sm anim-drop-in ${isReturn ? "" : "ring-pulse-yellow"}`} style={{ background: C.paper, border: `2px solid ${isReturn ? C.success : C.marigoldDeep}` }}>
+              <div key={b.id} className={`rounded-xl ${bidLoad ? "p-2.5" : "p-3"} shadow-sm anim-drop-in ${isReturn ? "" : "ring-pulse-yellow"}`} style={{ background: C.paper, border: `2px solid ${isReturn ? C.success : C.marigoldDeep}` }}>
                 {/* BIDDING (owner 2026-12-15): no Accept -- the driver sends a fare (a transporter picks the vehicle first); the customer picks one bid. Owner 2026-12-15: the fare box is the FIRST thing in the card, everything else (ride type, customer, pickup, drop) is below it. */}
-                {isBidLoad(b) && <div className="mb-3"><BidBox booking={b} myBid={myBidFor(driverBids, b.id)} driver={driver} fleetFree={fleetFreeFor(b)} fleetPrivateById={fleetPrivateById} lang={lang} declining={responding} onDecline={() => respondToBroadcast(b.id, false)} /></div>}
+                {bidLoad && <div className="mb-2"><BidBox booking={b} driver={driver} fleetFree={fleetFreeFor(b)} fleetPrivateById={fleetPrivateById} lang={lang} declining={responding} onDecline={() => respondToBroadcast(b.id, false)} /></div>}
                 {isReturn && (
                   <div className="rounded-lg px-2.5 py-1.5 mb-2 flex items-center gap-1.5" style={{ background: C.success }}>
                     <Truck size={13} color="#fff" />
                     <span className="text-xs font-black text-white">{lang === "en" ? "Return Load — on your way home" : lang === "mr" ? "रिटर्न लोड — घराच्या वाटेवर" : "रिटर्न लोड — घर की तरफ़"}</span>
                   </div>
                 )}
-                <RideTypeBanner booking={b} lang={lang} />
-                {b.customerName && <div data-load-customer className="text-sm font-black mb-1.5 break-words" style={{ color: C.ink }}>👤 {lang === "en" ? "Customer" : lang === "mr" ? "ग्राहक" : "ग्राहक"}: <span className="font-bold">{b.customerName}</span></div>}
-                <div className="mb-2">
-                  <div className="pb-2.5" style={{ color: C.ink, borderBottom: `2px solid ${C.navy}` }}><span className="text-lg font-black" style={{ color: C.navy }}>{lang === "en" ? "Pickup" : "पिकअप"}: </span><span className="text-base font-normal">{b.pickup}</span></div>
-                  <div className="pt-2.5" style={{ color: C.ink }}><span className="text-lg font-black" style={{ color: C.navy }}>{lang === "en" ? "Drop" : "ड्रॉप"}: </span><span className="text-base font-normal">{b.drop}</span></div>
+                <RideTypeBanner booking={b} lang={lang} compact={bidLoad} />
+                <div className={bidLoad ? "mb-1.5" : "mb-2"}>
+                  <div className={bidLoad ? "pb-1.5" : "pb-2.5"} style={{ color: C.ink, borderBottom: `2px solid ${C.navy}` }}><span className={bidLoad ? "text-sm font-black" : "text-lg font-black"} style={{ color: C.navy }}>{lang === "en" ? "Pickup" : "पिकअप"}: </span><span className={bidLoad ? "text-sm font-normal" : "text-base font-normal"}>{b.pickup}</span></div>
+                  <div className={bidLoad ? "pt-1.5" : "pt-2.5"} style={{ color: C.ink }}><span className={bidLoad ? "text-sm font-black" : "text-lg font-black"} style={{ color: C.navy }}>{lang === "en" ? "Drop" : "ड्रॉप"}: </span><span className={bidLoad ? "text-sm font-normal" : "text-base font-normal"}>{b.drop}</span></div>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 mb-2">
-                  <span className="text-xs font-bold px-2.5 py-1 rounded-full" style={{ background: C.paper, color: C.navy, border: `1px solid ${C.line}` }}>{formatTripKm(b.distance, lang)}</span>
-                  <span className="text-xs font-bold px-2.5 py-1 rounded-full" style={{ background: C.paper, color: C.navy, border: `1px solid ${C.line}` }}>{bookingCategoryText(b, lang)}</span>
+                <div className={`flex flex-wrap items-center gap-1.5 ${bidLoad ? "mb-0.5" : "mb-2"}`}>
+                  <span className={bidLoad ? "text-[11px] font-bold px-2 py-0.5 rounded-full" : "text-xs font-bold px-2.5 py-1 rounded-full"} style={{ background: C.paper, color: C.navy, border: `1px solid ${C.line}` }}>{formatTripKm(b.distance, lang)}</span>
+                  <span className={bidLoad ? "text-[11px] font-bold px-2 py-0.5 rounded-full" : "text-xs font-bold px-2.5 py-1 rounded-full"} style={{ background: C.paper, color: C.navy, border: `1px solid ${C.line}` }}>{bookingCategoryText(b, lang)}</span>
                 </div>
                 {b.fare != null && (
                   <div className="text-center rounded-lg py-2.5 mb-3" style={{ background: C.metallicGold }}>
@@ -11763,6 +11771,7 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
             <div className="flex-1" style={{ background: "rgba(15,27,45,0.5)" }} />
           </div>
         )}
+        <BidLostToast driverMobile={driver.mobile} lang={lang} />
         {tab === "home" && rideView === "current" && <DriverHome driver={driver} bookings={bookings} driverRespondBooking={driverRespondBooking} completeBooking={completeBooking} startLoading={startLoading} cancelBooking={cancelBooking} vehicleTypes={vehicleTypes} fareTiers={fareTiers} lang={lang} onOpenWallet={() => setTab("wallet")} raiseAlert={raiseAlert} locationPermission={locationPermission}  fleetVehicles={fleetVehicles} fleetPrivateById={fleetPrivateById} walletBadge={badgeWallet}/>}
         {tab === "home" && rideView === "advance" && (
           selectedAdvanceId && advanceBookings.find((ab) => ab.id === selectedAdvanceId) ? (() => {
