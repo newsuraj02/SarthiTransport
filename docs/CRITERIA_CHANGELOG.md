@@ -1314,3 +1314,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 - changed (15): file:functions/ringText.js, file:src/firebaseClient.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/bidding.js#register, code:functions/index.js#other, code:functions/ringText.js, code:scripts/serverTests/bidding.cjs, code:scripts/verifyInvariants.mjs#checks, code:src/AgreeFare.jsx, code:src/App.jsx#imports, code:src/App.jsx#ActiveRide, code:src/App.jsx#DriverHome, code:src/BidUI.jsx#BidsPanel, code:src/agreedFareRules.js
 - added (1): code:functions/index.js#notifyBidWinner
 - removed (2): code:functions/index.js#sendBidWonRing, code:src/firebaseClient.js#reportWrongFareCall
+
+## 2026-12-15 -- Driver new-load card: fare box moved to the top of the card
+- changed (2): code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#DriverHome

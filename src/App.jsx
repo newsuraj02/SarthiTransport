@@ -9765,6 +9765,8 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
             const isReturn = !b.returnTrip && isReturnLoadFor(driver, b); // a customer's Round trip already carries its own return discount -- never stack the Return Load one on top
             return (
               <div key={b.id} className={`rounded-xl p-3 shadow-sm anim-drop-in ${isReturn ? "" : "ring-pulse-yellow"}`} style={{ background: C.paper, border: `2px solid ${isReturn ? C.success : C.marigoldDeep}` }}>
+                {/* BIDDING (owner 2026-12-15): no Accept -- the driver sends a fare (a transporter picks the vehicle first); the customer picks one bid. Owner 2026-12-15: the fare box is the FIRST thing in the card, everything else (ride type, customer, pickup, drop) is below it. */}
+                {isBidLoad(b) && <div className="mb-3"><BidBox booking={b} myBid={myBidFor(driverBids, b.id)} driver={driver} fleetFree={fleetFreeFor(b)} fleetPrivateById={fleetPrivateById} lang={lang} declining={responding} onDecline={() => respondToBroadcast(b.id, false)} /></div>}
                 {isReturn && (
                   <div className="rounded-lg px-2.5 py-1.5 mb-2 flex items-center gap-1.5" style={{ background: C.success }}>
                     <Truck size={13} color="#fff" />
@@ -9787,8 +9789,6 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
                     <div className="text-2xl font-black" style={{ color: "#000000", fontFamily: monoFont }}>{fmt(b.fare)}</div>
                   </div>
                 )}
-                {/* BIDDING (owner 2026-12-15): no Accept -- the driver sends a fare (a transporter picks the vehicle first); the customer picks one bid. */}
-                {isBidLoad(b) && <BidBox booking={b} myBid={myBidFor(driverBids, b.id)} driver={driver} fleetFree={fleetFreeFor(b)} fleetPrivateById={fleetPrivateById} lang={lang} declining={responding} onDecline={() => respondToBroadcast(b.id, false)} />}
                 {!isBidLoad(b) && <>
                 {fleetFreeFor(b).length >= 2 ? (
                   // FLEET OWNER with several free vehicles (owner 2026-12-12): ONE Accept button per vehicle (best fit first) -- Accept and "which vehicle?" are ONE tap, no sheet.
