@@ -110,6 +110,8 @@ input, select, textarea { min-width: 0; max-width: 100%; }
 .anim-drop-in { animation: dropIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes ringPulseY { 0% { box-shadow: 0 0 0 0 rgba(255, 204, 0, 0.65); } 100% { box-shadow: 0 0 0 14px rgba(255, 204, 0, 0); } }
 .ring-pulse-yellow { animation: ringPulseY 1.3s ease-out infinite; }
+@keyframes bidLabelBlink { 0%, 100% { background-color: #FFE680; } 50% { background-color: rgba(255, 230, 128, 0.15); } }
+.bid-label-blink { animation: bidLabelBlink 2.6s ease-in-out infinite; }
 @keyframes bellWiggle { 0%, 55%, 100% { transform: rotate(0); } 10% { transform: rotate(16deg); } 20% { transform: rotate(-14deg); } 30% { transform: rotate(10deg); } 40% { transform: rotate(-6deg); } }
 .bell-wiggle { animation: bellWiggle 2s ease-in-out infinite; transform-origin: 50% 0; }
 @keyframes popIn { 0% { opacity: 0; transform: scale(0.4); } 65% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
@@ -159,6 +161,7 @@ input, select, textarea { min-width: 0; max-width: 100%; }
   :root:not(.force-motion) .anim-rise,
   :root:not(.force-motion) .anim-drop-in,
   :root:not(.force-motion) .ring-pulse-yellow,
+  :root:not(.force-motion) .bid-label-blink,
   :root:not(.force-motion) .bell-wiggle,
   :root:not(.force-motion) .pop-in,
   :root:not(.force-motion) .draw-tick,

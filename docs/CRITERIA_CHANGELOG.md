@@ -1352,3 +1352,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-15 -- Driver bid box: no vehicle tag for a one-vehicle transporter; fare label bold + highlighted (owner 2026-12-15)
 - changed (3): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/BidUI.jsx#BidBox
+
+## 2026-12-15 -- Driver bid label blinks slowly (owner 2026-12-15)
+- changed (3): code:CLAUDE.md, code:src/BidUI.jsx#BidBox, code:src/index.css
