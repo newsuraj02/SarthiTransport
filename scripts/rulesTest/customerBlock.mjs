@@ -11,7 +11,7 @@ const seed = async (docs) => env.withSecurityRulesDisabled(async (c) => { const 
 const out = []; const t = async (name, docs, fn, expectOk) => { await env.clearFirestore(); await seed(docs); let ok; try { await fn(); ok = true; } catch { ok = false; } out.push([ok === expectOk ? "ok  " : "BUG?", name, ok ? "allowed" : "denied"]); };
 const M = "9100000001";
 const OK = [["customers", M, { mobile: M, name: "Rahul" }]], BLOCKED = [["customers", M, { mobile: M, name: "Rahul", blacklisted: true }]];
-const bk = { customerMobile: M, pickup: "A", drop: "B", status: "AwaitingDriver", declinedBy: [] };
+const bk = { customerMobile: M, pickup: "A", drop: "B", status: "AwaitingDriver", declinedBy: [], fareFlow: "agree" }; // fareFlow: the rules refuse an old-style booking (owner 2026-12-15)
 await t("normal customer creates a booking", OK, () => setDoc(doc(cus(M), "bookings", "B1"), bk), true);
 await t("customer with no profile document yet creates a booking (unchanged)", [], () => setDoc(doc(cus(M), "bookings", "B1"), bk), true);
 await t("BLOCKED customer cannot create a booking", BLOCKED, () => setDoc(doc(cus(M), "bookings", "B1"), bk), false);

@@ -364,6 +364,25 @@ export async function setAgreedFareCall(bookingId, fare) {
   try { return (await httpsCallable(functions, "setAgreedFare")({ bookingId, fare })).data; }
   catch (e) { console.error("[setAgreedFare] callable failed", e); return { ok: false, reason: "error" }; }
 }
+// BIDDING (owner 2026-12-15): a driver sends / changes / withdraws his fare for a bidding load, the customer picks one bid (the server assigns the driver and fixes the fare). Never throw: { ok:false, reason }.
+export async function submitBidCall(bookingId, fare, fleetVehicleId = null) {
+  const functions = functionsByRole[activeRole];
+  if (!functions) return { ok: false, reason: "not_configured" };
+  try { return (await httpsCallable(functions, "submitBid")({ bookingId, fare, ...(fleetVehicleId ? { fleetVehicleId } : {}) })).data; }
+  catch (e) { console.error("[submitBid] callable failed", e); return { ok: false, reason: "error" }; }
+}
+export async function withdrawBidCall(bookingId) {
+  const functions = functionsByRole[activeRole];
+  if (!functions) return { ok: false, reason: "not_configured" };
+  try { return (await httpsCallable(functions, "withdrawBid")({ bookingId })).data; }
+  catch (e) { console.error("[withdrawBid] callable failed", e); return { ok: false, reason: "error" }; }
+}
+export async function acceptBidCall(bookingId, driverMobile) {
+  const functions = functionsByRole[activeRole];
+  if (!functions) return { ok: false, reason: "not_configured" };
+  try { return (await httpsCallable(functions, "acceptBid")({ bookingId, driverMobile })).data; }
+  catch (e) { console.error("[acceptBid] callable failed", e); return { ok: false, reason: "error" }; }
+}
 // CALL FIRST (owner 2026-12-13): tells the server that this person tapped Call on the agreed-fare screen, which unlocks the fare box on both phones. Best effort: never throws.
 export async function markFareCallCall(bookingId) {
   const functions = functionsByRole[activeRole];

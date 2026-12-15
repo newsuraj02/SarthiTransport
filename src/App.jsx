@@ -49,6 +49,8 @@ import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessag
 // AGREED FARE (owner 2026-12-12, contract N87): fares are hidden, the customer / driver enter the fare agreed on a call, then the OTP opens.
 import { applyAgreedFareMode, agreedFareModeOn, agreeFareNeeded, agreedFareStripNeeded } from "./agreedFareRules.js";
 import { AgreeFare, AgreedFareStrip } from "./AgreeFare.jsx";
+import { applyBiddingMode, biddingModeOn, isBidLoad, myBidFor } from "./biddingRules.js";
+import { BidBox, BidsPanel } from "./BidUI.jsx";
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { RATE_TOOLS_ACTIVE } from "./rateTools.js";
 const NO_SAVED_RATES = []; // stable empty list handed to every fare consumer while the rate tools are in the background
@@ -8046,12 +8048,12 @@ function ActiveRide({ booking: b, vehicleTypes, cancelBooking, driverVehicle, dr
       return;
     }
     const startMs = b.createdAt?.toMillis ? b.createdAt.toMillis() : Date.now();
-    const check = () => setNoDriverYet(Date.now() - startMs >= BROADCAST_NO_DRIVER_TIMEOUT_SEC * 1000);
+    const check = () => setNoDriverYet(!(b.bidding === true && Number(b.bidCount) > 0) && Date.now() - startMs >= BROADCAST_NO_DRIVER_TIMEOUT_SEC * 1000); // BIDDING: a bid means a driver responded
     check();
     const id = setInterval(check, 1000);
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isBroadcasting, b.id, b.createdAt]);
+  }, [isBroadcasting, b.id, b.createdAt, b.bidCount]);
 
   const shareTrip = () => {
     const text = lang === "en"
@@ -8113,6 +8115,7 @@ function ActiveRide({ booking: b, vehicleTypes, cancelBooking, driverVehicle, dr
             </div>
           )}
         </div>
+        {b.bidding === true && <BidsPanel booking={b} lang={lang} />}
         <button onClick={() => cancelBooking(b.id)} className="w-full rounded-xl py-4 font-black text-base text-white" style={{ background: "#8B0000" }}>
           {noDriverYet
             ? (lang === "en" ? "Cancel & Try Again" : lang === "mr" ? "रद्द करा आणि पुन्हा प्रयत्न करा" : "रद्द करें और फिर कोशिश करें")
@@ -9233,6 +9236,9 @@ function DriverTripSummary({ trip, lang, onDone }) {
 
 function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, startLoading, cancelBooking, vehicleTypes, fareTiers, lang, onOpenWallet, raiseAlert, locationPermission, fleetVehicles, fleetPrivateById, walletBadge = 0 }) {
   const [cancelError, setCancelError] = useState("");
+  // BIDDING (owner 2026-12-15): this driver's own bids (scoped query -- firestore.rules let only the bidding driver, the booking's customer and Admin read a bid).
+  const [driverBids, setDriverBids] = useState([]);
+  useEffect(() => (firestoreReady && driver?.mobile ? subscribeWhere("bookingBids", "driverMobile", driver.mobile, setDriverBids) : undefined), [driver?.mobile]);
   const myTrip = bookings.find((b) => b.status === "Ongoing" && isDriverRecord(b, driver) && !isFutureAdvance(b.scheduledFor));
   // Snapshot of the trip End Trip was just tapped on — the booking flips to
   // "Completed" immediately (see LoadingTimer's onEnded), which makes myTrip
@@ -9691,7 +9697,8 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
   // beep is harder to miss while the driver isn't necessarily looking at
   // the screen, and won't overlap/garble mid-sentence the way stacking a
   // spoken phrase at a 1s interval would.
-  const nearestBroadcastId = broadcastBookings[0]?.id;
+  // BIDDING (owner 2026-12-15): the beep is for a load that still needs this driver's fare -- once he has sent a bid on every open load it stops.
+  const nearestBroadcastId = broadcastBookings.find((x) => !(isBidLoad(x) && myBidFor(driverBids, x.id)?.status === "open"))?.id;
   useEffect(() => {
     if (!nearestBroadcastId) return;
     playStrongBeep();
@@ -9766,6 +9773,7 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
                   </div>
                 )}
                 <RideTypeBanner booking={b} lang={lang} />
+                {b.customerName && <div data-load-customer className="text-sm font-black mb-1.5 break-words" style={{ color: C.ink }}>👤 {lang === "en" ? "Customer" : lang === "mr" ? "ग्राहक" : "ग्राहक"}: <span className="font-bold">{b.customerName}</span></div>}
                 <div className="mb-2">
                   <div className="pb-2.5" style={{ color: C.ink, borderBottom: `2px solid ${C.navy}` }}><span className="text-lg font-black" style={{ color: C.navy }}>{lang === "en" ? "Pickup" : "पिकअप"}: </span><span className="text-base font-normal">{b.pickup}</span></div>
                   <div className="pt-2.5" style={{ color: C.ink }}><span className="text-lg font-black" style={{ color: C.navy }}>{lang === "en" ? "Drop" : "ड्रॉप"}: </span><span className="text-base font-normal">{b.drop}</span></div>
@@ -9780,6 +9788,9 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
                     <div className="text-2xl font-black" style={{ color: "#000000", fontFamily: monoFont }}>{fmt(b.fare)}</div>
                   </div>
                 )}
+                {/* BIDDING (owner 2026-12-15): no Accept -- the driver sends a fare (a transporter picks the vehicle first); the customer picks one bid. */}
+                {isBidLoad(b) && <BidBox booking={b} myBid={myBidFor(driverBids, b.id)} driver={driver} fleetFree={fleetFreeFor(b)} fleetPrivateById={fleetPrivateById} lang={lang} declining={responding} onDecline={() => respondToBroadcast(b.id, false)} />}
+                {!isBidLoad(b) && <>
                 {fleetFreeFor(b).length >= 2 ? (
                   // FLEET OWNER with several free vehicles (owner 2026-12-12): ONE Accept button per vehicle (best fit first) -- Accept and "which vehicle?" are ONE tap, no sheet.
                   <div data-fleet-accept-with className="space-y-2">
@@ -9818,6 +9829,7 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
                   </button>
                 </div>
                 )}
+                </>}
               </div>
             );
           })}
@@ -12329,6 +12341,7 @@ export default function App() {
   applyMarketAdjustPct(marketAdjustPct);
   const agreedFareMode = settings.agreedFareMode !== false; // AGREED FARE (owner 2026-12-12): ON BY DEFAULT ("I want it on default"); Admin -> Rates switch is only the emergency OFF (an explicit false)
   applyAgreedFareMode(agreedFareMode);
+  applyBiddingMode(settings.biddingMode !== false); // BIDDING (owner 2026-12-15): ON by default; Admin -> Rates "Bidding" switch is only the emergency OFF (an explicit false); it also needs the agreed-fare mode
   // Always the code constant now, never settings.fareTiers — Admin has no
   // UI to edit this (removed from Admin Settings, since Admin's own
   // route+bracket overrides and driver-submitted averages are the real
@@ -12357,6 +12370,8 @@ export default function App() {
   const setReturnPct = (v) => patchDoc("settings", "main", { returnPct: typeof v === "function" ? v(returnPct) : v }).catch((e) => console.error(e));
   // ratesMarketBase: the market % rates saved BEFORE they carried a stamp stand at -- written once, with the first change (so nothing moves the day this ships).
   const setAgreedFareMode = (on) => patchDoc("settings", "main", { agreedFareMode: on === true }).catch((e) => console.error(e));
+  const biddingMode = settings.biddingMode !== false; // BIDDING (owner 2026-12-15): ON by default, Admin -> Rates switch = emergency OFF
+  const setBiddingMode = (on) => patchDoc("settings", "main", { biddingMode: on === true }).catch((e) => console.error(e));
   const setMarketAdjustPct = (v) => patchDoc("settings", "main", { marketAdjustPct: clampMarketAdjustPct(typeof v === "function" ? v(marketAdjustPct) : v), ...(settings.ratesMarketBase == null ? { ratesMarketBase: marketAdjustPct } : {}) }).catch((e) => console.error(e));
   // Bumped by hand in Admin Settings each time a new Production release
   // actually goes out on the Play Console — there's no client-reachable API
@@ -12869,6 +12884,7 @@ export default function App() {
       // until someone actually accepts (driverRespondBooking) -- unlike
       // the old single-target model, nobody specific is chosen yet.
       pickup, drop, vehicle: null, tierMaxKg, ...(listCategory != null ? { listCategory } : {}), ...(listCategoryKg != null ? { listCategoryKg } : {}), weight: customerWeight ?? tierMaxKg, ...(weightIsCapacity ? { weightIsCapacity: true } : {}), distance, status: "AwaitingDriver", bids: [], ...(agreedFareModeOn() ? { fare: null, systemFare: fare, fareFlow: "agree", fareZone: zoneFor(pickupLat, pickupLng, dropLat, dropLng, distance) } : { fare }),
+      ...(biddingModeOn() ? { bidding: true, bidCount: 0 } : {}), // BIDDING (owner 2026-12-15): drivers send a fare, the customer picks one (functions/bidding.js)
       pendingDriverName: null, pendingDriverMobile: null, pendingBidId: null, hours: 0, extraHourRate: 0, acceptedAt: serverTimestamp(),
       declinedBy: [],
       driverName: null, progress: 0, scheduledFor: scheduledFor || null, returnTrip: !!returnTrip, ...(returnTrip ? { oneWayFare: oneWayFare ?? null, returnFare: returnFare ?? null, returnPct: returnPctUsed ?? null } : {}), customerMobile: customerAuth.mobile || "",
@@ -12934,6 +12950,9 @@ export default function App() {
       addDeclinedBy("bookings", bookingId, driver.name).catch((e) => console.error(e));
       return null;
     }
+    // BIDDING (owner 2026-12-15): a bidding load is never claimed by an Accept -- the driver sends a fare (BidBox on his load card) and the customer picks a bid. The ring screen's Accept (and any old
+    // Accept path) therefore just opens the load: this asks the card to put the cursor in its fare box.
+    if (isBidLoad(b)) { window.dispatchEvent(new CustomEvent("sarthi-bid-focus", { detail: bookingId })); window.__sarthiBidFocus = { id: bookingId, at: Date.now() }; return null; }
     // INCOMPLETE KYC CANNOT ACCEPT (owner 2026-11-15: "block accepting loads until KYC is complete"): every Accept -- the in-app card, the native ring screen's Accept, a parked ring tap --
     // comes through here, so one check covers them all. A Reject / decline above stays open. The red "Incomplete KYC ... Fill" row (KycIncompleteBar) is the way out.
     if (!isDriverKycComplete(driver)) return lang === "en" ? "Incomplete KYC. Please complete your KYC first to accept loads." : lang === "mr" ? "KYC अपूर्ण आहे. लोड स्वीकारण्यासाठी आधी तुमचे KYC पूर्ण करा." : "KYC अधूरी है। लोड स्वीकार करने के लिए पहले अपनी KYC पूरी करें।";
@@ -13528,7 +13547,7 @@ export default function App() {
             <Suspense fallback={<AdminLoadingFallback />}>
               <AdminPanel deleteEveryRide={deleteEveryRide} fareRoutes={fareRoutes} deleteRideIds={deleteRideIds} flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} drivers={drivers} customers={allCustomers} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} bookings={bookings} tripLog={tripLog} deleteAllRideHistory={deleteAllRideHistory} deleteSelectedRides={deleteSelectedRides} toggleBlacklist={toggleBlacklist} deleteDriver={deleteDriver} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock}
                 commissionPct={commissionPct} setCommissionPct={setCommissionPct} minWallet={minWallet} setMinWallet={setMinWallet}
-                returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} routeAverages={routeAverages}
+                returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} biddingMode={biddingMode} setBiddingMode={setBiddingMode} routeAverages={routeAverages}
                 dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre}
                 bonusPct={bonusPct} setBonusPct={setBonusPct} latestVersionCode={settings.latestVersionCode} setLatestVersionCode={setLatestVersionCode} updateUrl={settings.updateUrl} setUpdateUrl={setUpdateUrl}
                

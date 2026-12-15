@@ -14,7 +14,7 @@ const seed = async (docs) => env.withSecurityRulesDisabled(async (c) => { const 
 const out = []; const t = async (name, docs, fn, expectOk) => { await env.clearFirestore(); await seed(docs); let ok; try { await fn(); ok = true; } catch { ok = false; } out.push([ok === expectOk ? "ok  " : "BUG?", name, ok ? "allowed" : "denied"]); };
 const M = "9100000001";
 const TOMB = [["deletedAccounts", M, { deletedAtSec: T0, role: "customer" }]];
-const bk = { customerMobile: M, pickup: "A", drop: "B", status: "AwaitingDriver", declinedBy: [] };
+const bk = { customerMobile: M, pickup: "A", drop: "B", status: "AwaitingDriver", declinedBy: [], fareFlow: "agree" }; // fareFlow: the rules refuse an old-style booking (owner 2026-12-15)
 await t("no tombstone: customer creates profile (unchanged)", [], () => setDoc(doc(cus(M, T0 - 50), "customers", M), { mobile: M, name: "R" }), true);
 await t("STALE customer session cannot re-create the deleted profile", TOMB, () => setDoc(doc(cus(M, T0 - 50), "customers", M), { mobile: M, name: "R" }), false);
 await t("STALE customer session cannot even merge a nameless profile", TOMB, () => setDoc(doc(cus(M, T0 - 50), "customers", M), { appVersionCode: 5 }, { merge: true }), false);

@@ -22,6 +22,9 @@ function ringWeightText(load) {
   // Owner 2026-11-01: a customer who ticked "Round trip" -- FIRST line, so it cannot be missed; the fare below is then the TOTAL
   // (one way + return).
   if (load?.returnTrip) lines.push("↔ राउंड ट्रिप (आना-जाना)");
+  // BIDDING (owner 2026-12-15): a bidding load has no fare yet -- say what to do; the winner's ring says the bid won (the fare line below is then the accepted bid).
+  if (load?.bidWon) lines.push("✅ आपकी बोली मंज़ूर हुई");
+  else if (load?.bidding) lines.push("💰 ऐप खोलकर अपना भाड़ा बताएँ (बोली)");
   const name = String(load?.customerName || "").trim();
   if (name) lines.push(`ग्राहक: ${name}`);
   const fare = Math.round(Number(load?.fare));

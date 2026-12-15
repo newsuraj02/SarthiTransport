@@ -60,7 +60,7 @@ CUSTOMER: WHICH VEHICLES ARE SHOWN
 - No vehicles in an area at a given moment is possible; trying again later, choosing another category, or booking in Advance can help.
 
 CUSTOMER: FARE, DISTANCE AND PAYMENT
-- The fare is fixed per vehicle category and route and is shown on the vehicle list before booking. The same fare is shown to the driver, in Ride History and on the bill. It depends on the road distance and the vehicle category and can change with the current diesel price and Apna Transport's market rate setting.
+- No fare is shown before booking. After the customer books, nearby partners send their own fare (a bid) for the trip. The customer sees the fares as they arrive, with the driver, the vehicle and how many minutes away it is, and chooses one. The chosen fare is the trip's fare: it is shown to the driver, in Ride History and on the bill. The customer pays the driver directly.
 - The distance shown ("Distance: N km") is the road distance between Pickup and Drop and is the same on every screen.
 - The app does not collect any payment at the time of booking. The fare is settled directly with the driver as shown on the final bill. For any payment dispute or question about how to pay, "Talk to a person".
 - Waiting (halting) charges, if any, are shown as separate lines on the final bill. For a normal trip one day is included in a city trip; for an outstation trip the included days depend on the distance, and extra days are charged per day at the vehicle's per-day rate. A Round trip never carries a halting charge.
@@ -113,10 +113,10 @@ PARTNER: HOW LOADS REACH A PARTNER
 
 PARTNER: ACCEPTING AND RUNNING A TRIP
 - A booking request that nobody accepts within one hour of being made is removed automatically, so a very old open request may no longer appear in the list.
-- Accept or Reject on the load card or on the ring screen. The first partner to Accept gets the trip and the others stop ringing. Reject is only a decline; it does not cancel the customer's booking.
+- A new load shows the customer's name, the Pickup and the Drop, and a box to type your fare with a Send button. Send your fare (a bid); you can change or withdraw it until the customer chooses. Tapping Accept on the ring screen opens the load so you can type your fare. If the customer chooses your fare, the trip is yours and your phone rings again. Reject only hides the load for you; it does not cancel the customer's booking. A transporter first picks which of his free vehicles to bid with.
 - After accepting: go to the Pickup, ask the customer for the pickup OTP, enter it in the app to start the trip, and tap End Trip at the end. Wrong OTP guesses are limited (after 10 wrong guesses the entry is locked for 10 minutes).
 - For a Round trip: at the Drop tap "Reached drop - start return", then End Trip once back at the Pickup. There is one End Trip and no second OTP.
-- The load card and the trip screen show the same fare that the customer was shown. The fare is not changed for the partner. Waiting charges, if any, appear as separate lines on the final bill.
+- The trip screen shows the fare the customer chose (your bid). The fare is not changed. Waiting charges, if any, appear as separate lines on the final bill.
 - The call to the customer is connected through Apna Transport so that numbers are not shared; if that is not possible, a normal call is used.
 - My Trips shows earlier trips. Advance rides are listed under "Advance (N)" at the top.
 

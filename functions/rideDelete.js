@@ -7,6 +7,7 @@
  *   - `bookingOtps/{id}`        the pickup OTP
  *   - `bookingExtras`           extra charges / requests on the trip (field bookingId)
  *   - `ringDeliveries`          the ring receipts (field bookingId)
+ *   - `bookingBids`             the drivers' bids on a bidding load (field bookingId)
  *   - Storage `bookings/{id}/`  the uploaded bill / e-way bill / invoice documents
  *   - `customerFlow`            (only when EVERY ride is wiped) the customer-activity tries that ended "Booked"
  * Children go first and the booking document LAST, so a failed run leaves the booking visible and the Admin can simply run it again.
@@ -50,6 +51,8 @@ async function deleteBookingsCascade({ db, bucket, mode, ids }) {
   await delRefs(ex.map((d) => d.ref)); extras = ex.length;
   const rg = (await db.collection("ringDeliveries").get()).docs.filter((d) => set.has(String(d.data().bookingId)));
   await delRefs(rg.map((d) => d.ref)); rings = rg.length;
+  const bd = (await db.collection("bookingBids").get()).docs.filter((d) => set.has(String(d.data().bookingId))); // BIDDING (owner 2026-12-15): the drivers' bids on a deleted ride go with it
+  await delRefs(bd.map((d) => d.ref));
   if (bucket) {
     if (mode === "all") { try { await bucket.deleteFiles({ prefix: "bookings/", force: true }); files = -1; } catch (e) { console.error("[rideDelete] storage", e.message); } }
     else for (const id of targets) { try { await bucket.deleteFiles({ prefix: `bookings/${id}/`, force: true }); files += 1; } catch (e) { console.error("[rideDelete] storage", id, e.message); } }

@@ -185,9 +185,14 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isOwnPhone(mobile) && resource.data.get('blacklisted', false) != true);
     }
 
+    // BOOKING CREATE (owner 2026-12-15, after drivers started rides with no fare entered): a customer's booking must be an agreed-fare booking (`fareFlow: "agree"`, no fare typed by the app) unless
+    // Admin has switched the mode OFF (settings/main.agreedFareMode == false). So an old cached customer app -- or any client that forgets the field -- can no longer create an old-style booking
+    // that carries a ready-made fare and skips the fare step.
     match /bookings/{id} {
       allow read: if isSignedIn();
-      allow create: if isOwnPhone(request.resource.data.customerMobile) && !customerIsBlocked(request.resource.data.customerMobile) && notStaleSession(request.resource.data.customerMobile);
+      allow create: if isOwnPhone(request.resource.data.customerMobile) && !customerIsBlocked(request.resource.data.customerMobile) && notStaleSession(request.resource.data.customerMobile)
+        && (request.resource.data.get('fareFlow', null) == 'agree'
+            || get(/databases/$(database)/documents/settings/main).data.get('agreedFareMode', true) == false);
       // driverMobile is only ever set once (driverRespondBooking, the
       // moment a direct request OR an accepted bid actually gets accepted
       // by that driver -- see App.jsx) -- before that, a booking is still
@@ -208,18 +213,22 @@ service cloud.firestore {
       // active or completed trip.
       allow update: if isAdmin()
         || isOwnPhone(resource.data.customerMobile)
-        || (resource.data.get('driverMobile', null) == null && isSignedIn()
+        || (resource.data.get('driverMobile', null) == null && isSignedIn() && resource.data.get('bidding', false) != true
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'bids', 'status', 'pendingDriverName', 'pendingDriverMobile', 'pendingBidId', 'acceptedAt',
               'declinedBy', 'vehicle', 'driverName', 'driverMobile', 'progress',
               'dispatchPass', 'dispatchTierOffset',
               'fleetBooking', 'fleetVehicleId', 'fleetDriverName', 'fleetDriverMobile', 'fleetVehicleNumber', 'ownerName'
             ]))
+        // BIDDING (owner 2026-12-15): a bidding load is never claimed by a driver's own write -- only the server (callable acceptBid, after the customer picked a bid) assigns it. A driver
+        // may still decline one (declinedBy), which just hides it from his list.
+        || (resource.data.get('driverMobile', null) == null && isSignedIn() && resource.data.get('bidding', false) == true
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['declinedBy']))
         // Return Load accept (deep-clean 2026-11-02): driverRespondBooking's claim writes the return-discounted `fare` plus
         // originalFare / isReturn / returnPct in the SAME update that assigns the driver. None of those keys were in the list
         // above, so the claim was refused ("Couldn't accept") for every driver in Return Load mode. Allowed only as a DISCOUNT:
         // the new fare may never be higher than the stored one, and when it changes originalFare must be the old fare.
-        || (resource.data.get('driverMobile', null) == null && isSignedIn()
+        || (resource.data.get('driverMobile', null) == null && isSignedIn() && resource.data.get('bidding', false) != true
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'bids', 'status', 'pendingDriverName', 'pendingDriverMobile', 'pendingBidId', 'acceptedAt',
               'declinedBy', 'vehicle', 'driverName', 'driverMobile', 'progress',
@@ -230,8 +239,19 @@ service cloud.firestore {
             && request.resource.data.get('fare', 0) <= resource.data.get('fare', 0)
             && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['fare'])
                 || request.resource.data.get('originalFare', -1) == resource.data.get('fare', 0)))
-        || (resource.data.get('driverMobile', null) != null && isOwnPhone(resource.data.driverMobile));
+        // The assigned driver may write his own trip, EXCEPT start it (`loadingStartedAt`) while the booking is an agreed-fare one whose fare has not been agreed yet (owner 2026-12-15: drivers were
+        // starting rides with no fare entered). The OTP check already refuses it server-side; this closes the direct write too.
+        || (resource.data.get('driverMobile', null) != null && isOwnPhone(resource.data.driverMobile)
+            && !(resource.data.get('fareFlow', null) == 'agree' && resource.data.get('fareAgreedAt', null) == null
+                 && request.resource.data.diff(resource.data).affectedKeys().hasAny(['loadingStartedAt', 'fare', 'agreedFare', 'fareAgreedAt', 'fareEnteredBy'])));
       allow delete: if isAdmin();
+    }
+
+    // BIDDING (owner 2026-12-15): one document per driver per booking, written ONLY by the server (callables submitBid / withdrawBid / acceptBid, Admin SDK). Readable by the booking's own customer, by
+    // the bidding driver and by Admin -- never by another driver, so rival quotes stay private. The app reads them with scoped queries (customerMobile == me / driverMobile == me).
+    match /bookingBids/{bidId} {
+      allow read: if isAdmin() || isOwnPhone(resource.data.customerMobile) || isOwnPhone(resource.data.driverMobile);
+      allow write: if isAdmin();
     }
 
     // The real pickup OTP, split out of bookings/{id} on purpose (see the

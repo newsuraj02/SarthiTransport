@@ -48,13 +48,13 @@ const HERO_ART = `<img class="scene" src="/assets/hero-trucks.jpg" width="612" h
 P({
   path: "/", crumb: ["Home", "होम"], cta: "general",
   title: ["Apna Transport – Book Mini Truck, Pickup & Goods Vehicle in Pune | No Commission", "अपना ट्रांसपोर्ट – पुणे में मिनी ट्रक, पिकअप और माल गाड़ी बुक करें | कोई कमीशन नहीं"],
-  desc: ["Book a tempo, mini truck, pickup or truck in Pune with the Apna Transport app. We only connect you with the driver: you agree the fare, pay the driver directly, no commission.", "अपना ट्रांसपोर्ट ऐप से पुणे में टेम्पो, मिनी ट्रक, पिकअप या ट्रक बुक करें। हम सिर्फ़ आपको ड्राइवर से जोड़ते हैं: किराया आप तय करें, भुगतान सीधे ड्राइवर को, कोई कमीशन नहीं।"],
+  desc: ["Book a tempo, mini truck, pickup or truck in Pune with the Apna Transport app. We only connect you with the driver: drivers send their fares, you choose one, pay the driver directly, no commission.", "अपना ट्रांसपोर्ट ऐप से पुणे में टेम्पो, मिनी ट्रक, पिकअप या ट्रक बुक करें। हम सिर्फ़ आपको ड्राइवर से जोड़ते हैं: ड्राइवर भाड़ा भेजते हैं, आप एक चुनें, भुगतान सीधे ड्राइवर को, कोई कमीशन नहीं।"],
   body: (t, u, lang) => `
 <section class="hero"><div class="wrap hero-in">
   <div class="hero-copy">
     <p class="kicker">${t("Goods transport app · Pune", "माल ढुलाई ऐप · पुणे")}</p>
     <h1>${t("Find a goods vehicle in Pune in minutes.", "पुणे में मिनटों में माल गाड़ी पाएँ।")} <mark class="plate">${t("Pay the driver directly.", "भुगतान सीधे ड्राइवर को।")}</mark></h1>
-    <p class="lead">${t("Apna Transport connects you with local drivers. You agree the fare, we take no commission. Free for customers and drivers.", "अपना ट्रांसपोर्ट आपको स्थानीय ड्राइवरों से जोड़ता है। किराया आप तय करते हैं, हम कोई कमीशन नहीं लेते। ग्राहक और ड्राइवर दोनों के लिए मुफ़्त।")}</p>
+    <p class="lead">${t("Apna Transport connects you with local drivers. Drivers send their fares and you choose; we take no commission. Free for customers and drivers.", "अपना ट्रांसपोर्ट आपको स्थानीय ड्राइवरों से जोड़ता है। ड्राइवर अपना भाड़ा भेजते हैं और आप चुनते हैं; हम कोई कमीशन नहीं लेते। ग्राहक और ड्राइवर दोनों के लिए मुफ़्त।")}</p>
     <p class="cta-row">${playBtn(t, "general", "hero")} <a class="btn ghost" href="${u("/how-it-works")}">${t("See how it works", "कैसे काम करता है")}</a></p>
   </div>
   <div class="hero-art">${HERO_ART}</div>
@@ -70,8 +70,8 @@ P({
   <div class="sec-head"><p class="kicker">${t("Booking", "बुकिंग")}</p><h2>${t("Three steps from pickup to delivery", "पिकअप से डिलीवरी तक तीन कदम")}</h2></div>
   <div class="three">
     <div class="card"><span class="n">1</span><h3>${t("Pick pickup and vehicle", "पिकअप और गाड़ी चुनें")}</h3><p>${t("Enter the pickup in Pune, choose a vehicle.", "पुणे में पिकअप डालें, गाड़ी चुनें।")}</p></div>
-    <div class="card"><span class="n">2</span><h3>${t("Add drop, a driver accepts", "ड्रॉप डालें, ड्राइवर स्वीकार करे")}</h3><p>${t("Drop anywhere in India. The first nearby driver to accept comes to you.", "ड्रॉप पूरे भारत में। पास का जो ड्राइवर पहले स्वीकार करे वह आता है।")}</p></div>
-    <div class="card"><span class="n">3</span><h3>${t("Call, agree, go", "कॉल करें, तय करें, चलें")}</h3><p>${t("Agree the fare, share the OTP, track live.", "किराया तय करें, OTP दें, लाइव ट्रैक करें।")}</p></div>
+    <div class="card"><span class="n">2</span><h3>${t("Add drop, drivers send fares", "ड्रॉप डालें, ड्राइवर भाड़ा भेजें")}</h3><p>${t("Drop anywhere in India. Nearby drivers send their fares; you pick one.", "ड्रॉप पूरे भारत में। पास के ड्राइवर भाड़ा भेजते हैं; आप एक चुनें।")}</p></div>
+    <div class="card"><span class="n">3</span><h3>${t("Choose a fare, go", "भाड़ा चुनें, चलें")}</h3><p>${t("Pick a driver's fare, share the OTP, track live.", "ड्राइवर का भाड़ा चुनें, OTP दें, लाइव ट्रैक करें।")}</p></div>
   </div>
   <p class="cta-row"><a class="btn ghost" href="${u("/how-it-works")}">${t("Full process", "पूरा प्रोसेस")}</a></p>
 </div></section>
@@ -129,7 +129,7 @@ function ctaBlock(t, u, kind) {
 P({
   path: "/how-it-works", cta: "general", crumb: ["How it works", "कैसे काम करता है"],
   title: ["How Apna Transport Works – Booking a Goods Vehicle Step by Step", "अपना ट्रांसपोर्ट कैसे काम करता है – माल गाड़ी बुकिंग स्टेप बाय स्टेप"],
-  desc: ["How Apna Transport works for customers and drivers: pickup, vehicle, drop, driver accepts, fare agreed on a call, pickup OTP, live tracking.", "ग्राहकों और ड्राइवरों के लिए अपना ट्रांसपोर्ट कैसे काम करता है: पिकअप, गाड़ी, ड्रॉप, ड्राइवर का स्वीकार करना, कॉल पर तय किराया, पिकअप OTP, लाइव ट्रैकिंग।"],
+  desc: ["How Apna Transport works for customers and drivers: pickup, vehicle, drop, drivers send fares, you choose one, pickup OTP, live tracking.", "ग्राहकों और ड्राइवरों के लिए अपना ट्रांसपोर्ट कैसे काम करता है: पिकअप, गाड़ी, ड्रॉप, ड्राइवरों का भाड़ा भेजना, आपका एक चुनना, पिकअप OTP, लाइव ट्रैकिंग।"],
   body: (t, u, lang) => `
 <section class="wrap page"><h1>${t("How Apna Transport works", "अपना ट्रांसपोर्ट कैसे काम करता है")}</h1>
 <p class="lead">${t("From the first tap to delivery.", "पहले टैप से डिलीवरी तक।")}</p>
@@ -140,16 +140,16 @@ ${stepList([
     [t("Enter the pickup", "पिकअप डालें"), t("Type it or use your current location. Pickups are accepted in Pune for now.", "लिखें या मौजूदा लोकेशन लें। अभी पिकअप पुणे में लिए जाते हैं।")],
     [t("Choose a vehicle", "गाड़ी चुनें"), t("Tap the category that fits your load. Each shows its weight limit and how far the nearest vehicle is.", "अपने माल के हिसाब से श्रेणी चुनें। हर श्रेणी में वज़न सीमा और सबसे पास की गाड़ी की दूरी दिखती है।")],
     [t("Enter the drop", "ड्रॉप डालें"), t("Anywhere in India. Tick Round trip first if the vehicle must return; use Advance Booking for a later day.", "पूरे भारत में कहीं भी। गाड़ी को लौटना हो तो पहले राउंड ट्रिप टिक करें; बाद के दिन के लिए एडवांस बुकिंग चुनें।")],
-    [t("Book now", "अभी बुक करें"), t("Nearby drivers are alerted. If nobody accepts within an hour, the request closes and you can book again.", "पास के ड्राइवरों को अलर्ट जाता है। एक घंटे में कोई स्वीकार न करे तो रिक्वेस्ट बंद हो जाती है; फिर बुक कर सकते हैं।")],
-    [t("Call and agree the fare", "कॉल करें, किराया तय करें"), t("After a driver accepts, call, agree the fare and enter it in the app. Cancel there if you cannot agree.", "ड्राइवर के स्वीकार करने पर कॉल करें, किराया तय करें और ऐप में डालें। सहमति न बने तो वहीं कैंसिल करें।")],
+    [t("Book now", "अभी बुक करें"), t("Nearby drivers are alerted. If no driver is chosen within an hour, the request closes and you can book again.", "पास के ड्राइवरों को अलर्ट जाता है। एक घंटे में कोई ड्राइवर न चुना जाए तो रिक्वेस्ट बंद हो जाती है; फिर बुक कर सकते हैं।")],
+    [t("Choose a fare", "भाड़ा चुनें"), t("Drivers near you send their fares. Pick one. Cancel and book again if none suits you.", "आपके पास के ड्राइवर अपना भाड़ा भेजते हैं। एक चुनें। कोई सही न लगे तो कैंसिल करके फिर बुक करें।")],
     [t("OTP and tracking", "OTP और ट्रैकिंग"), t("Give the driver the 4-digit OTP when the vehicle arrives. Track the trip live and pay the driver directly.", "गाड़ी आने पर ड्राइवर को 4 अंकों का OTP दें। ट्रिप लाइव देखें और ड्राइवर को सीधे भुगतान करें।")],
   ])}
 <h2 id="drivers">${t("For drivers", "ड्राइवरों के लिए")}</h2>
 ${stepList([
     [t("Sign up and get approved", "साइन-अप करें, अप्रूव हों"), t("Choose Partner (Driver and Owner), fill the form. Our team approves it.", "पार्टनर (ड्राइवर और ओनर) चुनें, फॉर्म भरें। हमारी टीम अप्रूव करती है।")],
     [t("Switch Duty on", "ड्यूटी ऑन करें"), t("Matching loads near you ring on your phone, even when the app is closed.", "आपके पास के मेल खाते लोड फ़ोन पर बजते हैं, ऐप बंद हो तब भी।")],
-    [t("Accept", "स्वीकार करें"), t("The first driver to accept gets the trip.", "जो ड्राइवर पहले स्वीकार करे उसे ट्रिप मिलती है।")],
-    [t("Call, agree the fare, take the OTP", "कॉल करें, किराया तय करें, OTP लें"), t("Enter the agreed fare, then the customer's OTP at pickup.", "तय किराया डालें, फिर पिकअप पर ग्राहक का OTP।")],
+    [t("Send your fare", "अपना भाड़ा भेजें"), t("A matching load rings on your phone. Type your fare on it and send. The customer picks one fare.", "मेल खाता लोड आपके फ़ोन पर बजता है। उस पर अपना भाड़ा डालकर भेजें। ग्राहक एक भाड़ा चुनता है।")],
+    [t("Get chosen, take the OTP", "चुने जाएँ, OTP लें"), t("If the customer picks your fare, enter their OTP at pickup.", "ग्राहक आपका भाड़ा चुने तो पिकअप पर उसका OTP डालें।")],
     [t("Drive and end the trip", "चलाएँ और ट्रिप खत्म करें"), t("The app opens Google Maps to the drop. The customer pays you directly.", "ऐप ड्रॉप का रूट Google Maps में खोलता है। ग्राहक आपको सीधे भुगतान करता है।")],
   ])}
 <p class="small">${t("Advance Booking: choose tomorrow, the day after or in 3 days. Pickup time is 8:00 AM.", "एडवांस बुकिंग: कल, परसों या 3 दिन बाद चुनें। पिकअप सुबह 8:00 बजे।")}</p>
@@ -206,8 +206,8 @@ P({
 <ul class="tick"><li>${t("Switch Duty on.", "ड्यूटी ऑन करें।")}</li><li>${t("A load rings on your phone when its category suits your vehicle, it is near you and you are free.", "लोड तब बजता है जब उसकी श्रेणी आपकी गाड़ी से मेल खाए, वह आपके पास हो और आप खाली हों।")}</li><li>${t("Allow notifications, location and battery permissions. The app's load bell shows what is missing.", "नोटिफ़िकेशन, लोकेशन और बैटरी की अनुमति दें। ऐप की लोड-घंटी बताती है क्या बाकी है।")}</li></ul>
 <h2>${t("A trip", "एक ट्रिप")}</h2>
 ${stepList([
-    [t("Accept", "स्वीकार करें"), t("The first driver to accept gets the trip.", "जो पहले स्वीकार करे उसे ट्रिप मिलती है।")],
-    [t("Call and agree the fare", "कॉल करें, किराया तय करें"), t("Enter the agreed fare in the app.", "तय किराया ऐप में डालें।")],
+    [t("Send your fare", "अपना भाड़ा भेजें"), t("Pick one of your free vehicles, type your fare and send.", "अपनी एक खाली गाड़ी चुनें, भाड़ा डालें और भेजें।")],
+    [t("Get chosen", "चुने जाएँ"), t("If the customer picks your fare, send the trip link to your driver.", "ग्राहक आपका भाड़ा चुने तो अपने ड्राइवर को ट्रिप लिंक भेजें।")],
     [t("Take the OTP at pickup", "पिकअप पर OTP लें"), t("The customer gives you a 4-digit OTP. Load and go.", "ग्राहक 4 अंकों का OTP देता है। माल चढ़ाएँ और चलें।")],
     [t("End the trip at the drop", "ड्रॉप पर ट्रिप खत्म करें"), t("The customer pays you directly.", "ग्राहक आपको सीधे भुगतान करता है।")],
   ])}
@@ -229,7 +229,7 @@ ${stepList([
     [t("Start as a partner", "पार्टनर के रूप में शुरू करें"), t("Sign up as Partner (Driver and Owner) with your own vehicle.", "अपनी गाड़ी के साथ पार्टनर (ड्राइवर और ओनर) के रूप में साइन-अप करें।")],
     [t("Add new vehicle", "नई गाड़ी जोड़ें"), t("In My Profile, tap Add new vehicle. Add each vehicle with its driver's name, mobile, photo and licence.", "माई प्रोफ़ाइल में नई गाड़ी जोड़ें दबाएँ। हर गाड़ी के साथ ड्राइवर का नाम, मोबाइल, फोटो और लाइसेंस जोड़ें।")],
     [t("Vehicles get approved", "गाड़ियाँ अप्रूव होती हैं"), t("Only approved vehicles receive loads.", "सिर्फ़ अप्रूव गाड़ियों को लोड मिलते हैं।")],
-    [t("Accept and pick the vehicle", "स्वीकार करें, गाड़ी चुनें"), t("A matching load rings on your phone. One tap per vehicle, each counted separately.", "मेल खाता लोड आपके फ़ोन पर बजता है। हर गाड़ी के लिए एक टैप, हर गाड़ी अलग गिनी जाती है।")],
+    [t("Send a fare with a vehicle", "गाड़ी के साथ भाड़ा भेजें"), t("A matching load rings on your phone. Pick one of your free vehicles, type your fare and send.", "मेल खाता लोड आपके फ़ोन पर बजता है। अपनी एक खाली गाड़ी चुनें, भाड़ा डालें और भेजें।")],
     [t("Send the trip to your driver", "ड्राइवर को ट्रिप भेजें"), t("One tap sends pickup, drop and a trip link on WhatsApp. The driver needs no app: the link takes the customer's OTP.", "एक टैप में पिकअप, ड्रॉप और ट्रिप लिंक WhatsApp पर चला जाता है। ड्राइवर को ऐप नहीं चाहिए: लिंक पर ग्राहक का OTP डलता है।")],
   ])}
 <p class="small">${t("You end the trip in the app. A driver without the app is not shown live on the customer's map.", "ट्रिप आप ऐप में खत्म करते हैं। बिना ऐप वाले ड्राइवर की गाड़ी ग्राहक के मैप पर लाइव नहीं दिखती।")}</p>
@@ -240,21 +240,21 @@ ${stepList([
 // ---- FARE & PAYMENT
 P({
   path: "/fare-and-payment", cta: "general", crumb: ["Fare & payment", "किराया और भुगतान"],
-  title: ["Fare and Payment on Apna Transport – Agreed With the Driver, No Commission", "अपना ट्रांसपोर्ट पर किराया और भुगतान – ड्राइवर से तय, कोई कमीशन नहीं"],
-  desc: ["How fares work on Apna Transport: you agree the fare with the driver on a call and pay the driver directly. Free for customers and drivers, no commission.", "अपना ट्रांसपोर्ट पर किराया कैसे काम करता है: आप कॉल पर ड्राइवर से किराया तय करते हैं और उसे सीधे भुगतान करते हैं। ग्राहक और ड्राइवर दोनों के लिए मुफ़्त, कोई कमीशन नहीं।"],
+  title: ["Fare and Payment on Apna Transport – Drivers Quote, You Choose, No Commission", "अपना ट्रांसपोर्ट पर किराया और भुगतान – ड्राइवर भाड़ा बताते हैं, आप चुनते हैं, कोई कमीशन नहीं"],
+  desc: ["How fares work on Apna Transport: nearby drivers send their fares, you choose one and pay the driver directly. Free for customers and drivers, no commission.", "अपना ट्रांसपोर्ट पर किराया कैसे काम करता है: आस-पास के ड्राइवर अपना भाड़ा भेजते हैं, आप एक चुनते हैं और ड्राइवर को सीधे भुगतान करते हैं। ग्राहक और ड्राइवर दोनों के लिए मुफ़्त, कोई कमीशन नहीं।"],
   body: (t, u) => `
 <section class="wrap page"><h1>${t("Fare and payment", "किराया और भुगतान")}</h1>
-<p class="lead">${t("You and the driver agree the fare. Apna Transport takes no commission and no fee.", "किराया आप और ड्राइवर तय करते हैं। अपना ट्रांसपोर्ट कोई कमीशन या शुल्क नहीं लेता।")}</p>
+<p class="lead">${t("Drivers send their fares and you choose. Apna Transport takes no commission and no fee.", "ड्राइवर अपना भाड़ा भेजते हैं और आप चुनते हैं। अपना ट्रांसपोर्ट कोई कमीशन या शुल्क नहीं लेता।")}</p>
 ${stepList([
     [t("Book without a price", "बिना कीमत के बुक करें"), t("The app shows categories and distance, not a fare.", "ऐप श्रेणियाँ और दूरी दिखाता है, किराया नहीं।")],
-    [t("Driver accepts, you call", "ड्राइवर स्वीकार करे, आप कॉल करें"), t("Talk and agree the amount.", "बात करके रकम तय करें।")],
-    [t("Enter the fare", "किराया डालें"), t("Either of you enters it in the app. The first entry counts.", "आप में से कोई ऐप में डाले। पहली एंट्री मानी जाती है।")],
-    [t("OTP opens", "OTP खुलता है"), t("The pickup OTP works only after the fare is entered.", "किराया डालने के बाद ही पिकअप OTP चलता है।")],
+    [t("Drivers send fares", "ड्राइवर भाड़ा भेजते हैं"), t("Nearby drivers quote their fare for your trip.", "आस-पास के ड्राइवर आपकी ट्रिप का भाड़ा बताते हैं।")],
+    [t("You choose", "आप चुनते हैं"), t("Pick the fare that suits you. That driver gets the trip.", "जो भाड़ा ठीक लगे वह चुनें। उसी ड्राइवर को ट्रिप मिलती है।")],
+    [t("OTP opens", "OTP खुलता है"), t("The pickup OTP works only after you choose a fare.", "भाड़ा चुनने के बाद ही पिकअप OTP चलता है।")],
   ])}
 <h2>${t("Paying", "भुगतान")}</h2>
-<p>${t("Pay the driver directly, as agreed. The app does not collect the fare or store card details.", "तय के अनुसार ड्राइवर को सीधे भुगतान करें। ऐप किराया नहीं लेता और कार्ड की जानकारी सेव नहीं करता।")}</p>
-<h2>${t("If you disagree", "असहमति हो तो")}</h2>
-<ul class="tick"><li>${t("Before the trip: tap Cancel ride and book again.", "ट्रिप से पहले: कैंसिल राइड दबाएँ और फिर बुक करें।")}</li><li>${t("A fare you did not agree to: tap Wrong fare to report it.", "जिस किराये पर सहमति नहीं थी: गलत किराया दबाकर रिपोर्ट करें।")}</li></ul>
+<p>${t("Pay the driver directly, as chosen. The app does not collect the fare or store card details.", "चुने हुए भाड़े के अनुसार ड्राइवर को सीधे भुगतान करें। ऐप किराया नहीं लेता और कार्ड की जानकारी सेव नहीं करता।")}</p>
+<h2>${t("If something is wrong", "कुछ गलत लगे तो")}</h2>
+<ul class="tick"><li>${t("Before the trip: tap Cancel ride and book again.", "ट्रिप से पहले: कैंसिल राइड दबाएँ और फिर बुक करें।")}</li><li>${t("A fare that is not the one chosen: tap Wrong fare to report it.", "जो भाड़ा चुना हुआ नहीं था: गलत किराया दबाकर रिपोर्ट करें।")}</li></ul>
 </section>`,
 });
 
@@ -270,11 +270,11 @@ ${cards([
     [t("Driver KYC", "ड्राइवर KYC"), t("Photo, licence, vehicle and registration number, approved by our team before any load.", "फोटो, लाइसेंस, गाड़ी और रजिस्ट्रेशन नंबर, किसी भी लोड से पहले हमारी टीम द्वारा अप्रूव।"), "shield", "g"],
     [t("Pickup OTP", "पिकअप OTP"), t("The trip starts only when the driver enters the OTP only you can see.", "ट्रिप तभी शुरू होती है जब ड्राइवर वह OTP डाले जो सिर्फ़ आपको दिखता है।"), "otp"],
     [t("Live tracking", "लाइव ट्रैकिंग"), t("See the vehicle on the map during the trip.", "ट्रिप के दौरान मैप पर गाड़ी देखें।"), "pin", "y"],
-    [t("Recorded fare", "दर्ज किराया"), t("The agreed fare shows on both phones. Either side can report a wrong fare.", "तय किराया दोनों फ़ोन पर दिखता है। कोई भी पक्ष गलत किराया रिपोर्ट कर सकता है।"), "wallet"],
+    [t("Recorded fare", "दर्ज किराया"), t("The fare you chose shows on both phones. Either side can report a wrong fare.", "चुना हुआ किराया दोनों फ़ोन पर दिखता है। कोई भी पक्ष गलत किराया रिपोर्ट कर सकता है।"), "wallet"],
     [t("Help in the app", "ऐप में मदद"), t("Call and WhatsApp support is one tap away.", "कॉल और WhatsApp सपोर्ट एक टैप दूर है।"), "chat"],
   ])}
 <h2>${t("Tips for customers", "ग्राहकों के लिए सुझाव")}</h2>
-<ul class="tick"><li>${t("Give the OTP only after you see the vehicle and its number matches the app.", "OTP तभी दें जब गाड़ी देख लें और उसका नंबर ऐप से मिल जाए।")}</li><li>${t("Agree the fare before loading. Pay only the agreed amount.", "लोडिंग से पहले किराया तय करें। सिर्फ़ तय रकम दें।")}</li><li>${t("Do not send cash or jewellery in a goods vehicle.", "माल गाड़ी में नकद या गहने न भेजें।")}</li></ul>
+<ul class="tick"><li>${t("Give the OTP only after you see the vehicle and its number matches the app.", "OTP तभी दें जब गाड़ी देख लें और उसका नंबर ऐप से मिल जाए।")}</li><li>${t("Choose the fare before loading. Pay only the fare you chose.", "लोडिंग से पहले भाड़ा चुनें। सिर्फ़ चुना हुआ भाड़ा दें।")}</li><li>${t("Do not send cash or jewellery in a goods vehicle.", "माल गाड़ी में नकद या गहने न भेजें।")}</li></ul>
 <p class="small"><a href="${SITE.privacy}" rel="noopener">${t("Privacy Policy", "प्राइवेसी पॉलिसी")}</a> · <a href="${SITE.deleteData}" rel="noopener">${t("Delete your data", "डेटा हटाएँ")}</a></p>
 </section>`,
 });

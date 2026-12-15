@@ -564,9 +564,11 @@ exports.deleteUnmatchedBookings = onSchedule(
     for (const d of expired) {
       try {
         const rings = await db.collection("ringDeliveries").where("bookingId", "==", d.id).get();
+        const bids = await db.collection("bookingBids").where("bookingId", "==", d.id).get(); // BIDDING (owner 2026-12-15): the bids of a deleted request go with it
         const batch = db.batch();
         batch.delete(d.ref);
         rings.docs.forEach((r) => batch.delete(r.ref));
+        bids.docs.forEach((r) => batch.delete(r.ref));
         await batch.commit();
         deleted += 1;
       } catch (e) {
@@ -589,6 +591,7 @@ exports.escalateUnmatchedBookings = onSchedule(
       const load = doc.data();
       const bookingId = doc.id;
       if (load.adminRing) return; // Admin rang ONE driver (adminRingDriver, owner 2026-11-27): never widened to other drivers
+      if (load.bidding && Number(load.bidCount) > 0) return; // BIDDING (owner 2026-12-15): once somebody has bid, the customer is choosing -- the ring is not widened any more
       const createdAtMs = load.createdAt?.toMillis ? load.createdAt.toMillis() : null;
       if (!createdAtMs) return;
       const ageSec = (now - createdAtMs) / 1000;
@@ -1607,6 +1610,23 @@ Object.assign(exports, smsFns);
 Object.assign(exports, require("./aisensyFunctions")({ db, FieldValue, lookupMobileRoles, mobileHasRoleAccount }));
 // AGREED FARE (owner 2026-12-12): setAgreedFare / reportWrongFare -- see functions/agreedFare.js. The pickup OTP is refused until the fare is agreed (verifyPickupOtp + fleetTripAction below).
 Object.assign(exports, require("./agreedFare").register({ db, callerPhoneFromAuth, onCall, HttpsError, onDocumentUpdated }));
+// BIDDING (owner 2026-12-15): submitBid / withdrawBid / acceptBid -- see functions/bidding.js. A customer booking made in bidding mode carries `bidding: true`; drivers send a fare (a bid), the customer picks one,
+// the server assigns that driver and fixes the fare in the same write, then rings the winner (sendBidWonRing below).
+async function sendBidWonRing(driverMobile, load, bookingId) {
+  const snap = await db.collection("drivers").doc(driverMobile).get();
+  const token = snap.exists ? snap.data().fcmToken : null;
+  if (!token) return;
+  try {
+    await getMessaging().send({
+      token,
+      notification: { title: "✅ आपकी बोली मंज़ूर हुई!", body: `📍 ${load.pickup}\n🏁 ${load.drop}${Number(load.fare) > 0 ? `\n₹${Math.round(Number(load.fare))}` : ""}\nऐप खोलकर ट्रिप शुरू करें` },
+      android: { priority: "high", notification: { channelId: "new_load_alerts", tag: `load-${bookingId}`, priority: "max", visibility: "public", defaultSound: true } },
+      data: { type: "direct_request", bookingId },
+    });
+  } catch (e) { console.error("[push] bid-won alert send failed:", e.message); await clearStaleFcmTokenOnFailure("drivers", driverMobile, e); }
+  await sendDirectRequestRingAlert(token, load, bookingId, driverMobile, null);
+}
+Object.assign(exports, require("./bidding").register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers: { hasLoadConflict, notificationLockHours, haversineKm }, sendWonRing: sendBidWonRing }));
 
 // OPTIONAL hard lock (off until the owner turns it on, because it needs Google Identity Platform): with ENFORCE_OTP_SIGNUP=1 in functions/.env, this blocking function refuses every
 // browser-side sign-up of a PIN login (the synthetic <mobile>@customer|driver.apnatransport.local e-mail), so the only way to get a PIN account is the callable above (the Admin SDK
