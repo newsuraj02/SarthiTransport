@@ -390,13 +390,6 @@ export async function markFareCallCall(bookingId) {
   try { return (await httpsCallable(functions, "markFareCall")({ bookingId })).data; }
   catch (e) { console.warn("[markFareCall] callable failed", e?.code || e); return { ok: false, reason: "error" }; }
 }
-export async function reportWrongFareCall(bookingId) {
-  const functions = functionsByRole[activeRole];
-  if (!functions) return { ok: false, reason: "not_configured" };
-  try { return (await httpsCallable(functions, "reportWrongFare")({ bookingId })).data; }
-  catch (e) { console.error("[reportWrongFare] callable failed", e); return { ok: false, reason: "error" }; }
-}
-
 // In-app helper (owner 2026-11-24): asks the askHelper callable. Resolves { ok, text, answered, logId } or { ok: false, reason } -- reason "limit" (daily cap), "not_configured", "api_error", "error", "signed_out";
 // never throws. rateHelperAnswer saves a thumbs up / down on an answer (best effort).
 export async function askHelperCall({ role, lang, question, history }) {

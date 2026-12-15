@@ -60,7 +60,7 @@ const query = (name, f = []) => ({ where(k, op, v) { return query(name, [...f, [
 const db = { collection: (name) => ({ ...query(name), doc: (id) => ({ id, async get() { const d = col(name).get(id); return { exists: !!d, id, data: () => d }; }, async set(d) { col(name).set(id, d); }, async update(p) { col(name).set(id, { ...col(name).get(id), ...p }); } }) }),
   async runTransaction(fn) { return fn({ async get(ref) { return ref.get(); }, update(ref, p) { ref.update(p); } }); } };
 const rings = [];
-const fns = B.register({ db, callerPhoneFromAuth: (t) => (t && t.phone) || null, onCall: (o, fn) => fn, HttpsError, helpers, sendWonRing: async (m, load, id) => { rings.push({ m, id, fare: load.fare, won: load.bidWon }); } });
+const fns = B.register({ db, callerPhoneFromAuth: (t) => (t && t.phone) || null, onCall: (o, fn) => fn, HttpsError, helpers, notifyWinner: async (m, load, id) => { rings.push({ m, id, fare: load.fare, won: load.bidWon }); } });
 const as = (phone, data) => ({ auth: { token: { phone } }, data });
 const seed = () => { Object.keys(store).forEach((k) => store[k].clear()); col("bookings").set("B1", booking()); delete col("bookings").get("B1").id; col("drivers").set("9000000001", driver()); col("drivers").set("9000000002", driver({ name: "Mahesh", lastKnownLocation: { lat: 18.61, lng: 73.76 } })); rings.length = 0; };
 (async () => {
@@ -84,7 +84,7 @@ const seed = () => { Object.keys(store).forEach((k) => store[k].clear()); col("b
   const bk = col("bookings").get("B1");
   ok("the customer picks Mahesh's 2200: booking Ongoing with Mahesh, the fare 2200 FIXED in the same write (fareAgreedAt set), fare source bid", won.ok && won.fare === 2200 && bk.status === "Ongoing" && bk.driverMobile === "9000000002" && bk.fare === 2200 && !!bk.fareAgreedAt && bk.fareSource === "bid");
   ok("the picked bid is accepted, every other open bid is marked lost", col("bookingBids").get("B1__9000000002").status === "accepted" && col("bookingBids").get("B1__9000000001").status === "lost");
-  ok("the winner is rung once, with the accepted fare", rings.length === 1 && rings[0].m === "9000000002" && rings[0].fare === 2200 && rings[0].won === true);
+  ok("the winner is told once (a quiet notification, no ring), with the accepted fare", rings.length === 1 && rings[0].m === "9000000002" && rings[0].fare === 2200 && rings[0].won === true);
   const again = await fns.acceptBid(as("+918000000001", { bookingId: "B1", driverMobile: "9000000001" }));
   ok("a second pick is refused (the load is taken) and nobody else is rung or assigned", again.reason === "load_taken" && col("bookings").get("B1").driverMobile === "9000000002" && rings.length === 1);
   const late = await fns.submitBid(as("+919000000001", { bookingId: "B1", fare: 1000 }));

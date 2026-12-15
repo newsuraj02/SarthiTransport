@@ -93,7 +93,7 @@ function planAcceptBid({ booking: b, bid, driver, customerPhone, fleetVehicle, f
 // The ring text the winner's full-screen ring shows (the installed ring screen has pickup / drop / weight only, so the news goes into the weight text like every other extra line).
 function wonRingLoad(load, fare) { return { ...load, fare, bidWon: true }; }
 
-function register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers, sendWonRing }) {
+function register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers, notifyWinner }) {
   const out = {};
   const need = (request) => { const phone = callerPhoneFromAuth(request.auth && request.auth.token); if (!phone) throw new HttpsError("unauthenticated", "Sign in required."); return phone; };
   const ongoingOf = async (field, value) => {
@@ -176,7 +176,7 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers, sendWo
       const rest = await db.collection(BID_COLLECTION).where("bookingId", "==", bookingId).get();
       await Promise.all(rest.docs.filter((d) => d.id !== bidRef.id && d.data().status === "open").map((d) => db.collection(BID_COLLECTION).doc(d.id).update({ status: "lost", updatedAt: Date.now() })));
     } catch (e) { console.error("[acceptBid] marking the other bids", e.message); }
-    try { await sendWonRing(result.driverMobile, wonRingLoad(result.load, result.fare), bookingId); } catch (e) { console.error("[acceptBid] ring", e.message); }
+    try { await notifyWinner(result.driverMobile, wonRingLoad(result.load, result.fare), bookingId); } catch (e) { console.error("[acceptBid] ring", e.message); }
     return { ok: true, fare: result.fare, driverMobile: result.driverMobile };
   });
   return out;

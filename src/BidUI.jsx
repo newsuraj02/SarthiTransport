@@ -1,6 +1,6 @@
 // BIDDING screens (owner 2026-12-15; rules in src/biddingRules.js, server in functions/bidding.js; contract N101).
 //   <BidBox>     on the DRIVER's new-load card: a box for the fare + a Send button (a transporter picks the vehicle first). After sending it shows "Your bid ₹X" with Change / Withdraw.
-//   <BidsPanel>  on the CUSTOMER's waiting screen: the fares drivers sent, lowest first; one tap picks it (a second tap confirms) and the server assigns that driver.
+//   <BidsPanel>  on the CUSTOMER's waiting screen: the fares drivers sent, lowest first; ONE tap picks it and the server assigns that driver (owner 2026-12-15: no second tap).
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Truck, Clock3 } from "lucide-react";
 import { C, fmt, vehicleCategoryText } from "./App.jsx";
@@ -112,17 +112,14 @@ export function BidsPanel({ booking: b, lang }) {
   const [bids, setBids] = useState([]);
   useEffect(() => (firestoreReady && b.customerMobile ? subscribeWhere("bookingBids", "customerMobile", b.customerMobile, setBids) : undefined), [b.customerMobile]);
   const list = openBidsFor(bids, b.id);
-  const [armed, setArmed] = useState(null); // the driver whose card was tapped once -- a second tap confirms
   const [picking, setPicking] = useState(null);
   const [error, setError] = useState("");
-  useEffect(() => { if (armed && !list.some((x) => x.driverMobile === armed)) setArmed(null); }, [list.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const pick = async (bid) => {
     if (picking) return;
-    if (armed !== bid.driverMobile) { setArmed(bid.driverMobile); setError(""); return; }
     setPicking(bid.driverMobile); setError("");
     const r = await acceptBidCall(b.id, bid.driverMobile);
     if (r && r.ok) return; // the booking updates live: this screen turns into the OTP screen by itself
-    setPicking(null); setArmed(null);
+    setPicking(null);
     setError(bidReasonText(r && r.reason, lang));
   };
   if (!list.length) {
@@ -139,9 +136,9 @@ export function BidsPanel({ booking: b, lang }) {
       </div>
       {error && <div className="rounded-lg p-2 text-xs font-bold text-center text-white" style={{ background: C.safety }}>{error}</div>}
       {list.map((x, i) => {
-        const isArmed = armed === x.driverMobile, isPicking = picking === x.driverMobile;
+        const isPicking = picking === x.driverMobile;
         return (
-          <div key={x.driverMobile} data-bid-card={x.driverMobile} className="rounded-xl p-3" style={{ background: C.paper, border: `2px solid ${isArmed ? C.metallicGreen : C.line}` }}>
+          <div key={x.driverMobile} data-bid-card={x.driverMobile} className="rounded-xl p-3" style={{ background: C.paper, border: `2px solid ${C.line}` }}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-base font-black break-words" style={{ color: C.ink }}>{x.driverName || L(lang, "Driver", "ड्राइवर", "ड्रायव्हर")}</div>
@@ -156,9 +153,9 @@ export function BidsPanel({ booking: b, lang }) {
               </div>
             </div>
             <button type="button" data-bid-pick={x.driverMobile} disabled={!!picking} onClick={() => pick(x)} className="w-full mt-2 rounded-lg py-3 text-base font-black text-white flex items-center justify-center gap-1.5"
-              style={{ background: isArmed ? C.metallicGreen : C.navy, opacity: picking && !isPicking ? 0.5 : 1 }}>
+              style={{ background: C.navy, opacity: picking && !isPicking ? 0.5 : 1 }}>
               {isPicking ? <Loader2 size={16} className="animate-spin" /> : null}
-              {isArmed ? L(lang, `Tap again to confirm ${fmt(x.fare)}`, `${fmt(x.fare)} पक्का करने के लिए फिर दबाएँ`, `${fmt(x.fare)} पक्के करण्यासाठी पुन्हा दाबा`) : L(lang, "Choose this driver", "इस ड्राइवर को चुनें", "या ड्रायव्हरला निवडा")}
+              {L(lang, "Choose this driver", "इस ड्राइवर को चुनें", "या ड्रायव्हरला निवडा")}
             </button>
           </div>
         );

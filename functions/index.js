@@ -1611,22 +1611,21 @@ Object.assign(exports, require("./aisensyFunctions")({ db, FieldValue, lookupMob
 // AGREED FARE (owner 2026-12-12): setAgreedFare / reportWrongFare -- see functions/agreedFare.js. The pickup OTP is refused until the fare is agreed (verifyPickupOtp + fleetTripAction below).
 Object.assign(exports, require("./agreedFare").register({ db, callerPhoneFromAuth, onCall, HttpsError, onDocumentUpdated }));
 // BIDDING (owner 2026-12-15): submitBid / withdrawBid / acceptBid -- see functions/bidding.js. A customer booking made in bidding mode carries `bidding: true`; drivers send a fare (a bid), the customer picks one,
-// the server assigns that driver and fixes the fare in the same write, then rings the winner (sendBidWonRing below).
-async function sendBidWonRing(driverMobile, load, bookingId) {
+// the server assigns that driver and fixes the fare in the same write, then tells the winner with ONE quiet tray notification (owner 2026-12-15: NO ring, NO full screen on acceptance).
+async function notifyBidWinner(driverMobile, load, bookingId) {
   const snap = await db.collection("drivers").doc(driverMobile).get();
   const token = snap.exists ? snap.data().fcmToken : null;
   if (!token) return;
   try {
     await getMessaging().send({
       token,
-      notification: { title: "✅ आपकी बोली मंज़ूर हुई!", body: `📍 ${load.pickup}\n🏁 ${load.drop}${Number(load.fare) > 0 ? `\n₹${Math.round(Number(load.fare))}` : ""}\nऐप खोलकर ट्रिप शुरू करें` },
+      notification: { title: "✅ आपकी बोली मंज़ूर हुई!", body: `📍 ${load.pickup}\n🏁 ${load.drop}\nऐप खोलकर ट्रिप शुरू करें` },
       android: { priority: "high", notification: { channelId: "new_load_alerts", tag: `load-${bookingId}`, priority: "max", visibility: "public", defaultSound: true } },
       data: { type: "direct_request", bookingId },
     });
   } catch (e) { console.error("[push] bid-won alert send failed:", e.message); await clearStaleFcmTokenOnFailure("drivers", driverMobile, e); }
-  await sendDirectRequestRingAlert(token, load, bookingId, driverMobile, null);
 }
-Object.assign(exports, require("./bidding").register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers: { hasLoadConflict, notificationLockHours, haversineKm }, sendWonRing: sendBidWonRing }));
+Object.assign(exports, require("./bidding").register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers: { hasLoadConflict, notificationLockHours, haversineKm }, notifyWinner: notifyBidWinner }));
 
 // OPTIONAL hard lock (off until the owner turns it on, because it needs Google Identity Platform): with ENFORCE_OTP_SIGNUP=1 in functions/.env, this blocking function refuses every
 // browser-side sign-up of a PIN login (the synthetic <mobile>@customer|driver.apnatransport.local e-mail), so the only way to get a PIN account is the callable above (the Admin SDK

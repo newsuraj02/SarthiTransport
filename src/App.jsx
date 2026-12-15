@@ -47,8 +47,8 @@ import { VEHICLE_CHOICE_SAVED, resolveVehicleChoice, savedVehicleChoice, keepSav
 import { signOut } from "firebase/auth";
 import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessage, prepareOtp, OTP_RESEND_SECONDS } from "./phoneOtp.js";
 // AGREED FARE (owner 2026-12-12, contract N87): fares are hidden, the customer / driver enter the fare agreed on a call, then the OTP opens.
-import { applyAgreedFareMode, agreedFareModeOn, agreeFareNeeded, agreedFareStripNeeded } from "./agreedFareRules.js";
-import { AgreeFare, AgreedFareStrip } from "./AgreeFare.jsx";
+import { applyAgreedFareMode, agreedFareModeOn, agreeFareNeeded } from "./agreedFareRules.js";
+import { AgreeFare } from "./AgreeFare.jsx";
 import { applyBiddingMode, biddingModeOn, isBidLoad, myBidFor } from "./biddingRules.js";
 import { BidBox, BidsPanel } from "./BidUI.jsx";
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
@@ -8142,7 +8142,6 @@ function ActiveRide({ booking: b, vehicleTypes, cancelBooking, driverVehicle, dr
         driverLocation={b.driverLocation} customerLocation={b.customerLocation} progress={b.progress} zoneColor={C.pimpri} height="35vh" lang={lang}
         mode={b.loadingStartedAt ? "route" : "toPickup"} />
     <div className="px-5 pt-3">
-      {agreedFareStripNeeded(b) && <AgreedFareStrip booking={b} side="customer" lang={lang} />}
       <div className="rounded-2xl py-3.5 px-2 mb-2.5 shadow-sm flex items-center justify-between gap-1" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
         {onAddAnother ? (
           <button onClick={onAddAnother} className="w-9 h-9 rounded-full flex items-center justify-center shadow-sm shrink-0" style={{ background: C.marigold, border: `1.5px solid ${C.marigoldDeep}` }}>
@@ -9862,7 +9861,6 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
           driverLocation={myTrip.driverLocation} customerLocation={myTrip.customerLocation} progress={myTrip.progress} zoneColor={C.pimpri} height="55vh" lang={lang}
           mode={myTrip.loadingStartedAt ? "route" : "toPickup"} />
         <div className="px-5 pt-2">
-          {agreedFareStripNeeded(myTrip) && <AgreedFareStrip booking={myTrip} side="driver" lang={lang} />}
           {!myTrip.loadingStartedAt && (
             <div className="mb-4">
               <DriverOtpEntry trip={myTrip} startLoading={startLoading} lang={lang} />

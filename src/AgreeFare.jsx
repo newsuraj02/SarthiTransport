@@ -2,11 +2,11 @@
 //   <AgreeFare>       the step between "a driver accepted" and the pickup OTP, shown to BOTH the customer and the driver: route, the other person's name with a Call button (the number is not
 //                     printed -- the phone's dialer opens), and one box "Enter the agreed fare". Whoever enters it first moves both phones on to the OTP (the booking updates live).
 //                     `topSlot` = an optional card shown above everything (the transporter's "Send on WhatsApp to your driver" card, owner 2026-12-12).
-//   <AgreedFareStrip> after that, until loading starts: "Fare Rs X, entered by the driver" and, for the OTHER person, a "Wrong fare" button that tells Admin.
+//   (owner 2026-12-15: the "Fare Rs X, entered by ..." strip and its "Wrong fare" button were REMOVED from the customer and driver screens.)
 import { useState } from "react";
 import { Loader2, Phone } from "lucide-react";
 import { C, fmt, bookingCategoryText, formatTripKm } from "./App.jsx";
-import { setAgreedFareCall, reportWrongFareCall, markFareCallCall } from "./firebaseClient";
+import { setAgreedFareCall, markFareCallCall } from "./firebaseClient";
 import { cleanFareInput, isFareInputValid } from "./agreedFareRules.js";
 
 const L = (lang, en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
@@ -77,29 +77,6 @@ export function AgreeFare({ booking: b, side, lang, onCancel, topSlot = null }) 
         <div className="flex justify-end">
           <button data-agree-fare-cancel onClick={cancel} disabled={busy} className="text-sm font-semibold" style={{ color: C.safety }}>{L(lang, "Cancel ride", "राइड रद्द करें", "राइड रद्द करा")}</button>
         </div>
-      )}
-    </div>
-  );
-}
-
-export function AgreedFareStrip({ booking: b, side, lang }) {
-  const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
-  const by = b.fareEnteredBy === "customer" ? L(lang, "the customer", "ग्राहक", "ग्राहक") : L(lang, "the driver", "ड्राइवर", "ड्रायव्हर");
-  const reported = sent || !!b.fareDispute;
-  const mine = b.fareEnteredBy === side;
-  const report = async () => { if (busy || reported) return; setBusy(true); const r = await reportWrongFareCall(b.id); setBusy(false); if (r && r.ok) setSent(true); };
-  return (
-    <div data-agreed-fare-strip className="rounded-xl px-3 py-2.5 mb-3 flex items-center justify-between gap-2" style={{ background: "#E8F7EE", border: `1px solid ${C.success}` }}>
-      <div className="min-w-0">
-        <div className="text-base font-extrabold" style={{ color: C.ink }}>{L(lang, "Fare", "किराया", "भाडे")} {fmt(b.fare)}</div>
-        <div className="text-[11px] font-semibold" style={{ color: C.inkSoft }}>{L(lang, `Entered by ${by}`, `${by} ने डाला`, `${by} ने टाकले`)}</div>
-      </div>
-      {!mine && (
-        <button data-wrong-fare onClick={report} disabled={busy || reported} className="shrink-0 rounded-lg px-3 py-2 text-xs font-extrabold"
-          style={{ background: reported ? "#E5EAF2" : "#FFFFFF", color: reported ? "#6B7686" : C.safety, border: `1.5px solid ${reported ? "#E5EAF2" : C.safety}` }}>
-          {reported ? L(lang, "Reported ✓", "बताया ✓", "कळवले ✓") : L(lang, "Wrong fare", "गलत किराया", "चुकीचे भाडे")}
-        </button>
       )}
     </div>
   );
