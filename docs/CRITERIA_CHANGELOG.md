@@ -1327,3 +1327,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-15 -- Driver bidding card follow-up 2: docs and toast position
 - changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:src/BidUI.jsx#BidLostToast
+
+## 2026-12-15 -- Bid box label: fare at market rate
+- changed (2): code:CLAUDE.md, code:src/BidUI.jsx#BidBox

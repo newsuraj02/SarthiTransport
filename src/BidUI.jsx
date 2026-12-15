@@ -60,7 +60,7 @@ export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = 
             </div>
           )
       )}
-      <div className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{L(lang, "Your fare for this trip", "इस ट्रिप के लिए आपका भाड़ा", "या ट्रिपसाठी तुमचे भाडे")}</div>
+      <div className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{L(lang, "Enter the trip fare at the market rate", "ट्रिप के लिए भाड़ा मार्केट रेट से डालें", "ट्रिपसाठी भाडे मार्केट रेटने टाका")}</div>
       <div className="flex items-center rounded-lg px-3" style={{ background: C.paper, border: `2px solid ${C.marigoldDeep}` }}>
         <span className="text-lg font-black mr-1" style={{ color: C.navy }}>₹</span>
         <input ref={inputRef} data-bid-input value={value} onChange={(e) => setValue(cleanFareInput(e.target.value))} inputMode="numeric" maxLength={6}
