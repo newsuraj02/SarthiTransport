@@ -85,6 +85,15 @@ const seed = () => { Object.keys(store).forEach((k) => store[k].clear()); col("b
   ok("the customer picks Mahesh's 2200: booking Ongoing with Mahesh, the fare 2200 FIXED in the same write (fareAgreedAt set), fare source bid", won.ok && won.fare === 2200 && bk.status === "Ongoing" && bk.driverMobile === "9000000002" && bk.fare === 2200 && !!bk.fareAgreedAt && bk.fareSource === "bid");
   ok("the picked bid is accepted, every other open bid is marked lost", col("bookingBids").get("B1__9000000002").status === "accepted" && col("bookingBids").get("B1__9000000001").status === "lost");
   ok("the winner is told once (a quiet notification, no ring), with the accepted fare", rings.length === 1 && rings[0].m === "9000000002" && rings[0].fare === 2200 && rings[0].won === true);
+  // A picked bid is an agreed fare like any other: it is filed in fareRoutes and counts toward the 5-trip average in routeAverages (owner 2026-12-15: "these route fare details are saved ... averaging 5 trips").
+  const AF = require("../../functions/agreedFare.js");
+  const picked = { id: "B1", ...col("bookings").get("B1") };
+  const filed = AF.planFareRouteEntry({ booking: picked, rows: [], now: 9 });
+  ok("a picked bid is FILED under its route in fareRoutes (fare 2200, entered by the driver)", filed.ok && filed.doc.fares.B1.fare === 2200 && filed.doc.fares.B1.by === "driver" && filed.isNew);
+  const done = (id, fare, at) => ({ ...picked, id, status: "Completed", fare, agreedFare: fare, fareAgreedAt: at, completedAt: at });
+  const hist = [done("B1", 2200, 10), done("H2", 2000, 9), done("H3", 2400, 8), done("H4", 2600, 7), done("H5", 1800, 6), done("H6", 9999, 1)];
+  const avg = AF.planRouteAverage({ booking: hist[0], history: hist.slice(1), rows: [], now: 20 });
+  ok("completed bid trips on similar routes are AVERAGED over the newest 5 (2200, 2000, 2400, 2600, 1800 = 2200; the older 9999 is not used)", avg.ok && avg.count === 5 && avg.avg === 2200);
   const again = await fns.acceptBid(as("+918000000001", { bookingId: "B1", driverMobile: "9000000001" }));
   ok("a second pick is refused (the load is taken) and nobody else is rung or assigned", again.reason === "load_taken" && col("bookings").get("B1").driverMobile === "9000000002" && rings.length === 1);
   const late = await fns.submitBid(as("+919000000001", { bookingId: "B1", fare: 1000 }));

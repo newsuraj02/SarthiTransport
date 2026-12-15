@@ -49,7 +49,7 @@ import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessag
 // AGREED FARE (owner 2026-12-12, contract N87): fares are hidden, the customer / driver enter the fare agreed on a call, then the OTP opens.
 import { applyAgreedFareMode, agreedFareModeOn, agreeFareNeeded } from "./agreedFareRules.js";
 import { AgreeFare } from "./AgreeFare.jsx";
-import { applyBiddingMode, biddingModeOn, isBidLoad, myBidFor } from "./biddingRules.js";
+import { biddingModeOn, isBidLoad, myBidFor } from "./biddingRules.js";
 import { BidBox, BidWaiting, BidLostToast, BidsPanel } from "./BidUI.jsx";
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { RATE_TOOLS_ACTIVE } from "./rateTools.js";
@@ -12348,7 +12348,6 @@ export default function App() {
   applyMarketAdjustPct(marketAdjustPct);
   const agreedFareMode = settings.agreedFareMode !== false; // AGREED FARE (owner 2026-12-12): ON BY DEFAULT ("I want it on default"); Admin -> Rates switch is only the emergency OFF (an explicit false)
   applyAgreedFareMode(agreedFareMode);
-  applyBiddingMode(settings.biddingMode !== false); // BIDDING (owner 2026-12-15): ON by default; Admin -> Rates "Bidding" switch is only the emergency OFF (an explicit false); it also needs the agreed-fare mode
   // Always the code constant now, never settings.fareTiers — Admin has no
   // UI to edit this (removed from Admin Settings, since Admin's own
   // route+bracket overrides and driver-submitted averages are the real
@@ -12377,8 +12376,6 @@ export default function App() {
   const setReturnPct = (v) => patchDoc("settings", "main", { returnPct: typeof v === "function" ? v(returnPct) : v }).catch((e) => console.error(e));
   // ratesMarketBase: the market % rates saved BEFORE they carried a stamp stand at -- written once, with the first change (so nothing moves the day this ships).
   const setAgreedFareMode = (on) => patchDoc("settings", "main", { agreedFareMode: on === true }).catch((e) => console.error(e));
-  const biddingMode = settings.biddingMode !== false; // BIDDING (owner 2026-12-15): ON by default, Admin -> Rates switch = emergency OFF
-  const setBiddingMode = (on) => patchDoc("settings", "main", { biddingMode: on === true }).catch((e) => console.error(e));
   const setMarketAdjustPct = (v) => patchDoc("settings", "main", { marketAdjustPct: clampMarketAdjustPct(typeof v === "function" ? v(marketAdjustPct) : v), ...(settings.ratesMarketBase == null ? { ratesMarketBase: marketAdjustPct } : {}) }).catch((e) => console.error(e));
   // Bumped by hand in Admin Settings each time a new Production release
   // actually goes out on the Play Console — there's no client-reachable API
@@ -13554,7 +13551,7 @@ export default function App() {
             <Suspense fallback={<AdminLoadingFallback />}>
               <AdminPanel deleteEveryRide={deleteEveryRide} fareRoutes={fareRoutes} deleteRideIds={deleteRideIds} flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} drivers={drivers} customers={allCustomers} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} bookings={bookings} tripLog={tripLog} deleteAllRideHistory={deleteAllRideHistory} deleteSelectedRides={deleteSelectedRides} toggleBlacklist={toggleBlacklist} deleteDriver={deleteDriver} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock}
                 commissionPct={commissionPct} setCommissionPct={setCommissionPct} minWallet={minWallet} setMinWallet={setMinWallet}
-                returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} biddingMode={biddingMode} setBiddingMode={setBiddingMode} routeAverages={routeAverages}
+                returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} routeAverages={routeAverages}
                 dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre}
                 bonusPct={bonusPct} setBonusPct={setBonusPct} latestVersionCode={settings.latestVersionCode} setLatestVersionCode={setLatestVersionCode} updateUrl={settings.updateUrl} setUpdateUrl={setUpdateUrl}
                

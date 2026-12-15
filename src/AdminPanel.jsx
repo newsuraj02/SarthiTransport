@@ -2261,24 +2261,7 @@ function AdminAgreedFareSwitch({ on, setOn, lang }) {
   );
 }
 
-// BIDDING (owner 2026-12-15) -- the emergency switch (settings/main.biddingMode, ON unless explicitly false). ON = a customer's booking is a bidding load: drivers send a fare, the customer picks one. OFF = new
-// bookings use the agreed-fare flow (the first driver to Accept, then the fare is entered on a call). Bookings already open keep the flow they were made with.
-function AdminBiddingSwitch({ on, setOn, lang }) {
-  const T = (en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
-  return (
-    <div data-admin-bidding-switch className="rounded-xl p-3 mb-3" style={{ background: C.paper, border: `1.5px solid ${on ? C.success : C.line}` }}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="text-sm font-extrabold" style={{ color: C.ink }}>{T("Bidding", "बोली (बिडिंग)", "बोली (बिडिंग)")}</div>
-          <div className="text-[11px]" style={{ color: C.inkSoft }}>{on ? T("ON: drivers send their fare, the customer picks one bid.", "चालू: ड्राइवर अपना भाड़ा भेजते हैं, ग्राहक एक बोली चुनता है।", "चालू: ड्रायव्हर भाडे पाठवतात, ग्राहक एक बोली निवडतो.") : T("OFF (emergency): the first driver to Accept gets the trip and the fare is entered on a call.", "बंद (आपात): पहले एक्सेप्ट करने वाले को ट्रिप मिलती है और किराया कॉल पर तय होता है।", "बंद (आणीबाणी): आधी स्वीकारणाऱ्याला ट्रिप मिळते आणि भाडे कॉलवर ठरते.")}</div>
-        </div>
-        <button type="button" data-bidding-toggle onClick={() => setOn(!on)} className="shrink-0 rounded-full px-4 py-2 text-xs font-extrabold" style={{ background: on ? C.success : "#E5EAF2", color: on ? "#fff" : C.ink }}>{on ? T("ON", "चालू", "चालू") : T("OFF", "बंद", "बंद")}</button>
-      </div>
-    </div>
-  );
-}
-
-function AdminRatesDiesel({ fareRoutes, routeAverages, agreedFareMode = false, setAgreedFareMode, biddingMode = true, setBiddingMode, routeFares, adminRouteFares, adminRouteFaresError, fareTiers, drivers, returnPct, setReturnPct, marketAdjustPct = 0, setMarketAdjustPct, lang, dieselPricePerLitre, setDieselPricePerLitre }) {
+function AdminRatesDiesel({ fareRoutes, routeAverages, agreedFareMode = false, setAgreedFareMode, routeFares, adminRouteFares, adminRouteFaresError, fareTiers, drivers, returnPct, setReturnPct, marketAdjustPct = 0, setMarketAdjustPct, lang, dieselPricePerLitre, setDieselPricePerLitre }) {
   // Global fuel-price control -- two separate effects, both from the same
   // Save tap, since there are two separate kinds of fare that need it:
   // 1. Live quotes (calculateFare in App.jsx, used by every route with no
@@ -2350,7 +2333,6 @@ function AdminRatesDiesel({ fareRoutes, routeAverages, agreedFareMode = false, s
   return (
     <div>
       {setAgreedFareMode && <AdminAgreedFareSwitch on={agreedFareMode} setOn={setAgreedFareMode} lang={lang} />}
-      {setBiddingMode && <AdminBiddingSwitch on={biddingMode} setOn={setBiddingMode} lang={lang} />}
       {/* Owner 2026-12-13: the Diesel control, the Rate Calculator and the OLD Saved Routes are in the BACKGROUND (src/rateTools.js) -- not shown, and the fare engine ignores what they saved. */}
       {RATE_TOOLS_ACTIVE && (<>
       <div className="grid grid-cols-3 gap-2 mb-2">
@@ -4939,7 +4921,7 @@ function AdminExpenses({ expenses, expenseCategories, addExpense, addExpenseCate
   );
 }
 
-export function AdminPanel({ biddingMode = true, setBiddingMode, fareRoutes, routeAverages, deleteEveryRide, deleteRideIds, toggleCustomerBlock, flowSessions, deleteCustomerFlowSessions, drivers, customers, updateDriverKyc, updateDriverVehicleSpec, bookings, tripLog, deleteAllRideHistory, deleteSelectedRides, toggleBlacklist, deleteDriver, deleteCustomer, commissionPct, setCommissionPct, minWallet, setMinWallet, returnPct, setReturnPct, marketAdjustPct, setMarketAdjustPct, agreedFareMode, setAgreedFareMode, bonusPct, setBonusPct, latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, fareTiers, lang, onLogout, withdrawals, approveWithdrawal, rechargeRequests, approveRecharge, rejectRecharge, vehicleTypes, addVehicleType, expenses, expenseCategories, addExpense, addExpenseCategory, adminNotifications, deleteAdminNotification, bugs, setBugStatus, addBug, routeFares, adminRouteFares, adminRouteFaresError, systemHealth, dieselPricePerLitre, setDieselPricePerLitre, fleetVehicles, fleetPrivate, setFleetKyc }) {
+export function AdminPanel({ fareRoutes, routeAverages, deleteEveryRide, deleteRideIds, toggleCustomerBlock, flowSessions, deleteCustomerFlowSessions, drivers, customers, updateDriverKyc, updateDriverVehicleSpec, bookings, tripLog, deleteAllRideHistory, deleteSelectedRides, toggleBlacklist, deleteDriver, deleteCustomer, commissionPct, setCommissionPct, minWallet, setMinWallet, returnPct, setReturnPct, marketAdjustPct, setMarketAdjustPct, agreedFareMode, setAgreedFareMode, bonusPct, setBonusPct, latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, fareTiers, lang, onLogout, withdrawals, approveWithdrawal, rechargeRequests, approveRecharge, rejectRecharge, vehicleTypes, addVehicleType, expenses, expenseCategories, addExpense, addExpenseCategory, adminNotifications, deleteAdminNotification, bugs, setBugStatus, addBug, routeFares, adminRouteFares, adminRouteFaresError, systemHealth, dieselPricePerLitre, setDieselPricePerLitre, fleetVehicles, fleetPrivate, setFleetKyc }) {
   const [tab, setTab] = useState("fleet");
   useBackHandler(tab !== "fleet", () => setTab("fleet"), 0); // Android Back from any Admin tab = the Live Dashboard
   // Launcher-icon number (owner 2026-11-25): pending withdrawal / recharge requests + drivers waiting for KYC approval + live bookings. Needs the native badge plugin.
@@ -4991,7 +4973,7 @@ export function AdminPanel({ biddingMode = true, setBiddingMode, fareRoutes, rou
             </button>} />)}
       {tab === "customers" && <AdminCustomers customers={customers} bookings={bookings} lang={lang} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock} />}
       {tab === "finance" && <><AdminMoneyRequests withdrawals={withdrawals} approveWithdrawal={approveWithdrawal} rechargeRequests={rechargeRequests} approveRecharge={approveRecharge} rejectRecharge={rejectRecharge} lang={lang} /><AdminFinance commissionPct={commissionPct} setCommissionPct={setCommissionPct} bonusPct={bonusPct} setBonusPct={setBonusPct} minWallet={minWallet} setMinWallet={setMinWallet} tripLog={tripLog} bookings={bookings} deleteAllRideHistory={deleteAllRideHistory} deleteSelectedRides={deleteSelectedRides} deleteEveryRide={deleteEveryRide} expenses={expenses} expenseCategories={expenseCategories} addExpense={addExpense} addExpenseCategory={addExpenseCategory} lang={lang} /></>}
-      {tab === "rates" && <AdminRatesDiesel fareRoutes={fareRoutes} routeAverages={routeAverages} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} biddingMode={biddingMode} setBiddingMode={setBiddingMode} routeFares={routeFares} adminRouteFares={adminRouteFares} adminRouteFaresError={adminRouteFaresError} fareTiers={fareTiers} drivers={drivers} returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} lang={lang} dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre} />}
+      {tab === "rates" && <AdminRatesDiesel fareRoutes={fareRoutes} routeAverages={routeAverages} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} routeFares={routeFares} adminRouteFares={adminRouteFares} adminRouteFaresError={adminRouteFaresError} fareTiers={fareTiers} drivers={drivers} returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} lang={lang} dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre} />}
       {tab === "changelog" && <AdminBugTracker bugs={bugs} setBugStatus={setBugStatus} addBug={addBug} lang={lang} />}
       {tab === "notify" && <AdminNotify drivers={drivers} customers={customers} adminNotifications={adminNotifications} deleteAdminNotification={deleteAdminNotification} lang={lang} />}
       {tab === "settings" && <AdminSettings drivers={drivers} customers={customers} bookings={bookings} latestVersionCode={latestVersionCode} setLatestVersionCode={setLatestVersionCode} updateUrl={updateUrl} setUpdateUrl={setUpdateUrl} lang={lang} />}
