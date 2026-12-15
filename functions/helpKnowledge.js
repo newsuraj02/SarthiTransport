@@ -49,7 +49,7 @@ CUSTOMER: BOOKING STEP BY STEP
 - Step 4 (Advance only) - on that next screen choose the day: Tomorrow, Day after tomorrow or In 3 days (in Hindi: कल, परसों, परसों के बाद; in Marathi: उद्या, परवा, परवा नंतर). Advance trips start at 8:00 in the morning. A vehicle category may need a minimum notice; if so the app asks for a later date.
 - Step 5 - the confirm screen shows the vehicle, the fare and the distance, with "Change vehicle" and "Change pickup / drop" options ("Change pickup / drop" starts again from the Pickup).
 - Step 6 - press "Confirm booking". The request is sent to nearby drivers of that vehicle category and the screen says that the message has gone to drivers.
-- The first driver who accepts gets the trip. The customer then sees the driver, the vehicle and a pickup OTP on the ride screen.
+- Nearby drivers send their fares; the customer taps the fare to choose that driver (one tap, it cannot be undone). The customer then sees the driver, the vehicle, the chosen fare and a pickup OTP on the ride screen.
 - If no suitable vehicle is near the Pickup, the app shows a note and "Confirm booking" stays disabled. Choosing another vehicle category or an Advance booking may help.
 - If a customer cannot fill in the booking, the Helpline has a "Call Admin" button and a "WhatsApp Support" button; the Apna Transport team can book on the customer's behalf. For such a booking the customer pays the driver directly.
 
@@ -82,7 +82,7 @@ CUSTOMER: COMMON PROBLEMS
 - "I do not see the vehicle list": choose a Pickup first; the vehicle list appears after the Pickup is chosen.
 - "Pickup not accepted": the Pickup must be a specific place inside Pune; type an area or landmark and choose a suggestion.
 - "I chose the wrong place": tap "Change pickup / drop".
-- "No driver accepted": the request is sent first to drivers of the chosen category near the Pickup and, if nobody accepts, to the next larger vehicle categories after a couple of minutes. If still no driver, the customer may try another category, or call the support team. A request that no driver has accepted within one hour is removed automatically (Current and Advance, Round trip included); the customer is welcome to book again.
+- "No driver sent a fare": the request is sent first to drivers of the chosen category near the Pickup and, if nobody sends a fare, to the next larger vehicle categories after a couple of minutes. If still no driver, the customer may try another category, or call the support team. A request for which no driver has been chosen within one hour is removed automatically (Current and Advance, Round trip included); the customer is welcome to book again.
 - "I cannot see the Round trip box": it is on the main screen before the cursor is placed in the Pickup box; once the Pickup has text it is hidden unless it was already ticked.
 `;
 
@@ -113,7 +113,7 @@ PARTNER: HOW LOADS REACH A PARTNER
 
 PARTNER: ACCEPTING AND RUNNING A TRIP
 - A booking request that nobody accepts within one hour of being made is removed automatically, so a very old open request may no longer appear in the list.
-- A new load shows the customer's name, the Pickup and the Drop, and a box to type your fare with a Send button. Send your fare (a bid); you can change or withdraw it until the customer chooses. Tapping Accept on the ring screen opens the load so you can type your fare. If the customer chooses your fare, the trip is yours and your phone rings again. Reject only hides the load for you; it does not cancel the customer's booking. A transporter first picks which of his free vehicles to bid with.
+- A new load shows a box to type your fare (at the market rate) with a Send button, then the Pickup and the Drop. Send your fare (a bid). After sending, the card only says it is waiting for the customer's response; a sent fare cannot be changed or withdrawn in the app. Tapping Accept on the ring screen opens the load so you can type your fare. If the customer chooses your fare, the trip is yours and you get a notification (no ring); open the app, go to the Pickup and take the OTP. If the customer chooses another driver the app tells you "The customer booked another driver". Reject only hides the load for you; it does not cancel the customer's booking. A transporter first picks which of his free vehicles to bid with.
 - After accepting: go to the Pickup, ask the customer for the pickup OTP, enter it in the app to start the trip, and tap End Trip at the end. Wrong OTP guesses are limited (after 10 wrong guesses the entry is locked for 10 minutes).
 - For a Round trip: at the Drop tap "Reached drop - start return", then End Trip once back at the Pickup. There is one End Trip and no second OTP.
 - The trip screen shows the fare the customer chose (your bid). The fare is not changed. Waiting charges, if any, appear as separate lines on the final bill.
@@ -127,7 +127,7 @@ PARTNER: WALLET
 PARTNER: ADD NEW VEHICLE AND FLEET OWNERS
 - A partner who owns more than one vehicle can tap "Add new vehicle" in Profile (after Save Changes). After a confirmation, the partner becomes a vehicle owner and the existing vehicle becomes the first vehicle of "My Fleet". This is not possible while a trip is running.
 - For each additional vehicle the owner enters the vehicle (from the "Select vehicle" list), the registration number (AB12AB1234), and the driver's name, mobile number, photo and licence. Apna Transport approves each vehicle.
-- Booking requests ring the owner's phone when any free approved vehicle of the fleet fits the category. On Accept the app asks "Which vehicle?"; the owner chooses the vehicle. The driver of that vehicle, who does not need the app, receives the pickup, drop, customer's number, owner's number and a private trip link on WhatsApp; on that page the driver enters the pickup OTP and marks "Delivered". The owner ends the trip in the app.
+- Booking requests ring the owner's phone when any free approved vehicle of the fleet fits the category. The owner picks which free vehicle to bid with and sends the fare; if the customer chooses that fare the vehicle gets the trip. The driver of that vehicle, who does not need the app, receives the pickup, drop, customer's number, owner's number and a private trip link on WhatsApp; on that page the driver enters the pickup OTP and marks "Delivered". The owner ends the trip in the app.
 
 PARTNER: OTHER
 - Language and Terms are available from the menu. Profile shows the partner's details and documents; documents can be changed with Change.

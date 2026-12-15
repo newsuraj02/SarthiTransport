@@ -148,7 +148,7 @@ ${stepList([
 ${stepList([
     [t("Sign up and get approved", "साइन-अप करें, अप्रूव हों"), t("Choose Partner (Driver and Owner), fill the form. Our team approves it.", "पार्टनर (ड्राइवर और ओनर) चुनें, फॉर्म भरें। हमारी टीम अप्रूव करती है।")],
     [t("Switch Duty on", "ड्यूटी ऑन करें"), t("Matching loads near you ring on your phone, even when the app is closed.", "आपके पास के मेल खाते लोड फ़ोन पर बजते हैं, ऐप बंद हो तब भी।")],
-    [t("Send your fare", "अपना भाड़ा भेजें"), t("A matching load rings on your phone. Type your fare on it and send. The customer picks one fare.", "मेल खाता लोड आपके फ़ोन पर बजता है। उस पर अपना भाड़ा डालकर भेजें। ग्राहक एक भाड़ा चुनता है।")],
+    [t("Send your fare", "अपना भाड़ा भेजें"), t("A matching load rings on your phone. Type a fair market-rate fare on it and send, then wait. The customer picks one fare; if another driver is picked, you are told.", "मेल खाता लोड आपके फ़ोन पर बजता है। उस पर बाज़ार भाव के हिसाब से भाड़ा डालकर भेजें और इंतज़ार करें। ग्राहक एक भाड़ा चुनता है; किसी और को चुना जाए तो आपको बता दिया जाता है।")],
     [t("Get chosen, take the OTP", "चुने जाएँ, OTP लें"), t("If the customer picks your fare, enter their OTP at pickup.", "ग्राहक आपका भाड़ा चुने तो पिकअप पर उसका OTP डालें।")],
     [t("Drive and end the trip", "चलाएँ और ट्रिप खत्म करें"), t("The app opens Google Maps to the drop. The customer pays you directly.", "ऐप ड्रॉप का रूट Google Maps में खोलता है। ग्राहक आपको सीधे भुगतान करता है।")],
   ])}
@@ -254,7 +254,7 @@ ${stepList([
 <h2>${t("Paying", "भुगतान")}</h2>
 <p>${t("Pay the driver directly, as chosen. The app does not collect the fare or store card details.", "चुने हुए भाड़े के अनुसार ड्राइवर को सीधे भुगतान करें। ऐप किराया नहीं लेता और कार्ड की जानकारी सेव नहीं करता।")}</p>
 <h2>${t("If something is wrong", "कुछ गलत लगे तो")}</h2>
-<ul class="tick"><li>${t("Before the trip: tap Cancel ride and book again.", "ट्रिप से पहले: कैंसिल राइड दबाएँ और फिर बुक करें।")}</li><li>${t("A fare that is not the one chosen: tap Wrong fare to report it.", "जो भाड़ा चुना हुआ नहीं था: गलत किराया दबाकर रिपोर्ट करें।")}</li></ul>
+<ul class="tick"><li>${t("Before the trip: tap Cancel ride and book again.", "ट्रिप से पहले: कैंसिल राइड दबाएँ और फिर बुक करें।")}</li><li>${t("Any other problem: call or WhatsApp support from the app.", "कोई और समस्या: ऐप से सपोर्ट को कॉल या WhatsApp करें।")}</li></ul>
 </section>`,
 });
 
@@ -270,7 +270,7 @@ ${cards([
     [t("Driver KYC", "ड्राइवर KYC"), t("Photo, licence, vehicle and registration number, approved by our team before any load.", "फोटो, लाइसेंस, गाड़ी और रजिस्ट्रेशन नंबर, किसी भी लोड से पहले हमारी टीम द्वारा अप्रूव।"), "shield", "g"],
     [t("Pickup OTP", "पिकअप OTP"), t("The trip starts only when the driver enters the OTP only you can see.", "ट्रिप तभी शुरू होती है जब ड्राइवर वह OTP डाले जो सिर्फ़ आपको दिखता है।"), "otp"],
     [t("Live tracking", "लाइव ट्रैकिंग"), t("See the vehicle on the map during the trip.", "ट्रिप के दौरान मैप पर गाड़ी देखें।"), "pin", "y"],
-    [t("Recorded fare", "दर्ज किराया"), t("The fare you chose shows on both phones. Either side can report a wrong fare.", "चुना हुआ किराया दोनों फ़ोन पर दिखता है। कोई भी पक्ष गलत किराया रिपोर्ट कर सकता है।"), "wallet"],
+    [t("Recorded fare", "दर्ज किराया"), t("The fare you chose shows on both phones.", "चुना हुआ किराया दोनों फ़ोन पर दिखता है।"), "wallet"],
     [t("Help in the app", "ऐप में मदद"), t("Call and WhatsApp support is one tap away.", "कॉल और WhatsApp सपोर्ट एक टैप दूर है।"), "chat"],
   ])}
 <h2>${t("Tips for customers", "ग्राहकों के लिए सुझाव")}</h2>

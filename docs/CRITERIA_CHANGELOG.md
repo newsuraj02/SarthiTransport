@@ -1334,3 +1334,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-15 -- Bidding is permanent: Admin switch and settings.biddingMode removed; route-record checks
 - changed (9): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/serverTests/bidding.cjs, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminRatesDiesel, code:src/AdminPanel.jsx#AdminPanel, code:src/App.jsx#imports, code:src/App.jsx#App, code:src/biddingRules.js
 - removed (1): code:src/AdminPanel.jsx#AdminBiddingSwitch
+
+## 2026-12-15 -- Website and helper facts aligned with the latest bidding changes
+- changed (3): code:CLAUDE.md, code:functions/helpKnowledge.js#other, code:website/build.mjs#other
