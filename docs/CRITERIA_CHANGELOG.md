@@ -1317,3 +1317,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-15 -- Driver new-load card: fare box moved to the top of the card
 - changed (2): code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#DriverHome
+
+## 2026-12-15 -- CLAUDE.md note: driver new-load card fare box first
+- changed (1): code:CLAUDE.md
