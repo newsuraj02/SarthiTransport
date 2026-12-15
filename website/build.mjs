@@ -140,7 +140,7 @@ ${stepList([
     [t("Enter the pickup", "पिकअप डालें"), t("Type it or use your current location. Pickups are accepted in Pune for now.", "लिखें या मौजूदा लोकेशन लें। अभी पिकअप पुणे में लिए जाते हैं।")],
     [t("Choose a vehicle", "गाड़ी चुनें"), t("Tap the category that fits your load. Each shows its weight limit and how far the nearest vehicle is.", "अपने माल के हिसाब से श्रेणी चुनें। हर श्रेणी में वज़न सीमा और सबसे पास की गाड़ी की दूरी दिखती है।")],
     [t("Enter the drop", "ड्रॉप डालें"), t("Anywhere in India. Tick Round trip first if the vehicle must return; use Advance Booking for a later day.", "पूरे भारत में कहीं भी। गाड़ी को लौटना हो तो पहले राउंड ट्रिप टिक करें; बाद के दिन के लिए एडवांस बुकिंग चुनें।")],
-    [t("Book now", "अभी बुक करें"), t("Nearby drivers are alerted. If no driver is chosen within an hour, the request closes and you can book again.", "पास के ड्राइवरों को अलर्ट जाता है। एक घंटे में कोई ड्राइवर न चुना जाए तो रिक्वेस्ट बंद हो जाती है; फिर बुक कर सकते हैं।")],
+    [t("Send your load", "लोड भेजें"), t("Nearby drivers are alerted. If no driver is chosen within an hour, the request closes and you can book again.", "पास के ड्राइवरों को अलर्ट जाता है। एक घंटे में कोई ड्राइवर न चुना जाए तो रिक्वेस्ट बंद हो जाती है; फिर बुक कर सकते हैं।")],
     [t("Choose a fare", "भाड़ा चुनें"), t("Drivers near you send their fares. Pick one. Cancel and book again if none suits you.", "आपके पास के ड्राइवर अपना भाड़ा भेजते हैं। एक चुनें। कोई सही न लगे तो कैंसिल करके फिर बुक करें।")],
     [t("OTP and tracking", "OTP और ट्रैकिंग"), t("Give the driver the 4-digit OTP when the vehicle arrives. Track the trip live and pay the driver directly.", "गाड़ी आने पर ड्राइवर को 4 अंकों का OTP दें। ट्रिप लाइव देखें और ड्राइवर को सीधे भुगतान करें।")],
   ])}

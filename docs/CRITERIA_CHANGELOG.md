@@ -1337,3 +1337,15 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-15 -- Website and helper facts aligned with the latest bidding changes
 - changed (3): code:CLAUDE.md, code:functions/helpKnowledge.js#other, code:website/build.mjs#other
+
+## 2026-12-15 -- Customer booking: bidding note above the Pickup box (owner request)
+- changed (6): code:CLAUDE.md, code:functions/helpKnowledge.js#other, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#CustomerBooking, code:src/fareNote.js
+
+## 2026-12-15 -- Final booking button reads Send; bidding note above Pickup (owner requests)
+- changed (5): code:CLAUDE.md, code:functions/helpKnowledge.js#other, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#CustomerBooking
+
+## 2026-12-15 -- Helper test marker follows the Send wording
+- changed (1): code:scripts/serverTests/helper.cjs#other
+
+## 2026-12-15 -- Website: Send wording
+- changed (2): code:website/build.mjs#other, code:website/content.mjs

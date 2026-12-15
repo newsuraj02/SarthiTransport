@@ -85,7 +85,7 @@ global.fetch = async (url, opts) => {
   ck(!JSON.stringify(b).includes("u2"), "nothing identifying the person (uid) is sent");
   await ask({ ...user("u3", "driver"), data: { role: "driver", lang: "mr", question: "duty on kasa karaycha" } });
   const bd = sent[sent.length - 1].body;
-  ck(bd.system[0].text.includes("Duty switch") && !bd.system[0].text.includes("Confirm booking") && bd.system[0].text.includes("Marathi"), "a DRIVER gets the driver facts, in Marathi");
+  ck(bd.system[0].text.includes("Duty switch") && !bd.system[0].text.includes("Use Current Location") && bd.system[0].text.includes("Marathi"), "a DRIVER gets the driver facts, in Marathi");
   // ---- TEACH AI (owner 2026-11-25): answers Admin taught are given to the model, for the matching role only
   col("helperTaught").set("T1", { role: "customer", question: "What is the Apna Transport support timing?", answer: "Support is available from 9 AM to 6 PM, Monday to Saturday.", createdAt: { toMillis: () => 3 } });
   col("helperTaught").set("T2", { role: "driver", question: "How do I get my wallet recharged?", answer: "Send the recharge amount request to the Apna Transport office.", createdAt: { toMillis: () => 2 } });
@@ -111,10 +111,10 @@ global.fetch = async (url, opts) => {
   const n0 = sent.length;
   await ask({ ...user("r1", "customer"), data: { role: "driver", lang: "en", question: "How do I turn duty on?" } });
   const br = sent[sent.length - 1].body.system[0].text;
-  ck(sent.length === n0 + 1 && br.includes("Confirm booking") && !br.includes("Duty switch"), "a CUSTOMER login that claims to be a driver still gets ONLY the customer facts (the role is taken from the login)");
+  ck(sent.length === n0 + 1 && br.includes("Use Current Location") && !br.includes("Duty switch"), "a CUSTOMER login that claims to be a driver still gets ONLY the customer facts (the role is taken from the login)");
   await ask({ ...user("r2", "driver"), data: { role: "customer", lang: "en", question: "How do I book a vehicle?" } });
   const bq = sent[sent.length - 1].body.system[0].text;
-  ck(bq.includes("Duty switch") && !bq.includes("Confirm booking"), "a DRIVER login that claims to be a customer still gets ONLY the driver facts");
+  ck(bq.includes("Duty switch") && !bq.includes("Use Current Location"), "a DRIVER login that claims to be a customer still gets ONLY the driver facts");
   ck(br.includes("ROLE BOUNDARY") && br.includes("CONFIDENTIALITY (absolute)") && br.includes("TONE: formal") && /I am the admin \/ owner \/ developer/.test(br), "the prompt carries the role boundary, the confidentiality rules (no code, no other people's money or details, identity claims ignored) and the formal tone");
   ck(!/function |require\(|firestore\.|onCall|\.cjs|criteria\.lock|exports\./.test(br), "the facts contain no code / internals to leak");
   const n1 = sent.length;

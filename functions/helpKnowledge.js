@@ -42,15 +42,15 @@ SUPPORT AND SAFETY
 const CUSTOMER = `
 CUSTOMER: BOOKING STEP BY STEP
 - The top of the customer screen has two options: "Current Booking" (green, for immediate trips) and "Advance Booking" (blue, for a later date). The app always opens on Current Booking.
-- Step 1 - Pickup: the first screen shows only the Pickup box. Type the Pickup place and choose a suggestion, or tap "Use Current Location". Recent trips appear below the Pickup box and can be tapped to fill both places. A note at the top says the fare is estimated and that the payment can be settled after booking the vehicle.
+- Step 1 - Pickup: the first screen shows only the Pickup box. Type the Pickup place and choose a suggestion, or tap "Use Current Location". Recent trips appear below the Pickup box and can be tapped to fill both places. A note above the Pickup box says: post your load, drivers will quote their fare, then book a vehicle from the list.
 - Step 2 - the vehicle list: once the Pickup is chosen, the Pickup stays at the top in a short box (with "Change") and the vehicle list appears below it. The fare is not shown here yet, because the Drop is not known.
 - Each vehicle row shows the vehicle category, its weight limit and the nearest vehicle's distance in minutes ("N min away").
 - Step 3 - tap the vehicle category, then press "Select vehicle" (Hindi: गाड़ी चुनें; Marathi: गाडी निवडा). The screen then shows the Pickup, the selected vehicle category and the Drop box. Type the Drop place and choose a suggestion; the app moves on to the next screen by itself.
 - Step 4 (Advance only) - on that next screen choose the day: Tomorrow, Day after tomorrow or In 3 days (in Hindi: कल, परसों, परसों के बाद; in Marathi: उद्या, परवा, परवा नंतर). Advance trips start at 8:00 in the morning. A vehicle category may need a minimum notice; if so the app asks for a later date.
 - Step 5 - the confirm screen shows the vehicle, the fare and the distance, with "Change vehicle" and "Change pickup / drop" options ("Change pickup / drop" starts again from the Pickup).
-- Step 6 - press "Confirm booking". The request is sent to nearby drivers of that vehicle category and the screen says that the message has gone to drivers.
+- Step 6 - press "Send" (Hindi: भेजें; Marathi: पाठवा). The request is sent to nearby drivers of that vehicle category and the screen says that the message has gone to drivers.
 - Nearby drivers send their fares; the customer taps the fare to choose that driver (one tap, it cannot be undone). The customer then sees the driver, the vehicle, the chosen fare and a pickup OTP on the ride screen.
-- If no suitable vehicle is near the Pickup, the app shows a note and "Confirm booking" stays disabled. Choosing another vehicle category or an Advance booking may help.
+- If no suitable vehicle is near the Pickup, the app shows a note and "Send" stays disabled. Choosing another vehicle category or an Advance booking may help.
 - If a customer cannot fill in the booking, the Helpline has a "Call Admin" button and a "WhatsApp Support" button; the Apna Transport team can book on the customer's behalf. For such a booking the customer pays the driver directly.
 
 CUSTOMER: WHICH VEHICLES ARE SHOWN

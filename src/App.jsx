@@ -1,4 +1,5 @@
 import { fareEstimateNote } from "./fareNote.js";
+import { bidFlowNote } from "./fareNote.js";
 import { SUPPORT_WHATSAPP, supportWhatsappUrl } from "./supportWhatsapp.js";
 import React, { useState, useEffect, useLayoutEffect, useRef, useId, useMemo, useCallback, useSyncExternalStore, Suspense, lazy } from "react";
 // Admin's 16 screens live in their own module and are lazy-loaded here so a
@@ -7561,6 +7562,12 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
       {fareEstimateNote(lang)}
     </div>
   );
+  // OWNER 2026-12-15: above the Pickup box (first step only) one line says what to expect now that drivers quote their fares: post the load, drivers quote, then pick from the list.
+  const bidFlowNoteEl = (
+    <div data-bid-flow-note className="rounded-xl px-3 py-2.5 text-sm font-extrabold leading-snug text-center break-words" style={{ background: "rgba(0,82,204,0.07)", border: "1px solid rgba(0,82,204,0.25)", color: C.ink }}>
+      {bidFlowNote(lang)}
+    </div>
+  );
   // "Change pickup / drop" and the short Pickup box's "Change": start again from the Pickup (the flow order is Pickup -> vehicle -> Drop); the picked vehicle stays picked.
   const restartPlaces = () => { setFromTrip(false); onPickupTyped(""); setFlowStep("vehicle"); setActiveField("pickup"); requestFocus("pickup"); };
   const pickupShortEl = (
@@ -7702,6 +7709,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
       <div className="px-5 pt-3 pb-4 space-y-2.5">
         <div data-pickup-drop-block className="space-y-2.5">
           {/* Owner 2026-12-08 (final): the fare note shows ONLY until the Pickup is chosen -- not on the vehicle list, the Drop step, the confirm page or any driver screen. */}
+          {!pickupSelected && agreedFareModeOn() && bidFlowNoteEl}
           {!pickupSelected && !agreedFareModeOn() && fareNoteEl}
           {!pickupSelected ? pickupFormEl : flowStep === "drop" ? pickupShortEl : null}
           {pickupSelected && flowStep === "drop" && (
@@ -7753,7 +7761,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                   style={bookReady || sendingKey ? { background: sendingKey ? C.inkSoft : "linear-gradient(135deg, #00A854, #00C26A)", color: "#FFFFFF", boxShadow: sendingKey ? "0 2px 6px rgba(15,27,45,0.12)" : "0 6px 14px rgba(0,168,84,0.28)" } : { background: "#E5EAF2", color: "#94A3B8", cursor: "not-allowed" }}>
                   {sendingKey
                     ? <span className="inline-flex items-center gap-2"><Loader2 size={18} className="animate-spin" />{lang === "en" ? "Sending request…" : lang === "mr" ? "रिक्वेस्ट पाठवत आहे…" : "रिक्वेस्ट भेज रहे हैं…"}</span>
-                    : <>🚚 {lang === "en" ? "Book now" : lang === "mr" ? "आता बुक करा" : "अभी बुक करें"}{bookReady && selectedTopEntry && !agreedFareModeOn() ? ` · ${fmt(selectedTopEntry.fare)}` : ""}</>}
+                    : <>🚚 {lang === "en" ? "Send" : lang === "mr" ? "पाठवा" : "भेजें"}{bookReady && selectedTopEntry && !agreedFareModeOn() ? ` · ${fmt(selectedTopEntry.fare)}` : ""}</>}
                 </button>
               ); })()}
             </>
