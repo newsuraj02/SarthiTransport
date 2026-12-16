@@ -24,7 +24,8 @@ export function flowGroupKey(ctx) {
 }
 
 // The furthest step reached, in order (a later stage never goes back to an earlier one inside a session).
-export const FLOW_STAGES = ["opened", "vehicle", "pickup", "drop", "day", "book_tapped", "booked"];
+// ORDER (owner 2026-12-08 booking flow, Pickup -> vehicle -> Drop): "pickup" comes BEFORE "vehicle", otherwise a customer who picked a vehicle after the Pickup would still read as "Entered Pickup".
+export const FLOW_STAGES = ["opened", "pickup", "vehicle", "drop", "day", "book_tapped", "booked"];
 const stageRank = (s) => Math.max(0, FLOW_STAGES.indexOf(s));
 // The try that got FURTHEST (owner 2026-12-16: "narrow down all the attempts in one which reach the furthest"): the highest stage, a booked try counts as the furthest of all,
 // and on a tie the newest activity. Returns null for no tries.
@@ -34,6 +35,26 @@ export const furthestTry = (tries) => {
   (tries || []).forEach((t) => { if (t && (!best || rank(t) > rank(best) || (rank(t) === rank(best) && (Number(t.lastAt) || 0) > (Number(best.lastAt) || 0)))) best = t; });
   return best;
 };
+
+// WHERE THE CUSTOMER IS (owner 2026-12-16: "place a tag to the customer where it reached like Entered Pickup, Entered Drop, Selected vehicle, Booked, Searching for Driver, OTP Screen, Ride Start ... do not keep the very basic Booked only").
+// Before the booking it is the furthest step of the try; once booked it is read from the real booking (`booking` = the booking that try turned into, or null).
+export const JOURNEY_BOOKING_EXPIRY_MS = 70 * 60 * 1000; // an unmatched request is deleted after 1 hour (deleteUnmatchedBookings), so a booked try with no booking left and this old had no driver
+export function journeyStage(session, booking, now = Date.now()) {
+  if (!session) return { key: "opened" };
+  const booked = !!(session.booked || session.stage === "booked");
+  if (!booked) return { key: FLOW_STAGES.includes(session.stage) ? session.stage : "opened" };
+  if (!booking) return { key: now - (Number(session.lastAt) || 0) > JOURNEY_BOOKING_EXPIRY_MS ? "expired" : "booked" };
+  const st = String(booking.status || "");
+  if (st === "Completed") return { key: "completed" };
+  if (st === "Cancelled") return { key: "cancelled" };
+  if (st === "Ongoing") {
+    if (booking.loadingStartedAt) return { key: "ride_started" };
+    if (booking.fareFlow === "agree" && !booking.fareAgreedAt) return { key: "agreeing_fare" };
+    return { key: "otp_screen" };
+  }
+  if (st === "AwaitingDriver") return { key: "searching", bids: Number(booking.bidCount) || 0 };
+  return { key: "booked" };
+}
 
 const squash = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
 

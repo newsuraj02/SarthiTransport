@@ -8,33 +8,36 @@ import { useBackHandler } from "./backButton.js";
 import React, { useMemo, useState } from "react";
 import { Phone, ChevronDown, Trash2 } from "lucide-react";
 import { C, vehicleCategoryText } from "./App.jsx";
-import { FLOW_GROUP_KEYS, groupSessionsByCustomer, calledAdmin, bookingPrefillFromTries, conciseTimeline } from "./customerFlow.js";
+import { FLOW_GROUP_KEYS, groupSessionsByCustomer, calledAdmin, bookingPrefillFromTries, journeyStage } from "./customerFlow.js";
 import AdminSwitchRole from "./AdminSwitchRole.jsx";
 import { ListSearchBox, noMatchText } from "./AdminSearchableList.jsx";
 import { needsListSearch, filterByQuery } from "./adminListSearch.js";
 
 const T = (lang, en, hi, mr) => (lang === "en" ? en : lang === "mr" ? (mr || hi) : hi);
 const pad = (n) => String(n).padStart(2, "0");
-const clock = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 const dayClock = (ms) => { const d = new Date(ms); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const createdMs = (b) => (b && b.createdAt && typeof b.createdAt.toMillis === "function" ? b.createdAt.toMillis() : Number(b && b.createdAt) || 0);
 
+// WHERE THE CUSTOMER IS (owner 2026-12-16): the tag on the customer's entry. Before booking = the furthest step; after booking = what the real booking is doing now.
 const STAGE_TEXT = {
   opened: ["Opened the screen", "स्क्रीन खोली", "स्क्रीन उघडली"],
-  vehicle: ["Picked a vehicle", "गाड़ी चुनी", "गाडी निवडली"],
   pickup: ["Entered Pickup", "पिकअप भरा", "पिकअप भरले"],
+  vehicle: ["Selected vehicle", "गाड़ी चुनी", "गाडी निवडली"],
   drop: ["Entered Drop", "ड्रॉप भरा", "ड्रॉप भरले"],
   day: ["Chose the day", "दिन चुना", "दिवस निवडला"],
-  book_tapped: ["Tapped Book now", "बुक नाउ दबाया", "बुक नाउ दाबले"],
+  book_tapped: ["Pressed Send", "भेजें दबाया", "पाठवा दाबले"],
   booked: ["Booked", "बुक किया", "बुक केले"],
+  searching: ["Searching for driver", "ड्राइवर ढूँढ रहे हैं", "ड्रायव्हर शोधत आहे"],
+  agreeing_fare: ["Driver accepted · fare", "ड्राइवर ने मंज़ूर किया · भाड़ा", "ड्रायव्हरने स्वीकारले · भाडे"],
+  otp_screen: ["OTP screen", "OTP स्क्रीन", "OTP स्क्रीन"],
+  ride_started: ["Ride started", "राइड शुरू", "राईड सुरू"],
+  completed: ["Ride completed", "राइड पूरी हुई", "राईड पूर्ण"],
+  cancelled: ["Cancelled", "रद्द", "रद्द"],
+  expired: ["No driver · request expired", "ड्राइवर नहीं मिला · रिक्वेस्ट खत्म", "ड्रायव्हर मिळाला नाही · विनंती संपली"],
 };
-const EVENT_TEXT = {
-  screen: ["Screen", "स्क्रीन", "स्क्रीन"], step: ["Step", "स्टेप", "स्टेप"], tap: ["Tap", "टैप", "टॅप"], vehicle: ["Vehicle", "गाड़ी", "गाडी"], pickup: ["Pickup", "पिकअप", "पिकअप"], drop: ["Drop", "ड्रॉप", "ड्रॉप"],
-  pickup_typed: ["Pickup typed", "पिकअप लिखा", "पिकअप टाइप"], drop_typed: ["Drop typed", "ड्रॉप लिखा", "ड्रॉप टाइप"], day: ["Day", "दिन", "दिवस"], round_trip: ["Round trip", "राउंड ट्रिप", "राउंड ट्रिप"],
-  book_tap: ["Book now", "बुक नाउ", "बुक नाउ"], book_error: ["Error", "त्रुटि", "त्रुटी"], booked: ["Booked", "बुक हुआ", "बुक झाले"],
-};
-// The stage pill: green once the customer booked, blue for everything else (the furthest step reached, in words) -- no "Not finished" / "Active now" labels any more.
-const stagePillMeta = (stage) => (stage === "booked" ? { bg: "#00A854", fg: "#FFFFFF" } : { bg: "#0052CC", fg: "#FFFFFF" });
+// The tag colour: grey = left early, blue = still filling the form, amber = booked and waiting for a driver, green = a driver is on it / done, red = cancelled or nobody came.
+const TAG_COLOURS = { searching: "#B45309", agreeing_fare: "#00A854", otp_screen: "#00A854", ride_started: "#00A854", completed: "#0B7A3E", booked: "#B45309", cancelled: "#C62828", expired: "#C62828", opened: "#64748B" };
+const stagePillMeta = (key) => ({ bg: TAG_COLOURS[key] || "#0052CC", fg: "#FFFFFF" });
 
 export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor, onDeleteSessions, onClose }) {
   useBackHandler(true, onClose, 20); // Android Back = Close (owner 2026-11-13)
@@ -64,37 +67,21 @@ export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor,
   const shownList = searchBar ? filterByQuery(list, q, (c) => [c.name, c.mobile].filter(Boolean).join(" ")) : list; // the search looks through ALL customers, not only the newest 100
   // The booking a "Booked" try turned into: the same customer's booking created during / just after it.
   const bookingOf = (s) => (bookings || []).find((b) => b.customerMobile === s.customerMobile && createdMs(b) >= (Number(s.startedAt) || 0) - 5000 && createdMs(b) <= (Number(s.lastAt) || 0) + 120000) || null;
-  const stagePill = (stage) => { const meta = stagePillMeta(stage); const st = STAGE_TEXT[stage] || STAGE_TEXT.opened; return <span data-flow-stage-pill className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={{ background: meta.bg, color: meta.fg }}>{T(lang, st[0], st[1], st[2])}</span>; };
+  const journeyOf = (s) => journeyStage(s, s && (s.stage === "booked" || s.booked) ? bookingOf(s) : null, now);
+  const stagePill = (s) => { const j = journeyOf(s), meta = stagePillMeta(j.key), st = STAGE_TEXT[j.key] || STAGE_TEXT.opened; const extra = j.key === "searching" && j.bids > 0 ? ` · ${T(lang, `${j.bids} fare(s) in`, `${j.bids} भाड़ा आया`, `${j.bids} भाडे आले`)}` : ""; return <span data-flow-stage-pill data-flow-journey={j.key} className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={{ background: meta.bg, color: meta.fg }}>{T(lang, st[0], st[1], st[2])}{extra}</span>; };
 
-  // The ONE try shown for a customer: the one that got furthest -- what they chose, and the short timeline.
-  const bestDetails = (s) => {
-    const bk = s.stage === "booked" || s.booked ? bookingOf(s) : null;
-    return (
-      <div data-flow-details className="px-3 pb-3 space-y-2" style={{ borderTop: `1px solid ${C.line}` }}>
-        <div className="pt-2 text-[11px] space-y-0.5" style={{ color: C.ink }}>
-          <div><b>{T(lang, "Booking type", "बुकिंग प्रकार", "बुकिंग प्रकार")}:</b> {titles[s.group] || s.group}</div>
-          {s.categoryKg ? <div data-flow-vehicle-category><b>{T(lang, "Vehicle category", "गाड़ी की श्रेणी", "वाहन श्रेणी")}:</b> {vehicleCategoryText(Math.min(Number(s.categoryKg), 35000), lang)}</div> : null}
-          {s.pickup && <div><b>{T(lang, "Pickup", "पिकअप", "पिकअप")}:</b> {s.pickup}</div>}
-          {s.drop && <div><b>{T(lang, "Drop", "ड्रॉप", "ड्रॉप")}:</b> {s.drop}</div>}
-          {s.scheduledFor && <div><b>{T(lang, "Day", "दिन", "दिवस")}:</b> {s.scheduledFor}</div>}
-          {bk && <div><b>{T(lang, "Booking", "बुकिंग", "बुकिंग")}:</b> {bk.status}</div>}
-          <div><b>{T(lang, "Last activity", "आखिरी गतिविधि", "शेवटची हालचाल")}:</b> {dayClock(s.lastAt)}</div>
-        </div>
-        <div data-flow-timeline className="rounded-lg p-2 space-y-1" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
-          {conciseTimeline(s.events).map((ev, i) => {
-            const lab = EVENT_TEXT[ev.e] || [ev.e, ev.e, ev.e];
-            return (
-              <div key={i} className="flex gap-2 text-[11px] leading-snug">
-                <span className="shrink-0 font-mono" style={{ color: C.inkSoft }}>{clock(ev.t)}</span>
-                <span className="shrink-0 font-extrabold" style={{ color: ev.e === "book_error" ? C.safety : ev.e === "booked" ? C.success : C.navy }}>{T(lang, lab[0], lab[1], lab[2])}</span>
-                <span className="min-w-0 break-words" style={{ color: C.ink }}>{ev.d}</span>
-              </div>
-            );
-          })}
-        </div>
+  // The ONE try shown for a customer: only what they filled in and where they left (owner 2026-12-16: the time-by-time list repeated the same values -- it is gone; the vehicle is on the row above).
+  const bestDetails = (s) => (
+    <div data-flow-details className="px-3 pb-3" style={{ borderTop: `1px solid ${C.line}` }}>
+      <div className="pt-2 text-[11px] space-y-0.5" style={{ color: C.ink }}>
+        <div><b>{T(lang, "Booking type", "बुकिंग प्रकार", "बुकिंग प्रकार")}:</b> {titles[s.group] || s.group}</div>
+        {s.pickup && <div><b>{T(lang, "Pickup", "पिकअप", "पिकअप")}:</b> {s.pickup}</div>}
+        {s.drop && <div><b>{T(lang, "Drop", "ड्रॉप", "ड्रॉप")}:</b> {s.drop}</div>}
+        {s.scheduledFor && <div><b>{T(lang, "Day", "दिन", "दिवस")}:</b> {s.scheduledFor}</div>}
+        <div data-flow-left-at><b>{T(lang, "Left at", "यहाँ तक पहुँचे", "येथवर पोहोचले")}:</b> {(() => { const st = STAGE_TEXT[journeyOf(s).key] || STAGE_TEXT.opened; return T(lang, st[0], st[1], st[2]); })()} · {dayClock(s.lastAt)}</div>
       </div>
-    );
-  };
+    </div>
+  );
 
   // ONE ENTRY PER CUSTOMER
   const customerRow = (c) => {
@@ -105,7 +92,7 @@ export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor,
           <div className="flex-1 min-w-0">
             <div data-flow-customer-name className="text-sm font-extrabold break-words min-w-0" style={{ color: C.ink }}>{c.name || T(lang, "Customer", "ग्राहक", "ग्राहक")}</div>
             <div data-flow-customer-tags className="flex items-center gap-1.5 flex-wrap mt-0.5">
-              {stagePill(best.stage)}
+              {stagePill(best)}
               {c.tries.some((t) => calledAdmin(t)) && <span data-flow-called-badge className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={{ background: "#FFF4D6", color: C.marigoldDeep, border: `1px solid ${C.marigold}` }}>📞 {T(lang, "Tapped Call", "कॉल दबाया", "कॉल दाबले")}</span>}
             </div>
             <div className="text-[11px] font-semibold" style={{ color: C.inkSoft }}>{c.mobile}</div>

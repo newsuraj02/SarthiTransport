@@ -1371,3 +1371,11 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-16 -- invariant text tweak for Ring label
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-16 -- Customer activity: journey tag from the real booking, timeline removed, FLOW_STAGES order pickup before vehicle (owner 2026-12-16)
+- changed (6): code:scripts/verifyInvariants.mjs#checks, code:src/AdminCustomerFlow.jsx#imports, code:src/AdminCustomerFlow.jsx#STAGE_TEXT, code:src/AdminCustomerFlow.jsx#stagePillMeta, code:src/AdminCustomerFlow.jsx#AdminCustomerFlow, code:src/customerFlow.js#FLOW_STAGES
+- added (3): code:src/AdminCustomerFlow.jsx#TAG_COLOURS, code:src/customerFlow.js#JOURNEY_BOOKING_EXPIRY_MS, code:src/customerFlow.js#journeyStage
+- removed (2): code:src/AdminCustomerFlow.jsx#clock, code:src/AdminCustomerFlow.jsx#EVENT_TEXT
+
+## 2026-12-16 -- docs for customer activity journey tag
+- changed (2): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md
