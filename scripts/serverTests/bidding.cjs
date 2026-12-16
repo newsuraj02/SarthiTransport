@@ -51,6 +51,15 @@ const fa = B.planAcceptBid({ booking: booking(), bid: bid({ fleetVehicleId: "V1"
 ok("a transporter's bid assigns the OWNER's account with the vehicle: fleet booking, vehicle id / number, the real driver's name and mobile, owner name", fa.ok && fa.bookingUpdate.driverMobile === "9000000001" && fa.bookingUpdate.fleetBooking === true && fa.bookingUpdate.fleetVehicleId === "V1"
   && fa.bookingUpdate.fleetDriverName === "Raju" && fa.bookingUpdate.fleetDriverMobile === "8111111111" && fa.bookingUpdate.fleetVehicleNumber === "MH14XY9999" && fa.bookingUpdate.driverName === "Raju" && fa.bookingUpdate.ownerName === "Suresh");
 
+// --- ADMIN SENDS A REQUEST (owner 2026-12-16): only the person Admin sent it to may bid (a transporter only with the ONE vehicle), and ADMIN picks the bid -- never on a customer's own booking
+const ar = (o = {}) => booking({ adminRing: true, adminRingMobile: "9000000001", ...o });
+ok("a request Admin sent to ONE driver takes his bid, and nobody else's", sub({ booking: ar() }).ok && sub({ booking: ar({ adminRingMobile: "9000000002" }) }).reason === "not_eligible");
+const arf = (o = {}) => ar({ adminRingFleetVehicleId: "V1", ...o });
+ok("a request Admin sent for ONE transporter vehicle takes a bid only WITH that vehicle", fleetSub({ booking: arf() }).ok && fleetSub({ booking: arf({ adminRingFleetVehicleId: "V9" }) }).reason === "vehicle_not_allowed");
+ok("Admin may pick a bid on a request Admin sent (no customer phone needed) and the fare is fixed in the same write", acc({ booking: ar(), customerPhone: null, byAdmin: true }).ok && acc({ booking: ar(), customerPhone: null, byAdmin: true }).bookingUpdate.fare === 2500);
+ok("Admin can NOT pick a bid on a customer's own booking (the customer chooses there)", acc({ booking: booking(), customerPhone: null, byAdmin: true }).reason === "not_admin_request");
+ok("the customer can still pick a bid on a request Admin sent (if he has the app) and a stranger cannot", acc({ booking: ar() }).ok && acc({ booking: ar(), customerPhone: "+919999999999" }).reason === "not_customer");
+
 // --- the three callables against a tiny fake Firestore
 const store = {};
 const col = (n) => (store[n] ||= new Map());
@@ -98,6 +107,23 @@ const seed = () => { Object.keys(store).forEach((k) => store[k].clear()); col("b
   ok("a second pick is refused (the load is taken) and nobody else is rung or assigned", again.reason === "load_taken" && col("bookings").get("B1").driverMobile === "9000000002" && rings.length === 1);
   const late = await fns.submitBid(as("+919000000001", { bookingId: "B1", fare: 1000 }));
   ok("a late bid on a taken load is refused", late.reason === "load_taken");
+  // --- adminAcceptBid against the fake Firestore
+  seed();
+  col("bookings").set("A1", { ...booking(), adminRing: true, adminRingMobile: "9000000001", adminBooked: true });
+  delete col("bookings").get("A1").id;
+  const other = await fns.submitBid(as("+919000000002", { bookingId: "A1", fare: 1000 }));
+  ok("another driver's bid on a request Admin sent to someone else is refused and stores nothing", other.reason === "not_eligible" && col("bookingBids").size === 0);
+  const mine = await fns.submitBid(as("+919000000001", { bookingId: "A1", fare: 2100 }));
+  ok("the driver Admin sent it to can bid", mine.ok && col("bookingBids").get("A1__9000000001").fare === 2100 && col("bookings").get("A1").bidCount === 1);
+  let t2 = null; try { await fns.adminAcceptBid({ auth: { token: {} }, data: { bookingId: "A1", driverMobile: "9000000001" } }); } catch (e) { t2 = e.code; }
+  ok("a non-admin cannot use adminAcceptBid", t2 === "permission-denied" && col("bookings").get("A1").status === "AwaitingDriver");
+  const custReq = await fns.adminAcceptBid({ auth: { token: { admin: true } }, data: { bookingId: "B1", driverMobile: "9000000001" } });
+  ok("Admin cannot pick a bid on a customer's own booking", custReq.reason === "not_admin_request" && col("bookings").get("B1").status === "AwaitingDriver");
+  const pre = rings.length;
+  const adm = await fns.adminAcceptBid({ auth: { token: { admin: true } }, data: { bookingId: "A1", driverMobile: "9000000001" } });
+  const ab = col("bookings").get("A1");
+  ok("Admin picks his 2100: booking Ongoing with him, fare 2100 fixed in the same write, bid accepted, he is told once", adm.ok && ab.status === "Ongoing" && ab.driverMobile === "9000000001" && ab.fare === 2100 && ab.fareAgreedAt && col("bookingBids").get("A1__9000000001").status === "accepted" && rings.length === pre + 1);
+
   console.log(bad ? "\nSOME CHECKS FAILED" : "\nall ok");
   process.exit(bad ? 1 : 0);
 })();

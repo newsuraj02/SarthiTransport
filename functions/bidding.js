@@ -45,6 +45,11 @@ function planSubmitBid({ booking: b, driver, driverMobile, fare: rawFare, fleetV
     isAppOpen: () => false, fleetVehicles: vehicle ? [vehicle] : [], fleetMine: ctx.fleetMine,
   });
   if (!verdict.ok) return { ok: false, reason: "not_eligible", detail: verdict.reason };
+  // ADMIN RANG ONE PERSON (owner 2026-12-16): only he may bid, and a transporter only with the one vehicle Admin picked.
+  if (b.adminRing === true) {
+    if (String(b.adminRingMobile || "") !== String(driverMobile)) return { ok: false, reason: "not_eligible", detail: "Admin sent this request to another driver" };
+    if (b.adminRingFleetVehicleId && (!vehicle || vehicle.id !== b.adminRingFleetVehicleId)) return { ok: false, reason: "vehicle_not_allowed" };
+  }
   const loc = driver.lastKnownLocation;
   let km = null;
   if (!isFleet && loc && isNum(loc.lat) && isNum(loc.lng) && isNum(b.pickupLat) && isNum(b.pickupLng)) km = ctx.haversineKm(loc.lat, loc.lng, b.pickupLat, b.pickupLng);
@@ -64,9 +69,11 @@ function planSubmitBid({ booking: b, driver, driverMobile, fare: rawFare, fleetV
 
 // The customer picks one bid. bid: the bookingBids doc; driver: that driver's profile; fleetVehicle / fleetPrivate for a transporter's bid; reference: the typical-fare lookup of setAgreedFare.
 // -> { ok:false, reason } | { ok:true, bookingUpdate, bidUpdate, fare, driverMobile }
-function planAcceptBid({ booking: b, bid, driver, customerPhone, fleetVehicle, fleetPrivate, ctx, reference, now }) {
+// byAdmin (owner 2026-12-16): Admin picks the bid instead of the customer -- ONLY on a request Admin itself sent (`adminRing`), never on a customer's own booking.
+function planAcceptBid({ booking: b, bid, driver, customerPhone, byAdmin = false, fleetVehicle, fleetPrivate, ctx, reference, now }) {
   if (!b) return { ok: false, reason: "not_found" };
-  if (customerPhone !== `+91${b.customerMobile}`) return { ok: false, reason: "not_customer" };
+  if (byAdmin) { if (b.adminRing !== true) return { ok: false, reason: "not_admin_request" }; }
+  else if (customerPhone !== `+91${b.customerMobile}`) return { ok: false, reason: "not_customer" };
   if (b.bidding !== true) return { ok: false, reason: "not_a_bidding_load" };
   if (b.status !== "AwaitingDriver" || b.driverMobile || b.pendingDriverName) return { ok: false, reason: "load_taken" };
   if (!bid || bid.bookingId !== b.id || bid.status !== "open") return { ok: false, reason: "bid_gone" };
@@ -148,9 +155,9 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers, notify
     await recount(bookingId);
     return { ok: true };
   });
-  out.acceptBid = onCall({ region: "asia-south1" }, async (request) => {
-    const phone = need(request);
-    const { bookingId, driverMobile } = request.data || {};
+  // One implementation for both pickers: the CUSTOMER (acceptBid) and, on a request Admin sent itself, ADMIN (adminAcceptBid).
+  const acceptCore = async (data, phone, byAdmin) => {
+    const { bookingId, driverMobile } = data || {};
     if (!bookingId || typeof bookingId !== "string" || !driverMobile || typeof driverMobile !== "string") throw new HttpsError("invalid-argument", "bookingId and driverMobile are required.");
     const bRef = db.collection("bookings").doc(bookingId), bidRef = db.collection(BID_COLLECTION).doc(bidDocId(bookingId, driverMobile)), dRef = db.collection("drivers").doc(driverMobile);
     const [bSnap0, bidSnap0] = await Promise.all([bRef.get(), bidRef.get()]);
@@ -164,20 +171,25 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers, notify
     } catch (e) { console.error("[acceptBid] reference lookup failed:", e.message); }
     const result = await db.runTransaction(async (tx) => {
       const [bSnap, bidSnap, dSnap] = await Promise.all([tx.get(bRef), tx.get(bidRef), tx.get(dRef)]);
-      const plan = planAcceptBid({ booking: bSnap.exists ? { id: bookingId, ...bSnap.data() } : null, bid: bidSnap.exists ? bidSnap.data() : null, driver: dSnap.exists ? dSnap.data() : null, customerPhone: phone, fleetVehicle, fleetPrivate, ctx, reference, now: Date.now() });
+      const plan = planAcceptBid({ booking: bSnap.exists ? { id: bookingId, ...bSnap.data() } : null, bid: bidSnap.exists ? bidSnap.data() : null, driver: dSnap.exists ? dSnap.data() : null, customerPhone: phone, byAdmin, fleetVehicle, fleetPrivate, ctx, reference, now: Date.now() });
       if (!plan.ok) return plan;
       tx.update(bRef, plan.bookingUpdate);
       tx.update(bidRef, plan.bidUpdate);
       return { ...plan, load: { id: bookingId, ...bSnap.data() } };
     });
     if (!result.ok) return { ok: false, reason: result.reason };
-    // The other bidders lose; the winner is rung (full screen ring, as for a new load). Never throws: the assignment above is already saved.
+    // The other bidders lose; the winner is notified. Never throws: the assignment above is already saved.
     try {
       const rest = await db.collection(BID_COLLECTION).where("bookingId", "==", bookingId).get();
       await Promise.all(rest.docs.filter((d) => d.id !== bidRef.id && d.data().status === "open").map((d) => db.collection(BID_COLLECTION).doc(d.id).update({ status: "lost", updatedAt: Date.now() })));
     } catch (e) { console.error("[acceptBid] marking the other bids", e.message); }
     try { await notifyWinner(result.driverMobile, wonRingLoad(result.load, result.fare), bookingId); } catch (e) { console.error("[acceptBid] ring", e.message); }
     return { ok: true, fare: result.fare, driverMobile: result.driverMobile };
+  };
+  out.acceptBid = onCall({ region: "asia-south1" }, async (request) => acceptCore(request.data, need(request), false));
+  out.adminAcceptBid = onCall({ region: "asia-south1" }, async (request) => {
+    if (!request.auth || request.auth.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
+    return acceptCore(request.data, null, true);
   });
   return out;
 }

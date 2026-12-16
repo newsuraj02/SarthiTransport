@@ -5,6 +5,8 @@ import { agreedFareModeOn } from "./agreedFareRules.js";
 export function biddingModeOn() { return agreedFareModeOn(); }
 // A load that is being bid on (not an ordinary accept-first load, not an Admin ring, not an assigned trip).
 export const isBidLoad = (b) => !!b && b.bidding === true && b.status === "AwaitingDriver" && !b.driverMobile;
+// A request Admin sent to ONE driver / ONE transporter vehicle (owner 2026-12-16) belongs to that person only: another driver never sees it in his list (the server also refuses his bid).
+export const isAdminRingBidForOther = (b, driverMobile) => !!b && b.adminRing === true && b.bidding === true && String(b.adminRingMobile || "") !== String(driverMobile || "");
 // The bid documents (bookingBids) of one booking, lowest fare first (ties: nearest first). Only open bids count.
 export function openBidsFor(bids, bookingId) {
   return (bids || []).filter((x) => x && x.bookingId === bookingId && x.status === "open")

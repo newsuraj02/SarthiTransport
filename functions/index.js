@@ -1890,12 +1890,17 @@ exports.adminBookForCustomer = onCall({ region: "asia-south1" }, async (request)
 // inside the radius), otherwise his app would never show the load and the ring's Accept would do nothing -- then NOTHING is created and the reason comes back. A driver whose app is
 // open on Home is not rung (the one-Accept rule): the load shows on his screen. No escalation (`adminRing`). Other eligible drivers can still SEE the open request in their app
 // list (no ring) -- the open pool is one shared collection.
+// BIDDING IS THE ONLY FORMAT (owner 2026-12-16): the request is a BIDDING load for an ordinary driver AND for a transporter's vehicle (`fleetVehicleId`: the OWNER is rung for that one vehicle).
+// Only that person can bid (bidding.js planSubmitBid), nobody else sees it, and Admin picks the bid (adminAcceptBid). The "he accepts it himself" wording above is the OLD behaviour.
 exports.adminRingDriver = onCall({ region: "asia-south1", timeoutSeconds: 60 }, async (request) => {
   if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
   const checked = validateAdminBookingInput(request.data);
   if (!checked.ok) return { ok: false, reason: checked.reason, message: checked.message };
   const v = checked.v;
-  if (v.fleetVehicleId || !v.driverMobile) return { ok: false, reason: "driver_mobile", message: "Choose a driver to ring." };
+  if (!v.fleetVehicleId && !v.driverMobile) return { ok: false, reason: "driver_mobile", message: "Choose a driver to ring." };
+  // BIDDING IS THE ONLY FORMAT (owner 2026-12-16): a picked bid writes the agreed fare, so the agreed-fare mode must be on.
+  const agree = await agreedFareModeOnServer();
+  if (!agree) return { ok: false, reason: "bidding_off", message: "Bidding needs the Agreed fare mode (Admin -> Saved Routes). It is OFF, so nobody can be sent this request." };
   try {
     const [isCustomer, isDriver] = await Promise.all([mobileHasRoleAccount(v.customerMobile, "customer"), mobileHasRoleAccount(v.customerMobile, "driver")]);
     if (isDriver && !isCustomer) return { ok: false, reason: "number_is_driver", message: "That number belongs to a Driver, so it cannot be booked as a customer." };
@@ -1903,20 +1908,40 @@ exports.adminRingDriver = onCall({ region: "asia-south1", timeoutSeconds: 60 }, 
     console.error("[adminRingDriver] role lookup failed:", e.message);
     return { ok: false, reason: "lookup_failed", message: "Could not check the number -- try again." };
   }
-  const driverSnap = await db.collection("drivers").doc(v.driverMobile).get();
-  const driver = driverSnap.exists ? driverSnap.data() : null;
-  const ongoing = driver ? (await db.collection("bookings").where("driverMobile", "==", v.driverMobile).where("status", "==", "Ongoing").get()).docs.map((d) => d.data()) : [];
-  const conflict = driver ? hasLoadConflict({ scheduledFor: v.scheduledFor }, ongoing, notificationLockHours(Number(driver.vehicleSpec?.capacityKg) || 0)) : false;
-  const block = driverBlockReason(driver, conflict);
-  if (block) return { ok: false, reason: block, message: "That driver cannot be rung (" + block.replace(/^driver_/, "").replace(/_/g, " ") + ")." };
-  if (!driver.fcmToken) return { ok: false, reason: "no_push_token", message: "This driver's phone has no push token (the app was not opened since install, or he logged out), so it cannot ring. Call him instead." };
+  // WHO is rung: an ordinary driver (his own phone), or the OWNER of ONE transporter vehicle (owner 2026-12-16). Either way the request is a bidding load (adminBooking.js).
+  let driver = null, ringMobile = v.driverMobile, ring = null, ongoing = [], fleetOngoing = [], fleetVehicle = null;
+  if (v.fleetVehicleId) {
+    const [vSnap, pSnap] = await Promise.all([db.collection("fleetVehicles").doc(v.fleetVehicleId).get(), db.collection("fleetVehiclePrivate").doc(v.fleetVehicleId).get()]);
+    const vehicle = vSnap.exists ? vSnap.data() : null, priv = pSnap.exists ? pSnap.data() : null;
+    const ownerSnap = vehicle && vehicle.ownerMobile ? await db.collection("drivers").doc(vehicle.ownerMobile).get() : null;
+    const owner = ownerSnap && ownerSnap.exists ? ownerSnap.data() : null;
+    let conflict = false;
+    if (vehicle && owner) {
+      fleetOngoing = (await db.collection("bookings").where("fleetVehicleId", "==", v.fleetVehicleId).where("status", "==", "Ongoing").get()).docs.map((d) => d.data());
+      conflict = hasLoadConflict({ scheduledFor: v.scheduledFor }, fleetOngoing, notificationLockHours(Number(vehicle.capacityKg) || 0));
+    }
+    let fblock = fleetBlockReason(vehicle, priv, owner, conflict);
+    if (!fblock && [vehicle.ownerMobile, fleetCleanMobile(priv.driverMobile)].includes(v.customerMobile)) fblock = "same_number";
+    if (fblock) return { ok: false, reason: fblock, message: "That vehicle cannot be sent this request (" + fblock.replace(/^(driver|vehicle)_/, "").replace(/_/g, " ") + ")." };
+    driver = owner; ringMobile = vehicle.ownerMobile; fleetVehicle = { id: v.fleetVehicleId, ...vehicle };
+    ring = { mobile: ringMobile, vehicleId: v.fleetVehicleId };
+  } else {
+    const driverSnap = await db.collection("drivers").doc(v.driverMobile).get();
+    driver = driverSnap.exists ? driverSnap.data() : null;
+    ongoing = driver ? (await db.collection("bookings").where("driverMobile", "==", v.driverMobile).where("status", "==", "Ongoing").get()).docs.map((d) => d.data()) : [];
+    const conflict = driver ? hasLoadConflict({ scheduledFor: v.scheduledFor }, ongoing, notificationLockHours(Number(driver.vehicleSpec?.capacityKg) || 0)) : false;
+    const block = driverBlockReason(driver, conflict);
+    if (block) return { ok: false, reason: block, message: "That driver cannot be sent this request (" + block.replace(/^driver_/, "").replace(/_/g, " ") + ")." };
+    ring = { mobile: v.driverMobile, vehicleId: null };
+  }
+  if (!driver.fcmToken) return { ok: false, reason: "no_push_token", message: "This phone has no push token (the app was not opened since install, or he logged out), so it cannot ring. Call him instead." };
 
   const stamp = FieldValue.serverTimestamp();
-  const doc = buildAdminRingDoc(v, stamp, await agreedFareModeOnServer());
+  const doc = buildAdminRingDoc(v, stamp, agree, ring);
   // Would the driver's own app list this load, and would the normal ring pick him? One rule for both (tripLock.js). The app-open test is done separately below.
   const mine = [...ongoing];
-  const verdict = evaluateNewLoadDriver(driver, { ...doc, createdAt: null, pendingDriverName: null }, { mine, hasLoadConflict, notificationLockHours, haversineKm, isAppOpen: () => false, fleetVehicles: [], fleetMine: () => [] });
-  if (!verdict.ok) return { ok: false, reason: "not_in_ring_rule", message: "He would not see this load in his app, so a ring would do nothing (" + String(verdict.reason || "rule").slice(0, 160) + "). Use Book instead, or pick a driver the list says is on duty, near and in this category." };
+  const verdict = evaluateNewLoadDriver(driver, { ...doc, createdAt: null, pendingDriverName: null }, { mine, hasLoadConflict, notificationLockHours, haversineKm, isAppOpen: () => false, fleetVehicles: fleetVehicle ? [fleetVehicle] : [], fleetMine: () => fleetOngoing });
+  if (!verdict.ok) return { ok: false, reason: "not_in_ring_rule", message: "He would not see this load in his app, so a ring would do nothing (" + String(verdict.reason || "rule").slice(0, 160) + "). Call him instead, or pick one the list says is on duty, near and in this category." };
   const appOpen = isAppOpenNow(driver, Date.now());
 
   let bookingId = null;
@@ -1934,7 +1959,7 @@ exports.adminRingDriver = onCall({ region: "asia-south1", timeoutSeconds: 60 }, 
   const load = { ...doc, createdAt: null, acceptedAt: null, adminBookedAt: null };
   try {
     // Open it to the pool; the broadcast trigger already ran on the placeholder at creation (it fires once, on create) and rang nobody.
-    await ref.update({ pendingDriverName: null, ...(appOpen ? {} : { ringTargets: [v.driverMobile], ringDeliveredCount: 0 }) });
+    await ref.update({ pendingDriverName: null, ...(appOpen ? {} : { ringTargets: [ringMobile], ringDeliveredCount: 0 }) });
   } catch (e) {
     console.error("[adminRingDriver] opening the request failed:", e.message);
     await ref.delete().catch(() => {});
@@ -1943,14 +1968,14 @@ exports.adminRingDriver = onCall({ region: "asia-south1", timeoutSeconds: 60 }, 
   if (appOpen) return { ok: true, bookingId, rung: false, appOpen: true };
   try {
     const ackKey = crypto.randomBytes(12).toString("hex");
-    await db.collection("ringDeliveries").doc(`${bookingId}_${v.driverMobile}`).set({ bookingId, driverMobile: v.driverMobile, key: ackKey, sentAt: Date.now(), attempts: 1, ackAt: null }).catch((e) => console.error("[adminRingDriver] ringDeliveries", e.message));
+    await db.collection("ringDeliveries").doc(`${bookingId}_${ringMobile}`).set({ bookingId, driverMobile: ringMobile, key: ackKey, sentAt: Date.now(), attempts: 1, ackAt: null }).catch((e) => console.error("[adminRingDriver] ringDeliveries", e.message));
     await Promise.all([
-      sendDirectRequestAlert(driver.fcmToken, load, bookingId, v.driverMobile),
-      sendDirectRequestRingAlert(driver.fcmToken, load, bookingId, v.driverMobile, ackKey),
+      sendDirectRequestAlert(driver.fcmToken, load, bookingId, ringMobile),
+      sendDirectRequestRingAlert(driver.fcmToken, load, bookingId, ringMobile, ackKey),
     ]);
     await sleep(WATCHER_BACKUP_DELAY_MS);
   } finally {
-    await ref.update({ alertedDriverMobiles: [v.driverMobile] }).catch((e) => console.error("[adminRingDriver] alertedDriverMobiles", e.message));
+    await ref.update({ alertedDriverMobiles: [ringMobile] }).catch((e) => console.error("[adminRingDriver] alertedDriverMobiles", e.message));
   }
   return { ok: true, bookingId, rung: true, appOpen: false };
 });

@@ -383,6 +383,13 @@ export async function acceptBidCall(bookingId, driverMobile) {
   try { return (await httpsCallable(functions, "acceptBid")({ bookingId, driverMobile })).data; }
   catch (e) { console.error("[acceptBid] callable failed", e); return { ok: false, reason: "error" }; }
 }
+// ADMIN PICKS A BID (owner 2026-12-16): Admin-only, ONLY on a request Admin itself sent from Book for a customer (the server refuses a customer's own booking). Never throws: { ok, fare?, reason? }.
+export async function adminAcceptBidCall(bookingId, driverMobile) {
+  const functions = functionsByRole[activeRole];
+  if (!functions) return { ok: false, reason: "not_configured" };
+  try { return (await httpsCallable(functions, "adminAcceptBid")({ bookingId, driverMobile })).data; }
+  catch (e) { console.error("[adminAcceptBid] callable failed", e); return { ok: false, reason: "error" }; }
+}
 // CALL FIRST (owner 2026-12-13): tells the server that this person tapped Call on the agreed-fare screen, which unlocks the fare box on both phones. Best effort: never throws.
 export async function markFareCallCall(bookingId) {
   const functions = functionsByRole[activeRole];

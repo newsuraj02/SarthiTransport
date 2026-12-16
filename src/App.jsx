@@ -50,7 +50,7 @@ import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessag
 // AGREED FARE (owner 2026-12-12, contract N87): fares are hidden, the customer / driver enter the fare agreed on a call, then the OTP opens.
 import { applyAgreedFareMode, agreedFareModeOn, agreeFareNeeded } from "./agreedFareRules.js";
 import { AgreeFare } from "./AgreeFare.jsx";
-import { biddingModeOn, isBidLoad, myBidFor } from "./biddingRules.js";
+import { biddingModeOn, isBidLoad, myBidFor, isAdminRingBidForOther } from "./biddingRules.js";
 import { BidBox, BidWaiting, BidLostToast, BidsPanel } from "./BidUI.jsx";
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { RATE_TOOLS_ACTIVE } from "./rateTools.js";
@@ -9680,12 +9680,13 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
   // driverRespondBooking) naturally drops it out of this list on the next
   // render via isDriverBroadcastEligible's own declinedBy check.
   const broadcastBookings = bookings
-    .filter((b) => b.status === "AwaitingDriver" && !b.pendingDriverName && (driver.fleetOwner
+    .filter((b) => b.status === "AwaitingDriver" && !b.pendingDriverName && !isAdminRingBidForOther(b, driver.mobile) && (driver.fleetOwner
       ? fleetPseudoDrivers(driver, fleetVehicles).some((pv) => isDriverBroadcastEligible(pv, b, vehicleTypes, bookings, fareTiers, lang)) // a fleet owner sees a load when ANY free vehicle fits (owner 2026-11-08)
       : isDriverBroadcastEligible(driver, b, vehicleTypes, bookings, fareTiers, lang)))
     .sort((a, b) => haversineKm(driver.lastKnownLocation?.lat, driver.lastKnownLocation?.lng, a.pickupLat, a.pickupLng)
       - haversineKm(driver.lastKnownLocation?.lat, driver.lastKnownLocation?.lng, b.pickupLat, b.pickupLng));
-  const fleetFreeFor = (b) => (driver.fleetOwner ? freeFleetVehiclesFor(driver, fleetVehicles, b, vehicleTypes, bookings, fareTiers, lang) : []);
+  // A request Admin sent for ONE transporter vehicle (owner 2026-12-16) can be bid on only with that vehicle.
+  const fleetFreeFor = (b) => (driver.fleetOwner ? freeFleetVehiclesFor(driver, fleetVehicles, b, vehicleTypes, bookings, fareTiers, lang).filter((pv) => !b.adminRingFleetVehicleId || pv.fleetVehicleId === b.adminRingFleetVehicleId) : []);
   const [respondingBroadcastId, setRespondingBroadcastId] = useState(null);
   const [broadcastError, setBroadcastError] = useState("");
   const respondToBroadcast = (bookingId, accept, opts = null) => {
@@ -11529,7 +11530,7 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
   // last opened, and a wallet below the minimum (1). Read-only: it only READS what the screens already hold (the load filter is the same one DriverHome uses). Needs the native badge plugin.
   const [earningsSeenAt, setEarningsSeenAt] = usePersistedState(`sarthi_earningsSeen_${driver.mobile}`, 0);
   useEffect(() => { if (tab === "history" || !earningsSeenAt) setEarningsSeenAt(Date.now()); }, [tab, earningsSeenAt]); // first run = baseline, so old trips never count
-  const badgeNewLoads = bookings.filter((b) => b.status === "AwaitingDriver" && !b.pendingDriverName && (driver.fleetOwner
+  const badgeNewLoads = bookings.filter((b) => b.status === "AwaitingDriver" && !b.pendingDriverName && !isAdminRingBidForOther(b, driver.mobile) && (driver.fleetOwner
     ? fleetPseudoDrivers(driver, fleetVehicles).some((pv) => isDriverBroadcastEligible(pv, b, vehicleTypes, bookings, fareTiers, lang))
     : isDriverBroadcastEligible(driver, b, vehicleTypes, bookings, fareTiers, lang))).length;
   // The SAME numbers are shown inside the app (owner 2026-11-25, "number needs to be inside the app too wherever the notification is"): My Profile (KYC), My Trips (earnings), the My Wallet
@@ -13577,3 +13578,6 @@ export default function App() {
     </div>
   );
 }
+
+// The Admin "Book for a customer" sheet hides drivers / vehicles that are busy (owner 2026-12-16). Kept out of the driver-availability block on purpose: the invariants copy that block as plain code.
+export { findDriverLoadConflict };

@@ -139,7 +139,12 @@ function buildAdminBookingDoc(v, driver, stamp, fleet = null, agree = false) {
 // placeholder ONLY while the document is created, so the new-load broadcast trigger (which skips a booking with a pendingDriverName) rings nobody else; the callable clears it
 // right away. `adminRing` makes the escalation job leave it alone (no wider rounds), `adminRingMobile` says who was rung.
 const ADMIN_RING_PLACEHOLDER = "admin-ring";
-function buildAdminRingDoc(v, stamp, agree = false) {
+// BIDDING IS THE ONLY FORMAT (owner 2026-12-16: "ordinary driver follows the same bidding format only"): a ringed request is ALWAYS a bidding load (`bidding: true`, no fare, the hidden
+// systemFare, `bidCount: 0`). `ring` = { mobile, vehicleId } says WHO is rung: an ordinary driver's own mobile, or a transporter's OWNER mobile plus the ONE vehicle Admin picked
+// (`adminRingFleetVehicleId`). Only that person may bid (planSubmitBid, with that vehicle), nobody else sees the request in his list, and Admin -- or the customer, if he has the app --
+// picks the bid (adminAcceptBid / acceptBid). Needs the agreed-fare mode, because the picked bid writes the agreed fare (the callable refuses to ring when it is off).
+function buildAdminRingDoc(v, stamp, agree = false, ring = null) {
+  const who = ring || { mobile: v.driverMobile, vehicleId: null };
   return {
     pickup: v.pickup, drop: v.drop, vehicle: null,
     tierMaxKg: v.tierMaxKg,
@@ -158,7 +163,9 @@ function buildAdminRingDoc(v, stamp, agree = false) {
     pickupPlaceId: v.pickupPlaceId, dropPlaceId: v.dropPlaceId, placeLang: v.placeLang,
     driverLocation: null,
     adminBooked: true, paymentBy: "customer", adminBookedAt: stamp,
-    adminRing: true, adminRingMobile: v.driverMobile,
+    adminRing: true, adminRingMobile: who.mobile,
+    bidding: true, bidCount: 0,
+    ...(who.vehicleId ? { adminRingFleetVehicleId: who.vehicleId } : {}),
   };
 }
 
