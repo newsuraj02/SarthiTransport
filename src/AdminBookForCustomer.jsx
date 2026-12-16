@@ -259,7 +259,7 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
     return { e, st, active: !!st && ["ringing", "bids", "accepted", "enroute", "active"].includes(st.key) }; // while a request is live for him there is no second Send
   };
   const sendButton = (target) => !sendState(target.key).active && (
-    <button type="button" data-admin-ring-btn onClick={() => { setConfirming(target); setError(""); }} className="px-3 py-2.5 rounded-lg text-xs font-extrabold" style={{ background: C.marigold, color: C.ink }}>{T(lang, "Send", "भेजें", "पाठवा")}</button>
+    <button type="button" data-admin-ring-btn onClick={() => { setConfirming(target); setError(""); }} className="px-3 py-2.5 rounded-lg text-xs font-extrabold" style={{ background: C.marigold, color: C.ink }}>{T(lang, "Ring", "रिंग", "रिंग")}</button>
   );
   const sendDetails = (target) => {
     const { e, st } = sendState(target.key);
@@ -285,7 +285,7 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
                 `${customerName.trim()} (${customerMobile}) साठी ही विनंती ${confirming.name} ला पाठवायची? त्याच्या फोनवर रिंग वाजेल, तो भाडे पाठवेल आणि तुम्ही येथून एक निवडाल. इतर कोणाला दिसणार नाही.`)}
             </div>
             <div className="flex gap-2">
-              <button type="button" disabled={working} data-admin-book-confirm-yes onClick={doSend} className="flex-1 rounded-lg py-2 text-xs font-extrabold" style={{ background: working ? "#E5EAF2" : C.success, color: working ? "#9AA3B0" : "#fff" }}>{working ? T(lang, "Sending…", "भेज रहे हैं…", "पाठवत आहे…") : T(lang, "Yes, send", "हाँ, भेजें", "होय, पाठवा")}</button>
+              <button type="button" disabled={working} data-admin-book-confirm-yes onClick={doSend} className="flex-1 rounded-lg py-2 text-xs font-extrabold" style={{ background: working ? "#E5EAF2" : C.success, color: working ? "#9AA3B0" : "#fff" }}>{working ? T(lang, "Ringing…", "रिंग हो रही है…", "रिंग होत आहे…") : T(lang, "Yes, ring", "हाँ, रिंग करें", "होय, रिंग करा")}</button>
               <button type="button" disabled={working} onClick={() => setConfirming(null)} className="flex-1 rounded-lg py-2 text-xs font-extrabold" style={{ background: C.bg, color: C.ink, border: `1px solid ${C.line}` }}>{T(lang, "Cancel", "रद्द करें", "रद्द करा")}</button>
             </div>
           </div>
@@ -353,7 +353,7 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
           {chosen && !placesReady && <p data-admin-book-places-wait className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{T(lang, "Choose Pickup and Drop from the suggestions to see the drivers.", "ड्राइवर देखने के लिए सुझावों में से पिकअप और ड्रॉप चुनें।", "ड्रायव्हर पाहण्यासाठी सूचनांमधून पिकअप आणि ड्रॉप निवडा.")}</p>}
           {ready && (
             <div data-admin-book-drivers className="space-y-1.5">
-              <div className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{T(lang, `Drivers (${rows.length}) — call, then Send`, `ड्राइवर (${rows.length}) — फ़ोन करें, फिर भेजें`, `ड्रायव्हर (${rows.length}) — फोन करा, मग पाठवा`)}</div>
+              <div className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{T(lang, `Drivers (${rows.length}) — call, then Ring`, `ड्राइवर (${rows.length}) — फ़ोन करें, फिर रिंग करें`, `ड्रायव्हर (${rows.length}) — फोन करा, मग रिंग करा`)}</div>
               {rows.length === 0 && fleetRows.length === 0 && <p className="text-xs text-center py-3" style={{ color: C.inkSoft }}>{T(lang, "No free Approved driver in this category.", "इस श्रेणी में कोई खाली अप्रूव्ड ड्राइवर नहीं।", "या श्रेणीत कोणताही रिकामा मंजूर ड्रायव्हर नाही.")}</p>}
               {rows.map(({ d, kmAway }) => {
                 const g = gpsStatus(d, lang);
@@ -383,7 +383,7 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
           )}
           {ready && fleetRows.length > 0 && (
             <div data-admin-book-fleet className="space-y-1.5">
-              <div className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{T(lang, `Transporters' vehicles (${fleetRows.length}) — call the owner or the driver, then Send`, `ट्रांसपोर्टर की गाड़ियाँ (${fleetRows.length}) — मालिक या ड्राइवर को फ़ोन करें, फिर भेजें`, `ट्रान्सपोर्टरची वाहने (${fleetRows.length}) — मालक किंवा ड्रायव्हरला फोन करा, मग पाठवा`)}</div>
+              <div className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{T(lang, `Transporters' vehicles (${fleetRows.length}) — call the owner or the driver, then Ring`, `ट्रांसपोर्टर की गाड़ियाँ (${fleetRows.length}) — मालिक या ड्राइवर को फ़ोन करें, फिर रिंग करें`, `ट्रान्सपोर्टरची वाहने (${fleetRows.length}) — मालक किंवा ड्रायव्हरला फोन करा, मग रिंग करा`)}</div>
               {fleetRows.map(({ v, owner, priv }) => {
                 const target = { key: `fv:${v.id}`, mobile: owner.mobile, fleetVehicleId: v.id, name: `${priv.vehicleNumber || v.vehicleName} (${owner.name || owner.mobile})` };
                 return (
