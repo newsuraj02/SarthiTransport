@@ -26,6 +26,14 @@ export function flowGroupKey(ctx) {
 // The furthest step reached, in order (a later stage never goes back to an earlier one inside a session).
 export const FLOW_STAGES = ["opened", "vehicle", "pickup", "drop", "day", "book_tapped", "booked"];
 const stageRank = (s) => Math.max(0, FLOW_STAGES.indexOf(s));
+// The try that got FURTHEST (owner 2026-12-16: "narrow down all the attempts in one which reach the furthest"): the highest stage, a booked try counts as the furthest of all,
+// and on a tie the newest activity. Returns null for no tries.
+export const furthestTry = (tries) => {
+  const rank = (t) => (t && (t.booked || t.stage === "booked") ? FLOW_STAGES.length : stageRank(t && t.stage));
+  let best = null;
+  (tries || []).forEach((t) => { if (t && (!best || rank(t) > rank(best) || (rank(t) === rank(best) && (Number(t.lastAt) || 0) > (Number(best.lastAt) || 0)))) best = t; });
+  return best;
+};
 
 const squash = (v, n) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, n);
 
@@ -78,7 +86,7 @@ export function groupSessionsByCustomer(sessions, groupKey = null, now = Date.no
     tries.sort((a, b) => (Number(b.lastAt) || 0) - (Number(a.lastAt) || 0));
     const named = tries.find((t) => t.customerName);
     out.push({
-      mobile, name: named ? named.customerName : "", tries, lastAt: Number(tries[0].lastAt) || 0, latest: tries[0],
+      mobile, name: named ? named.customerName : "", tries, lastAt: Number(tries[0].lastAt) || 0, latest: tries[0], best: furthestTry(tries),
       booked: tries.filter((t) => flowStatus(t, now) === "booked").length, notFinished: tries.filter((t) => flowStatus(t, now) === "abandoned").length,
     });
   });
@@ -121,7 +129,8 @@ export const calledAdmin = (session) => !!(session && (session.events || []).som
 export function bookingPrefillFromTries(customer) {
   const tries = (customer && customer.tries) || [];
   const filled = (t) => !!(t && (t.pickup || t.drop || t.categoryKg));
-  const t = tries.find((x) => filled(x) && !(x.booked || x.stage === "booked")) || tries.find(filled) || tries[0] || {};
+  // the furthest try that is not booked yet and has anything filled (owner 2026-12-16: the Admin screen shows one try per customer -- the one that got furthest)
+  const t = furthestTry(tries.filter((x) => filled(x) && !(x.booked || x.stage === "booked"))) || furthestTry(tries.filter(filled)) || tries[0] || {};
   return {
     mobile: String((customer && customer.mobile) || ""), name: String((customer && customer.name) || ""),
     pickup: t.pickup || "", drop: t.drop || "", categoryKg: t.categoryKg == null ? null : Number(t.categoryKg),

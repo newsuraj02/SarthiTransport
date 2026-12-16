@@ -1355,3 +1355,8 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-15 -- Driver bid label blinks slowly (owner 2026-12-15)
 - changed (3): code:CLAUDE.md, code:src/BidUI.jsx#BidBox, code:src/index.css
+
+## 2026-12-16 -- Customer activity shows one try per customer, the furthest; no try counts / not-finished labels (owner 2026-12-16)
+- changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminCustomerFlow.jsx#imports, code:src/AdminCustomerFlow.jsx#AdminCustomerFlow, code:src/customerFlow.js#groupSessionsByCustomer, code:src/customerFlow.js#bookingPrefillFromTries
+- added (2): code:src/AdminCustomerFlow.jsx#stagePillMeta, code:src/customerFlow.js#furthestTry
+- removed (1): code:src/AdminCustomerFlow.jsx#STATUS_META

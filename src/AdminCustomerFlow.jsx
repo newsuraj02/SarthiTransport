@@ -2,13 +2,13 @@
 // Current Return, Advance, Advance Return) ... unfinished attempts, even a single tap on any of the screen ... track the Customer screen end to end").
 // Reads the `customerFlow` sessions the customers' apps write (src/customerFlow.js). Four tabs = the four categories; every session shows who it is (name + a Call button),
 // how far they got (vehicle / Pickup / Drop / day / Book tapped / Booked), whether it is still going, finished or abandoned, and -- behind the arrow -- the whole timeline of taps
-// and steps. ONE ENTRY PER CUSTOMER (owner 2026-11-12: "a single entry for every customer and all the tries inside it"): the customer's tries (sessions) are listed INSIDE their one entry;
-// one customer open at a time, and one try's timeline open at a time, like the Customer / Driver lists.
+// and steps. ONE ENTRY PER CUSTOMER, ONE TRY PER ENTRY (owner 2026-12-16: "all the attempts, failed, etc removed and narrow down all the attempts in one which reach the furthest"):
+// a customer's entry shows only the try that got furthest (`best`) -- no try counts, no "not finished" / failed labels, no list of tries; one customer open at a time.
 import { useBackHandler } from "./backButton.js";
 import React, { useMemo, useState } from "react";
 import { Phone, ChevronDown, Trash2 } from "lucide-react";
 import { C, vehicleCategoryText } from "./App.jsx";
-import { FLOW_GROUP_KEYS, flowStatus, groupSessionsByCustomer, calledAdmin, bookingPrefillFromTries, conciseTimeline } from "./customerFlow.js";
+import { FLOW_GROUP_KEYS, groupSessionsByCustomer, calledAdmin, bookingPrefillFromTries, conciseTimeline } from "./customerFlow.js";
 import AdminSwitchRole from "./AdminSwitchRole.jsx";
 import { ListSearchBox, noMatchText } from "./AdminSearchableList.jsx";
 import { needsListSearch, filterByQuery } from "./adminListSearch.js";
@@ -33,18 +33,14 @@ const EVENT_TEXT = {
   pickup_typed: ["Pickup typed", "पिकअप लिखा", "पिकअप टाइप"], drop_typed: ["Drop typed", "ड्रॉप लिखा", "ड्रॉप टाइप"], day: ["Day", "दिन", "दिवस"], round_trip: ["Round trip", "राउंड ट्रिप", "राउंड ट्रिप"],
   book_tap: ["Book now", "बुक नाउ", "बुक नाउ"], book_error: ["Error", "त्रुटि", "त्रुटी"], booked: ["Booked", "बुक हुआ", "बुक झाले"],
 };
-const STATUS_META = {
-  booked: { en: "Booked", hi: "बुक हुआ", mr: "बुक झाले", bg: "#00A854", fg: "#FFFFFF" },
-  active: { en: "Active now", hi: "अभी चालू", mr: "आत्ता सुरू", bg: "#0052CC", fg: "#FFFFFF" },
-  abandoned: { en: "Not finished", hi: "अधूरा छोड़ा", mr: "अपूर्ण सोडले", bg: "#E89828", fg: "#FFFFFF" },
-};
+// The stage pill: green once the customer booked, blue for everything else (the furthest step reached, in words) -- no "Not finished" / "Active now" labels any more.
+const stagePillMeta = (stage) => (stage === "booked" ? { bg: "#00A854", fg: "#FFFFFF" } : { bg: "#0052CC", fg: "#FFFFFF" });
 
 export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor, onDeleteSessions, onClose }) {
   useBackHandler(true, onClose, 20); // Android Back = Close (owner 2026-11-13)
   const [tab, setTab] = useState("all");           // all | current | currentReturn | advance | advanceReturn
   const [range, setRange] = useState("7d");        // today | 7d | all (of the newest sessions loaded)
   const [openMobile, setOpenMobile] = useState(null);   // the one customer entry that is open
-  const [openTry, setOpenTry] = useState(null);         // the one try (session) whose timeline is open
   const [confirmDelete, setConfirmDelete] = useState(null); // mobile of the customer entry whose Delete is waiting for its second tap
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -66,78 +62,57 @@ export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor,
   const list = perTab[tab] || [];
   const searchBar = needsListSearch(list.length);
   const shownList = searchBar ? filterByQuery(list, q, (c) => [c.name, c.mobile].filter(Boolean).join(" ")) : list; // the search looks through ALL customers, not only the newest 100
-  const totals = { booked: 0, abandoned: 0, active: 0 };
-  list.forEach((c) => c.tries.forEach((t) => { totals[flowStatus(t, now)] += 1; }));
   // The booking a "Booked" try turned into: the same customer's booking created during / just after it.
   const bookingOf = (s) => (bookings || []).find((b) => b.customerMobile === s.customerMobile && createdMs(b) >= (Number(s.startedAt) || 0) - 5000 && createdMs(b) <= (Number(s.lastAt) || 0) + 120000) || null;
-  const pill = (st) => { const meta = STATUS_META[st]; return <span data-flow-status-pill className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={{ background: meta.bg, color: meta.fg }}>{T(lang, meta.en, meta.hi, meta.mr)}</span>; };
+  const stagePill = (stage) => { const meta = stagePillMeta(stage); const st = STAGE_TEXT[stage] || STAGE_TEXT.opened; return <span data-flow-stage-pill className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={{ background: meta.bg, color: meta.fg }}>{T(lang, st[0], st[1], st[2])}</span>; };
 
-  // ONE TRY inside a customer's entry
-  const tryRow = (s, n) => {
-    const st = flowStatus(s, now), open = openTry === s.id;
-    const stage = STAGE_TEXT[s.stage] || STAGE_TEXT.opened;
-    const bk = st === "booked" ? bookingOf(s) : null;
+  // The ONE try shown for a customer: the one that got furthest -- what they chose, and the short timeline.
+  const bestDetails = (s) => {
+    const bk = s.stage === "booked" || s.booked ? bookingOf(s) : null;
     return (
-      <div key={s.id} data-flow-session={s.id} data-flow-status={st} className="rounded-lg" style={{ background: C.bg, border: `1px solid ${C.line}` }}>
-        <button type="button" data-flow-try-toggle aria-expanded={open} onClick={() => setOpenTry(open ? null : s.id)} className="w-full text-left p-2.5 flex items-center gap-2">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="text-[11px] font-extrabold" style={{ color: C.ink }}>{T(lang, "Try", "कोशिश", "प्रयत्न")} {n}</span>
-              <span data-flow-try-category className="rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={{ background: "rgba(0,82,204,0.10)", color: C.navy }}>{titles[s.group] || s.group}</span>
-              {pill(st)}
-            </div>
-            <div className="text-[11px] mt-0.5" style={{ color: C.inkSoft }}>{T(lang, stage[0], stage[1], stage[2])} · {dayClock(s.lastAt)} · {conciseTimeline(s.events).length} {T(lang, "steps", "स्टेप", "स्टेप")}{bk ? ` · ${bk.status}` : ""}</div>
-          </div>
-          <ChevronDown size={14} className="shrink-0" style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
-        </button>
-        {open && (
-          <div data-flow-details className="px-2.5 pb-2.5 space-y-2" style={{ borderTop: `1px solid ${C.line}` }}>
-            <div className="pt-2 text-[11px] space-y-0.5" style={{ color: C.ink }}>
-              <div><b>{T(lang, "Booking type", "बुकिंग प्रकार", "बुकिंग प्रकार")}:</b> {titles[s.group] || s.group}</div>
-              {s.categoryKg ? <div data-flow-vehicle-category><b>{T(lang, "Vehicle category", "गाड़ी की श्रेणी", "वाहन श्रेणी")}:</b> {vehicleCategoryText(Math.min(Number(s.categoryKg), 35000), lang)}</div> : null}
-              {s.pickup && <div><b>{T(lang, "Pickup", "पिकअप", "पिकअप")}:</b> {s.pickup}</div>}
-              {s.drop && <div><b>{T(lang, "Drop", "ड्रॉप", "ड्रॉप")}:</b> {s.drop}</div>}
-              {s.scheduledFor && <div><b>{T(lang, "Day", "दिन", "दिवस")}:</b> {s.scheduledFor}</div>}
-              <div><b>{T(lang, "Started", "शुरू", "सुरू")}:</b> {dayClock(s.startedAt)}</div>
-            </div>
-            <div data-flow-timeline className="rounded-lg p-2 space-y-1" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
-              {conciseTimeline(s.events).map((ev, i) => {
-                const lab = EVENT_TEXT[ev.e] || [ev.e, ev.e, ev.e];
-                return (
-                  <div key={i} className="flex gap-2 text-[11px] leading-snug">
-                    <span className="shrink-0 font-mono" style={{ color: C.inkSoft }}>{clock(ev.t)}</span>
-                    <span className="shrink-0 font-extrabold" style={{ color: ev.e === "book_error" ? C.safety : ev.e === "booked" ? C.success : C.navy }}>{T(lang, lab[0], lab[1], lab[2])}</span>
-                    <span className="min-w-0 break-words" style={{ color: C.ink }}>{ev.d}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+      <div data-flow-details className="px-3 pb-3 space-y-2" style={{ borderTop: `1px solid ${C.line}` }}>
+        <div className="pt-2 text-[11px] space-y-0.5" style={{ color: C.ink }}>
+          <div><b>{T(lang, "Booking type", "बुकिंग प्रकार", "बुकिंग प्रकार")}:</b> {titles[s.group] || s.group}</div>
+          {s.categoryKg ? <div data-flow-vehicle-category><b>{T(lang, "Vehicle category", "गाड़ी की श्रेणी", "वाहन श्रेणी")}:</b> {vehicleCategoryText(Math.min(Number(s.categoryKg), 35000), lang)}</div> : null}
+          {s.pickup && <div><b>{T(lang, "Pickup", "पिकअप", "पिकअप")}:</b> {s.pickup}</div>}
+          {s.drop && <div><b>{T(lang, "Drop", "ड्रॉप", "ड्रॉप")}:</b> {s.drop}</div>}
+          {s.scheduledFor && <div><b>{T(lang, "Day", "दिन", "दिवस")}:</b> {s.scheduledFor}</div>}
+          {bk && <div><b>{T(lang, "Booking", "बुकिंग", "बुकिंग")}:</b> {bk.status}</div>}
+          <div><b>{T(lang, "Last activity", "आखिरी गतिविधि", "शेवटची हालचाल")}:</b> {dayClock(s.lastAt)}</div>
+        </div>
+        <div data-flow-timeline className="rounded-lg p-2 space-y-1" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
+          {conciseTimeline(s.events).map((ev, i) => {
+            const lab = EVENT_TEXT[ev.e] || [ev.e, ev.e, ev.e];
+            return (
+              <div key={i} className="flex gap-2 text-[11px] leading-snug">
+                <span className="shrink-0 font-mono" style={{ color: C.inkSoft }}>{clock(ev.t)}</span>
+                <span className="shrink-0 font-extrabold" style={{ color: ev.e === "book_error" ? C.safety : ev.e === "booked" ? C.success : C.navy }}>{T(lang, lab[0], lab[1], lab[2])}</span>
+                <span className="min-w-0 break-words" style={{ color: C.ink }}>{ev.d}</span>
+              </div>
+            );
+          })}
+        </div>
       </div>
     );
   };
 
   // ONE ENTRY PER CUSTOMER
   const customerRow = (c) => {
-    const open = openMobile === c.mobile, st = flowStatus(c.latest, now);
+    const open = openMobile === c.mobile, best = c.best || c.latest;
     return (
       <div key={c.mobile} data-flow-customer={c.mobile} className="rounded-xl overflow-hidden" style={{ background: C.paper, border: `2px solid ${C.line}` }}>
         <div className="p-3 flex items-center gap-2.5">
           <div className="flex-1 min-w-0">
             <div data-flow-customer-name className="text-sm font-extrabold break-words min-w-0" style={{ color: C.ink }}>{c.name || T(lang, "Customer", "ग्राहक", "ग्राहक")}</div>
             <div data-flow-customer-tags className="flex items-center gap-1.5 flex-wrap mt-0.5">
-              {pill(st)}
+              {stagePill(best.stage)}
               {c.tries.some((t) => calledAdmin(t)) && <span data-flow-called-badge className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={{ background: "#FFF4D6", color: C.marigoldDeep, border: `1px solid ${C.marigold}` }}>📞 {T(lang, "Tapped Call", "कॉल दबाया", "कॉल दाबले")}</span>}
             </div>
             <div className="text-[11px] font-semibold" style={{ color: C.inkSoft }}>{c.mobile}</div>
             {(() => { const pf = bookingPrefillFromTries(c); return pf.categoryKg ? <div data-flow-customer-vehicle className="text-[11px] font-bold" style={{ color: C.navy }}>🚚 {vehicleCategoryText(Math.min(pf.categoryKg, 35000), lang)}</div> : null; })()}
-            <div data-flow-customer-summary className="text-[11px]" style={{ color: C.inkSoft }}>
-              {c.tries.length} {T(lang, c.tries.length === 1 ? "try" : "tries", "कोशिशें", "प्रयत्न")} · {c.booked} {T(lang, "booked", "बुक", "बुक")} · {c.notFinished} {T(lang, "not finished", "अधूरी", "अपूर्ण")} · {dayClock(c.lastAt)}
-            </div>
           </div>
           <a href={`tel:+91${c.mobile}`} data-flow-call className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: C.success, color: "#FFFFFF" }} aria-label="Call"><Phone size={16} /></a>
-          <button type="button" data-flow-toggle aria-expanded={open} onClick={() => { setOpenMobile(open ? null : c.mobile); setOpenTry(null); }} className="shrink-0 p-2 rounded-lg" style={{ background: C.bg, border: `1px solid ${C.line}` }} aria-label="Details">
+          <button type="button" data-flow-toggle aria-expanded={open} onClick={() => setOpenMobile(open ? null : c.mobile)} className="shrink-0 p-2 rounded-lg" style={{ background: C.bg, border: `1px solid ${C.line}` }} aria-label="Details">
             <ChevronDown size={16} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
           </button>
         </div>
@@ -146,7 +121,7 @@ export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor,
             {confirmDelete === c.mobile ? (
               <div data-flow-delete-confirm className="rounded-lg p-2.5 space-y-2" style={{ background: "#FDECEA", border: "1px solid #F5B7B1" }}>
                 <div className="text-[11px] font-bold break-words" style={{ color: C.safety }}>
-                  {T(lang, `Delete ${c.tries.length} ${c.tries.length === 1 ? "try" : "tries"} of this customer from Customer activity? This cannot be undone. (Their account and bookings are not touched.)`, `इस ग्राहक की ${c.tries.length} कोशिशें ग्राहक गतिविधि से हटाएँ? यह वापस नहीं होगा। (उनका अकाउंट और बुकिंग नहीं हटेंगे।)`, `या ग्राहकाचे ${c.tries.length} प्रयत्न ग्राहक हालचालीतून काढायचे? हे परत येणार नाही. (त्यांचे खाते आणि बुकिंग तसेच राहतील.)`)}
+                  {T(lang, "Delete this customer from Customer activity? This cannot be undone. (Their account and bookings are not touched.)", "इस ग्राहक को ग्राहक गतिविधि से हटाएँ? यह वापस नहीं होगा। (उनका अकाउंट और बुकिंग नहीं हटेंगे।)", "या ग्राहकाला ग्राहक हालचालीतून काढायचे? हे परत येणार नाही. (त्यांचे खाते आणि बुकिंग तसेच राहतील.)")}
                 </div>
                 <div className="flex gap-2">
                   <button type="button" data-flow-delete-yes disabled={deleting} onClick={async () => { setDeleting(true); setDeleteError(""); try { await onDeleteSessions(c.tries.map((t) => t.id)); setConfirmDelete(null); if (openMobile === c.mobile) setOpenMobile(null); } catch (e) { setDeleteError(T(lang, "Couldn't delete -- try again.", "हटा नहीं सके — फिर कोशिश करें।", "काढता आले नाही — पुन्हा प्रयत्न करा.")); } finally { setDeleting(false); } }}
@@ -170,12 +145,7 @@ export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor,
             </button>
           </div>
         )}
-        {open && (
-          <div data-flow-tries className="px-3 pb-3 space-y-2" style={{ borderTop: `1px solid ${C.line}` }}>
-            <div className="pt-2" />
-            {c.tries.map((t, i) => tryRow(t, c.tries.length - i))}
-          </div>
-        )}
+        {open && bestDetails(best)}
       </div>
     );
   };
@@ -187,10 +157,10 @@ export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor,
           <h2 className="text-lg font-extrabold" style={{ color: C.ink }}>{T(lang, "Customer activity", "ग्राहक गतिविधि", "ग्राहक हालचाल")}</h2>
           <button type="button" data-flow-close onClick={onClose} className="rounded-lg px-3 py-2 text-xs font-extrabold" style={{ background: C.paper, border: `1px solid ${C.line}`, color: C.ink }}>{T(lang, "Close", "बंद करें", "बंद करा")}</button>
         </div>
-        <p className="text-[11px]" style={{ color: C.inkSoft }}>{T(lang, "One entry per customer, with every try inside it -- even tries that never ended in a booking.", "हर ग्राहक की एक ही एंट्री, उसमें उसकी सारी कोशिशें -- बुकिंग न बनने पर भी।", "प्रत्येक ग्राहकाची एकच एंट्री, त्यात त्याचे सर्व प्रयत्न -- बुकिंग न झाल्यासही.")}</p>
+        <p className="text-[11px]" style={{ color: C.inkSoft }}>{T(lang, "One entry per customer -- the try that got furthest.", "हर ग्राहक की एक ही एंट्री -- जो कोशिश सबसे आगे तक पहुँची।", "प्रत्येक ग्राहकाची एकच एंट्री -- जो प्रयत्न सर्वात पुढे गेला.")}</p>
         <div data-flow-tabs className="grid grid-cols-2 gap-2">
           {[["all", T(lang, "All customers", "सभी ग्राहक", "सर्व ग्राहक")], ...FLOW_GROUP_KEYS.map((k) => [k, titles[k]])].map(([k, label], idx) => (
-            <button key={k} type="button" data-flow-tab={k} aria-pressed={tab === k} onClick={() => { setTab(k); setOpenMobile(null); setOpenTry(null); }} className={`rounded-xl px-3 py-2.5 text-left ${idx === 0 ? "col-span-2" : ""}`}
+            <button key={k} type="button" data-flow-tab={k} aria-pressed={tab === k} onClick={() => { setTab(k); setOpenMobile(null); }} className={`rounded-xl px-3 py-2.5 text-left ${idx === 0 ? "col-span-2" : ""}`}
               style={{ background: tab === k ? C.navy : C.paper, color: tab === k ? "#FFFFFF" : C.ink, border: `1px solid ${tab === k ? C.navy : C.line}` }}>
               <div className="text-xs font-extrabold">{label}</div>
               <div data-flow-count className="text-lg font-black leading-tight">{perTab[k].length}</div>
@@ -203,9 +173,6 @@ export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor,
               <button key={k} type="button" data-flow-range={k} aria-pressed={range === k} onClick={() => setRange(k)} className="rounded-full px-3 py-1 text-[11px] font-extrabold"
                 style={{ background: range === k ? C.navy : C.paper, color: range === k ? "#FFFFFF" : C.inkSoft, border: `1px solid ${range === k ? C.navy : C.line}` }}>{label}</button>
             ))}
-          </div>
-          <div data-flow-summary className="text-[11px] font-bold text-right" style={{ color: C.inkSoft }}>
-            {totals.booked} {T(lang, "booked", "बुक", "बुक")} · {totals.abandoned} {T(lang, "not finished", "अधूरी", "अपूर्ण")} · {totals.active} {T(lang, "active", "चालू", "सुरू")}
           </div>
         </div>
         {onBookFor && (
