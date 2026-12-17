@@ -6,7 +6,8 @@ import { VEHICLE_MODEL_CATALOG, VEHICLE_CHOICE_OTHER, vehicleModelChoice, looksL
 const T = (lang, en, hi, mr) => (lang === "en" ? en : lang === "mr" ? (mr || hi) : hi);
 
 // Every model of every company as ONE flat list; `label` is "<Company> <Model>" -- exactly the vehicle name that is saved (resolveVehicleChoice), so what is picked is what every screen shows afterwards.
-const FLAT_MODELS = VEHICLE_MODEL_CATALOG.flatMap((c, ci) => c.models.map((m, mi) => ({ ci, mi, choice: vehicleModelChoice(ci, mi), label: m.name, kg: m.kg })));
+// Sorted by weight, lightest first (owner 2026-12-17: "arrange the vehicles according to the weight"); models of the same weight keep the catalogue order.
+const FLAT_MODELS = VEHICLE_MODEL_CATALOG.flatMap((c, ci) => c.models.map((m, mi) => ({ ci, mi, choice: vehicleModelChoice(ci, mi), label: m.name, kg: m.kg }))).map((r, n) => ({ ...r, n })).sort((a, b) => (a.kg - b.kg) || (a.n - b.n));
 
 export default function VehicleModelPicker({
   lang, choice, setChoice, categoryIndex, setCategoryIndex, categoryOptions, saved, resolved,

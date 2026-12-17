@@ -3418,9 +3418,15 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   });
   const calledDriverToday = (mobile) => !!driverCalledMap[mobile];
   const actionRank = (d) => (d.vehicleSpec && d.kyc === "Pending" ? 0 : !d.vehicleSpec ? 1 : 2);
+  // Owner 2026-12-17: "arrange the vehicles according to the weight they have entered" -- inside every list a just-called driver still sinks to the bottom, then the lightest vehicle (the weight
+  // the driver entered) comes first, a driver with no weight last, then the old action order (KYC pending first) breaks ties.
+  const entryKg = (d) => { const kg = Number(d.vehicleSpec?.capacityKg); return kg > 0 ? kg : Infinity; };
   const bySection = (arr) => [...arr].sort((a, b) => {
     const calledDiff = Number(calledDriverToday(a.mobile)) - Number(calledDriverToday(b.mobile));
-    return calledDiff !== 0 ? calledDiff : actionRank(a) - actionRank(b);
+    if (calledDiff !== 0) return calledDiff;
+    const ka = entryKg(a), kb = entryKg(b);
+    if (ka !== kb) return ka < kb ? -1 : 1;
+    return actionRank(a) - actionRank(b);
   });
   // GPS ON vs GPS OFF, computed live from the same gpsStatus diagnostic as
   // each driver's own "GPS {label}" badge below (!stale == reported a

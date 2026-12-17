@@ -1388,3 +1388,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-17 -- Category sync: owner scripts (whyNoDriver, driverSupplyReport, auditDriverCapacities) use the 17-row table; comments updated (owner 2026-12-17)
 - changed (4): file:functions/tripLock.js, code:scripts/auditDriverCapacities.js, code:scripts/driverSupplyReport.js, code:scripts/whyNoDriver.js
+
+## 2026-12-17 -- Vehicles arranged by entered weight: picker, Admin driver lists, transporter vehicles (owner 2026-12-17, N106)
+- changed (6): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminDriverList, code:src/VehicleModelPicker.jsx, code:src/transporters.js

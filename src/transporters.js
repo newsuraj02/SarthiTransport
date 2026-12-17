@@ -3,7 +3,7 @@
 // whatever its status). A driver with a single vehicle (e.g. one who just tapped "Add new vehicle" and has only his own) is an ordinary driver, not a transporter. Pure -- no React, no Firebase.
 export const TRANSPORTER_MIN_VEHICLES = 2;
 
-// -> [{ mobile, vehicles: [...] }] for every owner with at least TRANSPORTER_MIN_VEHICLES vehicles (input order kept inside an owner; owners in first-seen order).
+// -> [{ mobile, vehicles: [...] }] for every owner with at least TRANSPORTER_MIN_VEHICLES vehicles (inside an owner: lightest vehicle first; owners in first-seen order).
 export function groupTransporters(fleetVehicles, minVehicles = TRANSPORTER_MIN_VEHICLES) {
   const byOwner = new Map();
   (Array.isArray(fleetVehicles) ? fleetVehicles : []).forEach((v) => {
@@ -11,5 +11,7 @@ export function groupTransporters(fleetVehicles, minVehicles = TRANSPORTER_MIN_V
     if (!byOwner.has(v.ownerMobile)) byOwner.set(v.ownerMobile, []);
     byOwner.get(v.ownerMobile).push(v);
   });
-  return [...byOwner.entries()].filter(([, vs]) => vs.length >= minVehicles).map(([mobile, vehicles]) => ({ mobile, vehicles }));
+  // Inside an owner the vehicles are arranged by the weight entered, lightest first (owner 2026-12-17); a vehicle with no weight goes last, equal weights keep their input order.
+  const byWeight = (vs) => vs.map((v, n) => ({ v, n })).sort((a, b) => ((Number(a.v.capacityKg) > 0 ? Number(a.v.capacityKg) : Infinity) === (Number(b.v.capacityKg) > 0 ? Number(b.v.capacityKg) : Infinity) ? a.n - b.n : (Number(a.v.capacityKg) > 0 ? Number(a.v.capacityKg) : Infinity) - (Number(b.v.capacityKg) > 0 ? Number(b.v.capacityKg) : Infinity))).map((x) => x.v);
+  return [...byOwner.entries()].filter(([, vs]) => vs.length >= minVehicles).map(([mobile, vehicles]) => ({ mobile, vehicles: byWeight(vehicles) }));
 }
