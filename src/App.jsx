@@ -1137,7 +1137,7 @@ const DEFAULT_FARE_TIERS = [
   { maxKg: 9000, label: "6-चक्का ट्रक (17.5 फीट ओपन)", weightLabel: "9 टन", heavy: true, innerFix: 3050, innerPer: 53, outerMin: 4530, outerPer: 40, tollPerKm: 3 },
   { maxKg: 9500, label: "32 फीट SXL कंटेनर (बड़ा डिब्बा, हल्का माल)", weightLabel: "8 टन", heavy: true, innerFix: 3050, innerPer: 53, outerMin: 4530, outerPer: 40, tollPerKm: 3 },
   { maxKg: 10000, label: "22 फीट ट्रक / कंटेनर", weightLabel: "10 टन", heavy: true, innerFix: 3050, innerPer: 53, outerMin: 4530, outerPer: 40, tollPerKm: 3 },
-  { maxKg: 12000, label: "24 फीट ट्रक / कंटेनर", weightLabel: "12 टन", heavy: true, innerFix: 3050, innerPer: 53, outerMin: 4530, outerPer: 40, tollPerKm: 3 },
+  { maxKg: 12000, label: "24 फीट ट्रक / कंटेनर", weightLabel: "12 टन", heavy: true, innerFix: 3200, innerPer: 55, outerMin: 4720, outerPer: 41, tollPerKm: 3.3 }, // owner 2026-12-17: its OWN numbers, one third of the way from the 10000 kg tier to the 16000 kg tier (it used to copy the 10000 kg tier, so 6 wheeler and 22ft truck quoted one fare)
   { maxKg: 16000, label: "10-चक्का ट्रक (टॉरस)", weightLabel: "16 टन", heavy: true, innerFix: 3500, innerPer: 58, outerMin: 5100, outerPer: 44, tollPerKm: 4 },
   { maxKg: 18000, label: "32 फीट MXL कंटेनर (मल्टी-एक्सेल)", weightLabel: "18 टन", heavy: true, innerFix: 4750, innerPer: 73, outerMin: 6800, outerPer: 56, tollPerKm: 5.5 },
   { maxKg: 21000, label: "12-चक्का ट्रक", weightLabel: "21 टन", heavy: true, innerFix: 4750, innerPer: 73, outerMin: 6800, outerPer: 56, tollPerKm: 5.5 },
