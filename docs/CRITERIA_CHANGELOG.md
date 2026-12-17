@@ -1379,3 +1379,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-16 -- docs for customer activity journey tag
 - changed (2): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md
+
+## 2026-12-17 -- Categories: 700 -> 750 kg label; NEW 12000 (22ft truck), 16000 (10 wheeler), 18000 (32ft MXL container) rows; 17 rows total (owner 2026-12-17, N105)
+- changed (20): app:CUSTOMER_LIST_CATEGORY_KG, app:CATEGORY_MEMBER_MAX_KG, app:CUSTOMER_LIST_CATEGORY_NAMES, app:CUSTOMER_LIST_CATEGORY_DIM_MODELS, app:customerListCategoryDims, file:functions/tripLock.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/helpKnowledge.js#other, code:functions/tripLock.js#RING_CATEGORY_MAX_KG, code:functions/tripLock.js#RING_CATEGORY_MEMBER_MAX_KG, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CUSTOMER_LIST_CATEGORY_KG, code:src/App.jsx#CATEGORY_MEMBER_MAX_KG, code:src/App.jsx#CUSTOMER_LIST_CATEGORY_NAMES, code:src/App.jsx#CUSTOMER_LIST_CATEGORY_DIM_MODELS, code:src/App.jsx#customerListCategoryDims, code:src/vehicleArt.jsx#VEHICLE_ART_SPECS, code:website/build.mjs#other, code:website/content.mjs

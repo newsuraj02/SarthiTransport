@@ -28,9 +28,9 @@
 
 // Owner 2026-11-10: 13 limits (+ "above 32000 kg"): 750 -> 700, 3500 -> 4000, 9000 -> 10000, NEW 1000 and 2000, and no 5000 / 12000 / 16000 category any more (a 5000 kg vehicle is in 4000,
 // a 12000 / 16000 kg one in 10000). MIRRORS CUSTOMER_LIST_CATEGORY_KG / CATEGORY_MEMBER_MAX_KG in src/App.jsx (an invariant compares them on every weight 1..40000).
-const RING_CATEGORY_MAX_KG = [500, 700, 1000, 1200, 1700, 2000, 2500, 4000, 7500, 10000, 20000, 25000, 32000];
+const RING_CATEGORY_MAX_KG = [500, 750, 1000, 1200, 1700, 2000, 2500, 4000, 7500, 10000, 12000, 16000, 18000, 20000, 25000, 32000];
 // The heaviest vehicle that is IN each category (4000 takes 2501-5000, 10000 takes 7501-16000, 700 takes 501-750).
-const RING_CATEGORY_MEMBER_MAX_KG = [500, 750, 1000, 1200, 1700, 2000, 2500, 5000, 7500, 16000, 20000, 25000, 32000];
+const RING_CATEGORY_MEMBER_MAX_KG = [500, 750, 1000, 1200, 1700, 2000, 2500, 5000, 7500, 10000, 12000, 16000, 18000, 20000, 25000, 32000];
 // The category table BEFORE 3500 kg and 25000 kg were added (2026-11-04). A booking made by the old app carries only `listCategory` = an index into THIS
 // table, so it is translated through it (to a weight limit) rather than read against the new table, which would shift it by one or two categories.
 const LEGACY_RING_CATEGORY_MAX_KG = [500, 750, 1200, 1700, 2500, 5000, 7500, 9000, 12000, 16000, 20000, 32000];

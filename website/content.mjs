@@ -21,11 +21,11 @@ export const SITE = {
   deleteData: "https://sarthi-transport-74865.web.app/delete-data.html",
 };
 
-// The 14 customer categories, light -> heavy (the app's own table: src/App.jsx CUSTOMER_LIST_CATEGORY_*).
+// The 17 customer categories, light -> heavy (the app's own table: src/App.jsx CUSTOMER_LIST_CATEGORY_*).
 // size = approximate body length x width x height in feet (the app's own VEHICLE_MODEL_SPECS); actual vehicles vary.
 export const CATEGORIES = [
   { en: "3 wheeler", hi: "3 व्हीलर", kg: "500", size: "5.5 × 4.5 × 4.5", useEn: "Small parcels, shop deliveries, a few boxes or a small appliance", useHi: "छोटे पार्सल, दुकान की डिलीवरी, कुछ डिब्बे या छोटा उपकरण" },
-  { en: "Mini truck", hi: "मिनी ट्रक", kg: "700", size: "7 × 4.5 × 4.5", useEn: "Small shop stock, a few cartons, a washing machine or a fridge", useHi: "दुकान का छोटा माल, कुछ कार्टन, वॉशिंग मशीन या फ्रिज" },
+  { en: "Mini truck", hi: "मिनी ट्रक", kg: "750", size: "7 × 4.5 × 4.5", useEn: "Small shop stock, a few cartons, a washing machine or a fridge", useHi: "दुकान का छोटा माल, कुछ कार्टन, वॉशिंग मशीन या फ्रिज" },
   { en: "Mini pickup", hi: "मिनी पिकअप", kg: "1000", size: "7–7.5 × 4.5 × 4.5–5", useEn: "Bigger shop loads, furniture pieces, one-room shifting items", useHi: "दुकान का बड़ा माल, फर्नीचर, एक कमरे का सामान" },
   { en: "Pickup", hi: "पिकअप", kg: "1200", size: "7.5 × 4.5 × 5", useEn: "Vegetables and fruit, packed goods, 1 BHK shifting", useHi: "सब्ज़ी-फल, पैक किया माल, 1 BHK शिफ्टिंग" },
   { en: "Pickup 8ft", hi: "पिकअप 8 फीट", kg: "1700", size: "8 × 5 × 5", useEn: "Heavier cartons, agricultural produce, 1–2 BHK shifting", useHi: "भारी कार्टन, कृषि उपज, 1–2 BHK शिफ्टिंग" },
@@ -34,6 +34,9 @@ export const CATEGORIES = [
   { en: "14ft truck", hi: "14 फीट ट्रक", kg: "4000", size: "14 × 6 × 6.5", useEn: "3 BHK shifting, large wholesale loads, factory goods", useHi: "3 BHK शिफ्टिंग, बड़ा थोक माल, फैक्ट्री का माल" },
   { en: "20ft container", hi: "20 फीट कंटेनर", kg: "7500", size: "20 × 6.5 × 7.5", useEn: "Covered loads over long distances, bulky or weather-sensitive goods", useHi: "लंबी दूरी का ढका माल, भारी या मौसम से बचाने वाला माल" },
   { en: "6 wheeler", hi: "6 चक्का", kg: "10000", size: "17.5 × 7 × 7.5", useEn: "Heavy loads such as steel, tiles, bagged goods", useHi: "स्टील, टाइल्स, बोरी वाला माल जैसा भारी लोड" },
+  { en: "22ft truck", hi: "22 फीट ट्रक", kg: "12000", size: "22 × 7.5 × 7.5", useEn: "Heavy bulk and industrial loads, large furniture or machinery", useHi: "भारी बल्क और औद्योगिक माल, बड़ा फर्नीचर या मशीनरी" },
+  { en: "10 wheeler", hi: "10 चक्का", kg: "16000", size: "24 × 7.5 × 7.5", useEn: "Very heavy loads such as steel, cement and long-distance freight", useHi: "स्टील, सीमेंट जैसा बहुत भारी माल और लंबी दूरी का फ्रेट" },
+  { en: "32ft MXL container", hi: "32 फीट MXL कंटेनर", kg: "18000", size: "32 × 8 × 8", useEn: "Large covered loads and warehouse freight over long distances", useHi: "बड़े ढके लोड और लंबी दूरी का गोदाम माल" },
   { en: "20 ton container", hi: "20 टन कंटेनर", kg: "20000", size: "32 × 7.5 × 8", useEn: "Large industrial and warehouse loads over long distances", useHi: "बड़े औद्योगिक और गोदाम के लोड, लंबी दूरी" },
   { en: "12/14 wheeler", hi: "12/14 चक्का", kg: "25000", size: "34–36 × 8 × 8–8.5", useEn: "Very heavy bulk cargo and long-haul freight", useHi: "बहुत भारी बल्क माल और लंबी दूरी की माल ढुलाई" },
   { en: "16 wheeler", hi: "16 चक्का", kg: "32000", size: "40 × 8 × 8.5", useEn: "Heaviest standard freight, full trailer loads", useHi: "सबसे भारी सामान्य माल, पूरे ट्रेलर का लोड" },

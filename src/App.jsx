@@ -4123,8 +4123,8 @@ function hasFreshLocation(d, now = Date.now()) {
 //   CATEGORY_MEMBER_MAX_KG     = the heaviest vehicle that is IN the category (4000 takes 2501-5000 kg, 10000 takes 7501-16000 kg, 700 takes 501-750 kg);
 // A category is PRICED at its own limit (`categoryTierBounds`): the SAME fare formula (calculateFare / the fare tiers, untouched) read at the category's weight -- 4000 kg reads the first tier that
 // holds 4000 kg, 10000 kg the 10000 kg tier, and so on (owner 2026-11-10: "sync the fare price according to the weight category we just created, the formula remains the same").
-const CUSTOMER_LIST_CATEGORY_KG = [500, 700, 1000, 1200, 1700, 2000, 2500, 4000, 7500, 10000, 20000, 25000, 32000];
-const CATEGORY_MEMBER_MAX_KG = [500, 750, 1000, 1200, 1700, 2000, 2500, 5000, 7500, 16000, 20000, 25000, 32000];
+const CUSTOMER_LIST_CATEGORY_KG = [500, 750, 1000, 1200, 1700, 2000, 2500, 4000, 7500, 10000, 12000, 16000, 18000, 20000, 25000, 32000];
+const CATEGORY_MEMBER_MAX_KG = [500, 750, 1000, 1200, 1700, 2000, 2500, 5000, 7500, 10000, 12000, 16000, 18000, 20000, 25000, 32000];
 // The table BEFORE 3500 kg and 25000 kg were added (2026-11-04). A booking made by the old app stores only `listCategory` = an index into THIS table, so it is
 // translated through it (to a weight limit) instead of being read against the new table, which would shift it by a category or two.
 const LEGACY_CUSTOMER_LIST_CATEGORY_KG = [500, 750, 1200, 1700, 2500, 5000, 7500, 9000, 12000, 16000, 20000, 32000];
@@ -4141,9 +4141,9 @@ function customerListCategoryIndex(capacityKg) {
 // "Above 32000 kg" group, in the customer's language (hi / mr translated, same wording style as the rest of the app: चक्का / चाकी, फीट / फूट);
 // the weight limit is the small line under the name.
 const CUSTOMER_LIST_CATEGORY_NAMES = {
-  en: ["3 wheeler", "Mini truck", "Mini pickup", "Pickup", "Pickup 8ft", "Pickup 9ft", "10ft truck", "14ft truck", "20ft container", "6 wheeler", "20 ton container", "12/14 wheeler", "16 wheeler", "32t+ truck"],
-  hi: ["3 व्हीलर", "मिनी ट्रक", "मिनी पिकअप", "पिकअप", "पिकअप 8 फीट", "पिकअप 9 फीट", "10 फीट ट्रक", "14 फीट ट्रक", "20 फीट कंटेनर", "6 चक्का", "20 टन कंटेनर", "12/14 चक्का", "16 चक्का", "32 टन+ ट्रक"],
-  mr: ["3 व्हीलर", "मिनी ट्रक", "मिनी पिकअप", "पिकअप", "पिकअप 8 फूट", "पिकअप 9 फूट", "10 फूट ट्रक", "14 फूट ट्रक", "20 फूट कंटेनर", "6 चाकी", "20 टन कंटेनर", "12/14 चाकी", "16 चाकी", "32 टन+ ट्रक"],
+  en: ["3 wheeler", "Mini truck", "Mini pickup", "Pickup", "Pickup 8ft", "Pickup 9ft", "10ft truck", "14ft truck", "20ft container", "6 wheeler", "22ft truck", "10 wheeler", "32ft MXL container", "20 ton container", "12/14 wheeler", "16 wheeler", "32t+ truck"],
+  hi: ["3 व्हीलर", "मिनी ट्रक", "मिनी पिकअप", "पिकअप", "पिकअप 8 फीट", "पिकअप 9 फीट", "10 फीट ट्रक", "14 फीट ट्रक", "20 फीट कंटेनर", "6 चक्का", "22 फीट ट्रक", "10 चक्का", "32 फीट MXL कंटेनर", "20 टन कंटेनर", "12/14 चक्का", "16 चक्का", "32 टन+ ट्रक"],
+  mr: ["3 व्हीलर", "मिनी ट्रक", "मिनी पिकअप", "पिकअप", "पिकअप 8 फूट", "पिकअप 9 फूट", "10 फूट ट्रक", "14 फूट ट्रक", "20 फूट कंटेनर", "6 चाकी", "22 फूट ट्रक", "10 चाकी", "32 फूट MXL कंटेनर", "20 टन कंटेनर", "12/14 चाकी", "16 चाकी", "32 टन+ ट्रक"],
 };
 export function customerListCategoryName(index, lang) {
   const list = CUSTOMER_LIST_CATEGORY_NAMES[lang] || CUSTOMER_LIST_CATEGORY_NAMES.en;
@@ -4163,6 +4163,9 @@ const CUSTOMER_LIST_CATEGORY_DIM_MODELS = [
   ["eicher 14"],                                 // 14ft truck
   ["20 ft container"],                           // 20ft container
   ["6 wheeler"],                                 // 6 wheeler
+  { length: 22, width: 7.5, height: 7.5 },       // 22ft truck (owner 2026-12-17: sizes as given by the owner)
+  { length: 24, width: 7.5, height: 7.5 },       // 10 wheeler
+  { length: 32, width: 8, height: 8 },           // 32ft MXL container
   ["mxl"],                                       // 20 ton container
   ["12 wheeler", "14 wheeler"],                  // 12/14 wheeler
   ["16 wheeler"],                                // 16 wheeler
@@ -4181,7 +4184,8 @@ function formatDimFeet(values) {
 // { length, width, height } as display strings in feet ("7", "4.5", "22\u201324"), or null if nothing is known for this category.
 function customerListCategoryDims(index) {
   const models = CUSTOMER_LIST_CATEGORY_DIM_MODELS[Math.min(Math.max(index, 0), CUSTOMER_LIST_CATEGORY_DIM_MODELS.length - 1)];
-  const specs = models ? models.map((m) => lookupVehicleModelSpec(m)).filter(Boolean) : [CUSTOMER_LIST_3_WHEELER_DIMS];
+  // an entry is a list of model names to look up, or (owner 2026-12-17) a plain { length, width, height } size in feet
+  const specs = Array.isArray(models) ? models.map((m) => lookupVehicleModelSpec(m)).filter(Boolean) : models ? [models] : [CUSTOMER_LIST_3_WHEELER_DIMS];
   if (!specs.length) return null;
   return { length: formatDimFeet(specs.map((x) => x.length)), width: formatDimFeet(specs.map((x) => x.width)), height: formatDimFeet(specs.map((x) => x.height)) };
 }

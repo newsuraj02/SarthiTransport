@@ -30,8 +30,8 @@ SERVICE AREA AND PLACES
 - Place suggestions appear as the user types and show the distance of each place; typing a few letters of the place name is enough. The suggestion list scrolls.
 
 VEHICLE CATEGORIES (capacity limit and name, light to heavy)
-- 500 kg: 3 wheeler. 700 kg: Mini truck. 1000 kg: Mini pickup. 1200 kg: Pickup. 1700 kg: Pickup 8ft. 2000 kg: Pickup 9ft. 2500 kg: 10ft truck. 4000 kg: 14ft truck. 7500 kg: 20ft container. 10000 kg: 6 wheeler. 20000 kg: 20 ton container. 25000 kg: 12/14 wheeler. 32000 kg: 16 wheeler. Above 32000 kg: 32t+ truck.
-- A vehicle belongs to the category whose limit it fits (for example a 750 kg vehicle is in the 700 kg category; a 5000 kg vehicle is in the 4000 kg category). The maximum load Apna Transport handles is 35 tons (35000 kg).
+- 500 kg: 3 wheeler. 750 kg: Mini truck. 1000 kg: Mini pickup. 1200 kg: Pickup. 1700 kg: Pickup 8ft. 2000 kg: Pickup 9ft. 2500 kg: 10ft truck. 4000 kg: 14ft truck. 7500 kg: 20ft container. 10000 kg: 6 wheeler. 12000 kg: 22ft truck. 16000 kg: 10 wheeler. 18000 kg: 32ft MXL container. 20000 kg: 20 ton container. 25000 kg: 12/14 wheeler. 32000 kg: 16 wheeler. Above 32000 kg: 32t+ truck.
+- A vehicle belongs to the category whose limit it fits (for example a 750 kg vehicle is in the 750 kg category; a 5000 kg vehicle is in the 4000 kg category). The maximum load Apna Transport handles is 35 tons (35000 kg).
 
 SUPPORT AND SAFETY
 - "Talk to a person" in this chat reaches the Apna Transport support team by phone call or WhatsApp.

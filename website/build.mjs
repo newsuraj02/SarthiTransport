@@ -80,7 +80,7 @@ P({
   <div class="sec-head"><p class="kicker">${t("Who it is for", "यह किसके लिए है")}</p><h2>${t("Two sides, one app", "दो पक्ष, एक ऐप")}</h2></div>
   <div class="grid2">
     <div class="card aud cus"><div class="aud-h">${ICON.user}<p class="kicker">${t("For customers", "ग्राहकों के लिए")}</p></div><div class="aud-b"><h3>${t("Need to move goods?", "माल भेजना है?")}</h3>
-      <ul class="tick"><li>${t("14 vehicle sizes, 3 wheeler to heavy truck", "3 व्हीलर से भारी ट्रक तक 14 साइज़")}</li><li>${t("Round trip and advance booking", "राउंड ट्रिप और एडवांस बुकिंग")}</li><li>${t("Free, pay only the driver", "मुफ़्त, भुगतान सिर्फ़ ड्राइवर को")}</li></ul>
+      <ul class="tick"><li>${t("17 vehicle sizes, 3 wheeler to heavy truck", "3 व्हीलर से भारी ट्रक तक 17 साइज़")}</li><li>${t("Round trip and advance booking", "राउंड ट्रिप और एडवांस बुकिंग")}</li><li>${t("Free, pay only the driver", "मुफ़्त, भुगतान सिर्फ़ ड्राइवर को")}</li></ul>
       <p><a class="more" href="${u("/book-a-vehicle")}">${t("Learn more →", "और जानें →")}</a></p></div></div>
     <div class="card aud drv"><div class="aud-h">${ICON.truck}<p class="kicker">${t("For drivers and owners", "ड्राइवर और मालिकों के लिए")}</p></div><div class="aud-b"><h3>${t("Own a goods vehicle?", "माल गाड़ी के मालिक हैं?")}</h3>
       <ul class="tick"><li>${t("Loads near you, on your phone", "आपके पास के लोड, आपके फ़ोन पर")}</li><li>${t("Free, no commission: keep the full fare", "मुफ़्त, कोई कमीशन नहीं: पूरा किराया आपका")}</li><li>${t("Several vehicles? One account", "कई गाड़ियाँ? एक अकाउंट")}</li></ul>
@@ -180,10 +180,10 @@ ${cards([
 P({
   path: "/vehicles", cta: "customer", crumb: ["Vehicles", "गाड़ियाँ"],
   title: ["Goods Vehicles, Sizes & Capacity – 3 Wheeler to 16 Wheeler | Apna Transport", "माल गाड़ियाँ, साइज़ और क्षमता – 3 व्हीलर से 16 चक्का | अपना ट्रांसपोर्ट"],
-  desc: ["All 14 vehicle categories on Apna Transport with weight capacity and approximate body size in feet.", "अपना ट्रांसपोर्ट की सभी 14 गाड़ी श्रेणियाँ, वज़न क्षमता और अंदाज़न बॉडी साइज़ (फीट में) के साथ।"],
+  desc: ["All 17 vehicle categories on Apna Transport with weight capacity and approximate body size in feet.", "अपना ट्रांसपोर्ट की सभी 17 गाड़ी श्रेणियाँ, वज़न क्षमता और अंदाज़न बॉडी साइज़ (फीट में) के साथ।"],
   body: (t, u, lang) => `
 <section class="wrap page"><h1>${t("Vehicles you can book", "बुक होने वाली गाड़ियाँ")}</h1>
-<p class="lead">${t("14 categories. Body size is approximate (length × width × height, feet).", "14 श्रेणियाँ। बॉडी साइज़ अंदाज़न (लंबाई × चौड़ाई × ऊँचाई, फीट)।")}</p>
+<p class="lead">${t("17 categories. Body size is approximate (length × width × height, feet).", "17 श्रेणियाँ। बॉडी साइज़ अंदाज़न (लंबाई × चौड़ाई × ऊँचाई, फीट)।")}</p>
 <div class="tablewrap"><table class="stack">
 <thead><tr><th>${t("Category", "श्रेणी")}</th><th>${t("Max load", "अधिकतम लोड")}</th><th>${t("Body size (ft)", "बॉडी साइज़ (फीट)")}</th><th>${t("Typical use", "आम इस्तेमाल")}</th></tr></thead>
 <tbody>${CATEGORIES.map((c) => `<tr><th scope="row">${lang === "hi" ? c.hi : c.en}</th><td data-l="${t("Max load", "अधिकतम लोड")}">${c.kg}${c.kg.startsWith("above") ? "" : " kg"}</td><td data-l="${t("Body size (ft)", "बॉडी साइज़ (फीट)")}">${c.size}</td><td data-l="${t("Typical use", "आम इस्तेमाल")}">${lang === "hi" ? c.useHi : c.useEn}</td></tr>`).join("")}</tbody></table></div>

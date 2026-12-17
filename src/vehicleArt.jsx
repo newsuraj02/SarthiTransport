@@ -1,6 +1,6 @@
 // Vehicle illustrations for the customer's category list (owner 2026-11-04: "create these kind of icons for each vehicle category and also
 // show these images once the customer clicks those categories", then "make it more mature and thick just like the reference").
-// ONE parametric drawing, so all fourteen share one style: a heavy, realistic commercial-vehicle look seen from the front-left and slightly
+// ONE parametric drawing, so all seventeen share one style: a heavy, realistic commercial-vehicle look seen from the front-left and slightly
 // above (the near side, the front face and the roof / open bed are visible), soft gradients, a white cab with a tinted windscreen and side
 // window, door seam and handle, mirror, grille, headlight and bumper, a deep-blue open bed or a white box / corrugated container, a dark
 // chassis and chunky tyres with rims. Realism details: the far-side tyres peek out below the body (so a truck never reads as having two tyres), the
@@ -9,7 +9,7 @@
 // fills its box). Original artwork, language-free, crisp at any size, bundled with the app (no image files, works offline).
 import React from "react";
 
-// Index-aligned with CUSTOMER_LIST_CATEGORY_NAMES in App.jsx (13 weight limits + "above 32000 kg" = 14 drawings).
+// Index-aligned with CUSTOMER_LIST_CATEGORY_NAMES in App.jsx (16 weight limits + "above 32000 kg" = 17 drawings; owner 2026-12-17: 22ft truck, 10 wheeler and 32ft MXL container were added after the 6 wheeler).
 //   cw/ch = cab width/height, body = open | box | container, len = body length, bh = body height, gap = space between cab and body,
 //   wheels = x of each wheel from the vehicle's left edge (more wheels = more axles).
 export const VEHICLE_ART_SPECS = [
@@ -23,6 +23,9 @@ export const VEHICLE_ART_SPECS = [
   { cw: 33, ch: 42, body: "box", len: 76, bh: 36, gap: 2, wheels: [13, 94] },                       // 14ft Eicher
   { cw: 34, ch: 43, body: "container", len: 92, bh: 40, gap: 2, wheels: [14, 112] },                // 20ft container
   { cw: 34, ch: 43, body: "open", len: 100, bh: 30, gap: 2, wheels: [14, 102, 117] },               // 6 wheeler
+  { cw: 35, ch: 44, body: "box", len: 104, bh: 40, gap: 2, wheels: [14, 106, 121] },                // 22ft truck (owner 2026-12-17)
+  { cw: 36, ch: 45, body: "open", len: 110, bh: 31, gap: 2, wheels: [14, 114, 129, 144] },          // 10 wheeler
+  { cw: 36, ch: 46, body: "container", len: 114, bh: 43, gap: 2, wheels: [14, 120, 135, 150] },     // 32ft MXL container
   { cw: 36, ch: 46, body: "container", len: 116, bh: 44, gap: 2, wheels: [14, 30, 128, 144] },      // 20 ton container (was 32ft container)
   { cw: 38, ch: 47, body: "box", len: 116, bh: 43, gap: 2, wheels: [15, 31, 124, 140] },            // 12/14 wheeler
   { cw: 38, ch: 48, body: "box", len: 118, bh: 44, gap: 2, wheels: [15, 31, 124, 140, 156] },       // 16 wheeler
