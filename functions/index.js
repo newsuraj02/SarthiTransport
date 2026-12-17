@@ -2077,9 +2077,9 @@ const HEALTH_CHECK_PASSWORD = "apna-pin-1234";
 // pickup points with a KNOWN-correct answer, so the proximity check below
 // asserts an actual result instead of just "did the query not crash" --
 // this is the exact regression behind proximity-filter-fails-open-not-closed
-// in BUG_TRACKER_SEED. Mirrors src/App.jsx's CURRENT_BID_RADIUS_KM (15km,
+// in BUG_TRACKER_SEED. Mirrors src/App.jsx's CURRENT_BID_RADIUS_KM (25km,
 // the customer-facing current-load radius that bug was actually in).
-const HEALTH_CHECK_RADIUS_KM = 15;
+const HEALTH_CHECK_RADIUS_KM = 25;
 const HEALTH_CHECK_DRIVER_LOC = { lat: 18.5204, lng: 73.8567 }; // Pune
 const HEALTH_CHECK_NEAR_PICKUP = { lat: 18.55, lng: 73.9 }; // ~6km away -- must be eligible
 const HEALTH_CHECK_FAR_PICKUP = { lat: 28.7041, lng: 77.1025 }; // Delhi, ~1150km away -- must NOT be eligible
@@ -2120,7 +2120,7 @@ async function checkSourceMarkers() {
     return { findings, notes: [`Source markers not checked: ${e.message}`] };
   }
   const mustContain = [
-    ["CURRENT_BID_RADIUS_KM = 15", "15km current-load proximity radius"],
+    ["CURRENT_BID_RADIUS_KM = 25", "25km current-load proximity radius"],
     ["ADVANCE_BID_RADIUS_KM = 50", "50km advance-load proximity radius"],
     ["if (!pickupCoords || !loc || loc.lat == null || loc.lng == null) return false;", "proximity filter failing closed on missing coordinates"],
     ["function driverIsOnTrip(", "busy-driver rule (a vehicle on a trip must not be listed)"],

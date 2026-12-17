@@ -54,7 +54,7 @@ CUSTOMER: BOOKING STEP BY STEP
 - If a customer cannot fill in the booking, the Helpline has a "Call Admin" button and a "WhatsApp Support" button; the Apna Transport team can book on the customer's behalf. For such a booking the customer pays the driver directly.
 
 CUSTOMER: WHICH VEHICLES ARE SHOWN
-- For an immediate (Current) booking the app lists vehicles whose last known location is within about 15 km of the Pickup. For an Advance booking the distance is about 50 km. Only vehicles that are on duty, approved by Apna Transport, not blocked and free for that time are shown.
+- For an immediate (Current) booking the app lists vehicles whose last known location is within about 25 km of the Pickup. For an Advance booking the distance is about 50 km. Only vehicles that are on duty, approved by Apna Transport, not blocked and free for that time are shown.
 - A vehicle that is already on a trip is not shown for an overlapping time. An Advance booking blocks a vehicle only for the trip's own time window, not for the whole day.
 - If the phone's location is off, the app shows all vehicle categories without the "N min away" figure; allowing the phone's location permission gives better results.
 - No vehicles in an area at a given moment is possible; trying again later, choosing another category, or booking in Advance can help.
@@ -105,11 +105,11 @@ PARTNER: HOME SCREEN AND DUTY
 - Set Fare (home screen button) lets the partner enter his own rate for a route for his vehicle category, by kilometre or by ton, with a system suggestion shown.
 
 PARTNER: HOW LOADS REACH A PARTNER
-- A new booking rings the partners whose vehicle category is the one the customer chose, who are on duty, approved, not blocked, not on a trip, and whose last known location is within about 15 km of the Pickup (about 50 km for an Advance booking). The location may be old and the phone's GPS may be off, but the app must have received a location from the partner earlier.
+- A new booking rings the partners whose vehicle category is the one the customer chose, who are on duty, approved, not blocked, not on a trip, and whose last known location is within about 25 km of the Pickup (about 50 km for an Advance booking). The location may be old and the phone's GPS may be off, but the app must have received a location from the partner earlier.
 - If nobody accepts, after a couple of minutes the request also goes to the next larger vehicle categories, one category per round, for up to two categories above the chosen one. Partners who never shared a location are included only from the later rounds.
 - When the app is closed or in the background the load rings with a full-screen alert, even with the phone locked. When the app is open on the home screen, the load card and a sound are shown instead.
 - To receive the ring reliably the app needs: notification permission, location permission (the app asks for background location so that the position is known while on duty), permission to appear over other apps, and the phone's battery and autostart settings set as the app's checklist shows. The home screen shows one card for each missing item with instructions for that phone.
-- Why loads may not arrive: duty is off; KYC is not approved or not complete; the vehicle category does not match the booking; the partner is more than about 15 km (50 km for Advance) from the Pickup; the partner is on another trip; permissions are missing; or there simply are no bookings nearby at that time.
+- Why loads may not arrive: duty is off; KYC is not approved or not complete; the vehicle category does not match the booking; the partner is more than about 25 km (50 km for Advance) from the Pickup; the partner is on another trip; permissions are missing; or there simply are no bookings nearby at that time.
 
 PARTNER: ACCEPTING AND RUNNING A TRIP
 - A booking request that nobody accepts within one hour of being made is removed automatically, so a very old open request may no longer appear in the list.

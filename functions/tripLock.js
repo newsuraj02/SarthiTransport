@@ -6,7 +6,8 @@
  *
  * A driver is rung when ALL of these hold:
  *   - Duty is ON (`online`) -- the availability switch. The phone being locked or the app being closed is NOT looked at:
- *     duty on + GPS off is rung (placed by where it was last seen); duty on + GPS on is rung; duty off is never rung (and nothing else is checked).
+ *     duty on + GPS off is rung (placed by where it was last seen); duty on + GPS on is rung; duty off is never rung (and nothing else is checked),
+ *     EXCEPT (owner 2026-12-17) as a last resort: from escalation round 1 on, for a booking whose picked category is the 6 wheeler (10000 kg) or heavier -- RING_OFF_DUTY_MIN_LOAD_KG.
  *   - KYC is Approved and the driver is not blocked.
  *   - The driver is not on a trip (a running trip holds the driver until End Trip / Cancelled -- hasLoadConflict, the same availability
  *     rule the customer list uses).
@@ -15,7 +16,7 @@
  *     9000 / 12000 / 16000 / 20000 / 32000 kg + "above 32000 kg". The customer taps a category (never one driver) and EVERY vehicle in it
  *     (ONLY that category, owner 2026-11-05) is rung; the first driver to accept gets the trip. A booking carries `listCategoryKg` (the picked category's weight limit; an older booking only `listCategory`, an index into the previous table);
  *     an older booking without either falls back to the category of its tierMaxKg / weight.
- *   - The driver is WITHIN RING_RADIUS_KM of the pickup -- 15 km for a Current booking (owner 2026-11-22; it was 30 km), 50 km for an Advance one (the booking has `scheduledFor`) --
+ *   - The driver is WITHIN RING_RADIUS_KM of the pickup -- 25 km for a Current booking (owner 2026-12-17; 15 km from 2026-11-22, 30 km before), 50 km for an Advance one (the booking has `scheduledFor`) --
  *     measured from the driver's LAST KNOWN location however old (owner 2026-11-04: the same radius as the customer's vehicle list). GPS being off
  *     or stale does not matter, but a driver who has NEVER reported a location cannot be placed and is not rung. A booking with no pickup
  *     coordinates skips the radius (a load is never left unrung because of missing data).
@@ -39,7 +40,12 @@ const LEGACY_RING_CATEGORY_MAX_KG = [500, 750, 1200, 1700, 2500, 5000, 7500, 900
 // `ctx.extended` is the number of escalation rounds already fired (true = 1): categories picked .. picked + that many. Applies to every picked category.
 const RING_EXTRA_CATEGORIES = 2;
 // MIRRORS CURRENT_BID_RADIUS_KM / ADVANCE_BID_RADIUS_KM in src/App.jsx (an invariant compares them) -- the same radius the customer's list uses.
-const RING_RADIUS_KM = { current: 15, advance: 50 };
+// Owner 2026-12-17 ("apply 2 and 3"): the Current radius is 25 km (was 15 km since 2026-11-22; whyNoDriver --simulate showed 71-79 drivers just outside 15 km of a Hinjewadi pickup).
+const RING_RADIUS_KM = { current: 25, advance: 50 };
+// Owner 2026-12-17: a driver whose DUTY IS OFF is rung only as a LAST RESORT -- from escalation round 1 on (nobody accepted in the first 2 minutes) and only for a booking whose picked category
+// is this weight or heavier (the 6 wheeler and above: the pools are tiny there, 5 or fewer phones, and four of the five 6-wheeler drivers were simply off duty). Every other rule still applies.
+// MIRRORS RING_OFF_DUTY_MIN_LOAD_KG in src/App.jsx.
+const RING_OFF_DUTY_MIN_LOAD_KG = 10000;
 
 // Index of the category a vehicle of this capacity belongs to; -1 when the capacity is unknown.
 function categoryIndexOfCapacity(capacityKg) {
@@ -98,7 +104,12 @@ function evaluateFleetOwnerVehicles(driver, load, ctx) {
 //        fleetVehicles / fleetMine(vehicleId): only for a fleet owner }
 // Returns { ok: true } or { ok: false, reason }.
 function evaluateNewLoadDriver(driver, load, ctx) {
-  if (!driver.online) return { ok: false, reason: "off duty" };
+  if (!driver.online) {
+    // Owner 2026-12-17: off duty is refused, except as a last resort in an escalation round for a 6-wheeler-and-above booking (RING_OFF_DUTY_MIN_LOAD_KG).
+    const round = ctx.extended === true ? 1 : Number(ctx.extended) || 0;
+    const pickedCat = loadCategoryIndex(load);
+    if (!(round >= 1 && pickedCat !== -1 && pickedCat >= categoryIndexOfCapacity(RING_OFF_DUTY_MIN_LOAD_KG))) return { ok: false, reason: "off duty" };
+  }
   if (driver.kyc !== "Approved") return { ok: false, reason: `kyc=${driver.kyc}` };
   if (driver.blacklisted) return { ok: false, reason: "blacklisted" };
   if ((load.declinedBy || []).includes(driver.name)) return { ok: false, reason: "declined this load" };
@@ -130,4 +141,4 @@ function evaluateNewLoadDriver(driver, load, ctx) {
   return { ok: true };
 }
 
-module.exports = { RING_CATEGORY_MAX_KG, RING_CATEGORY_MEMBER_MAX_KG, LEGACY_RING_CATEGORY_MAX_KG, RING_EXTRA_CATEGORIES, RING_RADIUS_KM, categoryInRingRange, evaluateFleetOwnerVehicles, categoryIndexOfCapacity, loadCategoryIndex, evaluateNewLoadDriver };
+module.exports = { RING_OFF_DUTY_MIN_LOAD_KG, RING_CATEGORY_MAX_KG, RING_CATEGORY_MEMBER_MAX_KG, LEGACY_RING_CATEGORY_MAX_KG, RING_EXTRA_CATEGORIES, RING_RADIUS_KM, categoryInRingRange, evaluateFleetOwnerVehicles, categoryIndexOfCapacity, loadCategoryIndex, evaluateNewLoadDriver };
