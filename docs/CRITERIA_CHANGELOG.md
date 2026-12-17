@@ -1401,3 +1401,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-17 -- auditDriverCapacities.js: add read-only --by-category list
 - added (11): code:scripts/auditDriverCapacities.js#admin, code:scripts/auditDriverCapacities.js#path, code:scripts/auditDriverCapacities.js#other, code:scripts/auditDriverCapacities.js#SHOW_ALL, code:scripts/auditDriverCapacities.js#BY_CATEGORY, code:scripts/auditDriverCapacities.js#db, code:scripts/auditDriverCapacities.js#trip, code:scripts/auditDriverCapacities.js#CATEGORY_NAMES, code:scripts/auditDriverCapacities.js#categoryOf, code:scripts/auditDriverCapacities.js#MODELS, code:scripts/auditDriverCapacities.js#modelFor
 - removed (1): code:scripts/auditDriverCapacities.js
+
+## 2026-12-17 -- whyNoDriver.js: add read-only --simulate mode
+- changed (1): code:scripts/whyNoDriver.js

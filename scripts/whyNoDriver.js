@@ -10,6 +10,8 @@
 //   node whyNoDriver.js /path/to/serviceAccountKey.json                  (the 3 latest requests that got no driver)
 //   node whyNoDriver.js /path/to/serviceAccountKey.json --latest 10      (the 10 latest)
 //   node whyNoDriver.js /path/to/serviceAccountKey.json BOOKING_ID       (one booking)
+//   node whyNoDriver.js /path/to/serviceAccountKey.json --simulate 18.5912,73.7389,500           (owner 2026-12-17: no real booking needed -- pretend a Current booking at
+//                                                                                                lat,lng for the category whose limit is the last number; add --advance for an Advance one)
 //
 // Honest limits: it replays with the drivers' state NOW (duty, location, KYC), not as it was when the customer pressed Book; "on a trip" is
 // approximated by "has an Ongoing booking now"; and the app-open check is left out. So it explains the usual causes, it is not a time machine.
@@ -63,7 +65,14 @@ async function main() {
   const n = li >= 0 ? Number(rest[li + 1]) || 3 : 3;
   const idArg = rest.find((a) => !a.startsWith("--") && a !== String(n));
   const noDriver = (b) => !b.driverName && (b.status === "AwaitingDriver" || b.status === "Searching" || b.status === "Cancelled");
-  const targets = idArg ? bookings.filter((b) => b.id === idArg) : bookings.filter(noDriver).sort((a, b) => tsMs(b.createdAt || b.acceptedAt) - tsMs(a.createdAt || a.acceptedAt)).slice(0, n);
+  const si = rest.indexOf("--simulate");
+  let simulated = null;
+  if (si >= 0) {
+    const [la, ln, kg] = String(rest[si + 1] || "").split(",").map(Number);
+    if (!(la && ln && kg)) { console.error("Use: --simulate LAT,LNG,KG   e.g. --simulate 18.5912,73.7389,500"); process.exit(1); }
+    simulated = { id: "SIMULATED", customerName: "(simulated booking)", status: "AwaitingDriver", pickup: `${la}, ${ln}`, drop: "-", pickupLat: la, pickupLng: ln, listCategoryKg: kg, weight: kg, createdAt: Date.now(), ...(rest.includes("--advance") ? { scheduledFor: "2099-01-01 08:00" } : {}) };
+  }
+  const targets = simulated ? [simulated] : idArg ? bookings.filter((b) => b.id === idArg) : bookings.filter(noDriver).sort((a, b) => tsMs(b.createdAt || b.acceptedAt) - tsMs(a.createdAt || a.acceptedAt)).slice(0, n);
   if (!targets.length) { console.log("No matching booking found."); return; }
   console.log(`Drivers in the database: ${drivers.length}\n`);
   targets.forEach((b) => {
@@ -74,7 +83,7 @@ async function main() {
     replay(b, drivers, bookings, fleetVehicles).forEach(({ round, rung, reasons }) => {
       console.log(`\n  ${round === 0 ? "FIRST RING" : "ESCALATION ROUND " + round} (${round === 0 ? "picked category only" : "picked .. +" + round + " categories"}): ${rung.length} driver(s) would be rung`);
       rung.slice(0, 15).forEach((d) => console.log(`      RUNG  ${d.name || "?"}  ${d.mobile}  ${d.vehicleSpec && d.vehicleSpec.capacityKg ? d.vehicleSpec.capacityKg + " kg" : ""}`));
-      if (round === 0 || !rung.length) Object.entries(reasons).sort((x, y) => y[1].length - x[1].length).slice(0, 8).forEach(([why, list]) => console.log(`      ${String(list.length).padStart(4)} skipped: ${why}`));
+      if (simulated || round === 0 || !rung.length) Object.entries(reasons).sort((x, y) => y[1].length - x[1].length).slice(0, simulated ? 14 : 8).forEach(([why, list]) => console.log(`      ${String(list.length).padStart(4)} skipped: ${why}`));
     });
     console.log("");
   });
