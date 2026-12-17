@@ -16,9 +16,15 @@ export const SITE = {
   youtube: "https://www.youtube.com/@APNA_TRANSPORT",
   instagram: "https://www.instagram.com/apna_transport_/",
   linkedin: "https://www.linkedin.com/company/apnatransportapp",
-  privacy: "https://sarthi-transport-74865.web.app/privacy.html",
-  terms: "https://sarthi-transport-74865.web.app/terms.html",
-  deleteData: "https://sarthi-transport-74865.web.app/delete-data.html",
+  // Owner 2026-12-17: the legal pages are served from the website's own domain (build.mjs copies public/privacy.html, terms.html and delete-data.html
+  // into dist unchanged -- ONE source, the app's own copies; the old web.app addresses keep working for Play Console / Meta).
+  privacy: "https://www.apnatransportapp.in/privacy",
+  terms: "https://www.apnatransportapp.in/terms",
+  deleteData: "https://www.apnatransportapp.in/delete-data",
+  // Visit tracking (owner 2026-12-17). EMPTY = nothing is loaded and no consent banner shows. Paste a GA4 id ("G-XXXXXXXXXX") and / or a Meta pixel id (digits) to switch it on;
+  // the scripts then load ONLY after the visitor taps Accept. The Privacy Policy must mention it before you do (legal text, not edited here).
+  ga4: "",
+  metaPixel: "",
 };
 
 // The 17 customer categories, light -> heavy (the app's own table: src/App.jsx CUSTOMER_LIST_CATEGORY_*).

@@ -1414,3 +1414,10 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-17 -- Vehicle catalogue: +BharatBenz 1917R, Eicher Pro 3018, Mahindra Furio 17, Ashok Leyland Boss 1920 HE between 10000 and 20000 kg (owner 2026-12-17)
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/vehicleModels.js#VEHICLE_MODEL_CATALOG
+
+## 2026-12-17 -- Website (owner 2026-12-17): pain-led hero, answers + audience sections, phone bar with Call, grouped vehicles, consent-gated tracking script, legal pages on the website domain
+- changed (5): code:scripts/verifyInvariants.mjs#checks, code:website/assets/site.css, code:website/build.mjs#cards, code:website/build.mjs#other, code:website/content.mjs
+- added (2): code:website/build.mjs#kgText, code:website/build.mjs#CAT_GROUPS
+
+## 2026-12-17 -- Website conversion pass (owner 2026-12-17): hero, answers, audience, grouped vehicles, phone bar with Call, ad tags, consent-gated tracking (off), legal pages on the site domain
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:website/assets/site.css

@@ -1621,17 +1621,25 @@ const checks = [
     execFileSync(process.execPath, [join(root, "website/build.mjs")], { stdio: "pipe" });
     const dist = join(root, "website/dist");
     const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]);
-    const htmls = walk(dist).filter((f) => f.endsWith(".html") && !f.endsWith("404.html"));
+    const LEGAL_COPIES = ["privacy.html", "terms.html", "delete-data.html"].map((n) => join(dist, n)); // the app's own legal pages, copied unchanged (owner 2026-12-17)
+    const htmls = walk(dist).filter((f) => f.endsWith(".html") && !f.endsWith("404.html") && !LEGAL_COPIES.includes(f));
     const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");
     const mediator = /mediator/.test(siteSrc) && /no commission/i.test(siteSrc) && /मध्यस्थ/.test(siteSrc) && /कोई कमीशन नहीं/.test(siteSrc);
     // every download / get-the-app button goes to the Play Store listing of the app, nothing else
-    const playOk = htmls.every((f) => { const h = readFileSync(f, "utf8"); const hrefs = [...h.matchAll(/<a [^>]*href="([^"]+)"[^>]*data-play="[^"]+"/g)].map((m) => m[1]); const isHome = f === join(dist, "index.html") || f === join(dist, "hi", "index.html"); return (isHome ? hrefs.length >= 2 && hrefs.length <= 3 : hrefs.length >= 3) && hrefs.every((x) => x.startsWith("https://play.google.com/store/apps/details?id=com.apnatransport.app&referrer=")) && ![...h.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]*(?:<[^a/][^>]*>[^<]*)*)<\/a>/g)].some((m) => /Get the app|Get it on Google Play|Google Play/.test(m[2]) && !m[1].startsWith("https://play.google.com/")); });
+    const playOk = htmls.every((f) => { const h = readFileSync(f, "utf8"); const hrefs = [...h.matchAll(/<a [^>]*href="([^"]+)"[^>]*data-play="[^"]+"/g)].map((m) => m[1]); const isHome = f === join(dist, "index.html") || f === join(dist, "hi", "index.html"); return (isHome ? hrefs.length >= 2 && hrefs.length <= 4 : hrefs.length >= 3) && hrefs.every((x) => x.startsWith("https://play.google.com/store/apps/details?id=com.apnatransport.app&referrer=")) && ![...h.matchAll(/<a [^>]*href="([^"]+)"[^>]*>([^<]*(?:<[^a/][^>]*>[^<]*)*)<\/a>/g)].some((m) => /Get the app|Get it on Google Play|Google Play/.test(m[2]) && !m[1].startsWith("https://play.google.com/")); });
     const pagesOk = playOk && mediator && htmls.length >= 20 && htmls.every((f) => { const h = readFileSync(f, "utf8"); return (h.match(/<h1/g) || []).length === 1 && h.includes('rel="canonical"') && h.includes('hreflang="hi"') && !h.includes("₹"); }) && (sitemap.match(/<loc>/g) || []).length === htmls.length;
     const fb = JSON.parse(read("firebase.json")).hosting, fw = JSON.parse(read("firebase.website.json")).hosting;
     const separate = fb.site === "sarthi-transport-74865" && fb.public === "dist" && fw.site !== fb.site && fw.public === "website/dist";
     const socialOk = W.SITE.youtube === "https://www.youtube.com/@APNA_TRANSPORT" && W.SITE.instagram === "https://www.instagram.com/apna_transport_/" && W.SITE.linkedin === "https://www.linkedin.com/company/apnatransportapp" && htmls.every((f) => { const h = readFileSync(f, "utf8"); return h.includes('href="' + W.SITE.youtube + '"') && h.includes('href="' + W.SITE.instagram + '"') && h.includes('href="' + W.SITE.linkedin + '"') && (f.endsWith("404.html") || h.includes('class="soc" href="' + W.SITE.wa + '"')) && h.includes('"sameAs"'); });
-    const noClientJs = htmls.every((f) => !/<script(?![^>]*ld\+json)/.test(readFileSync(f, "utf8")));
-    return catsOk && radiiOk && textRadii && linksOk && pagesOk && socialOk && separate && noClientJs && read("CLAUDE.md").includes("WEBSITE www.apnatransportapp.in");
+    // the ONLY script is /assets/site.js (ad tags -> Play referrer; GA4 / Meta pixel only with an id AND the visitor's consent); every other <script> must be JSON-LD
+    const noClientJs = htmls.every((f) => { const h = readFileSync(f, "utf8"); const tags = [...h.matchAll(/<script[^>]*>/g)].map((m) => m[0]); return tags.every((x) => /ld\+json/.test(x) || /^<script defer src="\/assets\/site\.js\?v=[0-9-]+">$/.test(x)); });
+    const siteJs = read("website/assets/site.js"); const sj = !/document\.cookie|XMLHttpRequest|fetch\(/.test(siteJs) && siteJs.includes('meta("ga4-id")') && siteJs.includes("apna_consent") && (W.SITE.ga4 === "" || /^G-[A-Z0-9]+$/.test(W.SITE.ga4)) && (W.SITE.metaPixel === "" || /^\d{8,20}$/.test(W.SITE.metaPixel)); // no id set = nothing loads; an id must look like a GA4 id
+    const kgOk = htmls.every((f) => !/above 32000(?! kg)<|>above 32000</.test(readFileSync(f, "utf8")) && (!f.endsWith("vehicles.html") || readFileSync(f, "utf8").includes(f.includes(join("dist", "hi")) ? "32000 kg से ऊपर" : "above 32000 kg")));
+    const phoneBar = htmls.every((f) => { const h = readFileSync(f, "utf8"); return h.includes('class="sticky"') && h.includes('class="call-ic" href="tel:' + W.SITE.phone + '"'); });
+    const legalOk = LEGAL_COPIES.every((f) => existsSync(f) && readFileSync(f, "utf8") === read("public/" + f.split(/[\\/]/).pop())) && W.SITE.privacy === W.SITE.base + "/privacy" && W.SITE.terms === W.SITE.base + "/terms" && W.SITE.deleteData === W.SITE.base + "/delete-data";
+    const descOk = htmls.every((f) => { const m = readFileSync(f, "utf8").match(/<meta name="description" content="([^"]*)"/); return m && m[1].length <= (f.includes(join("dist", "hi")) ? 175 : 165); });
+    if (process.env.INV_DEBUG) console.error("   website parts:", { catsOk, radiiOk, textRadii, linksOk: !!linksOk, playOk, mediator, pagesOk, socialOk, separate, noClientJs, sj, kgOk, phoneBar, legalOk, descOk });
+    return catsOk && radiiOk && textRadii && linksOk && pagesOk && socialOk && separate && noClientJs && sj && kgOk && phoneBar && legalOk && descOk && read("CLAUDE.md").includes("WEBSITE www.apnatransportapp.in");
   }],
 ];
 

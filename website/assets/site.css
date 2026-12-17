@@ -165,7 +165,7 @@ ul.tick li:before{content:"";position:absolute;left:0;top:.35em;width:18px;heigh
 .more{margin-left:12px;font-weight:700;white-space:nowrap}
 
 /* load plates (vehicle chips) */
-.chips{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:1em 0}
+.chips{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));margin:1em 0}
 .chip{display:flex;flex-direction:column;gap:2px;background:#fff;border:2px solid #0e1726;border-radius:12px;padding:10px 12px;font-weight:700;font-size:.9rem;line-height:1.25}
 .chip i{font-style:normal;font-family:var(--display);font-weight:800;font-size:1.05rem;background:var(--plate);align-self:flex-start;border-radius:6px;padding:0 7px;margin-top:4px;border:1.5px solid #0e1726}
 .jump{display:flex;gap:8px;flex-wrap:wrap}
@@ -271,3 +271,23 @@ h2[id]{scroll-margin-top:84px}
 @keyframes playpulse{0%,100%{box-shadow:6px 6px 0 #0e1726,0 0 0 6px rgba(255,214,51,.6)}50%{box-shadow:6px 6px 0 #0e1726,0 0 0 14px rgba(255,214,51,.12)}}
 @media (prefers-reduced-motion:reduce){.cta .play.final{animation:none}}
 @media (max-width:640px){.cta .play.final{font-size:1.4rem;padding:18px 20px 18px 18px;gap:14px}.cta .play.final .pi{width:34px;height:34px}}
+
+/* owner 2026-12-17: phone bar = Download + Call + WhatsApp, "Can't book? Call us" line, group headings, 2x2 trust cards, consent bar */
+.callnote{margin:.2em 0 0;font-size:.95rem;color:var(--ink2)}
+.callnote a{font-weight:800;color:var(--blue);text-decoration:none;white-space:nowrap}
+h3.grp{margin:1.4em 0 .2em;font-family:var(--display);font-size:1.05rem}
+h3.grp span{font-weight:600;color:var(--ink3);font-size:.85rem;margin-left:6px}
+tr.grp th{background:var(--blue-l);font-family:var(--display);text-align:left;padding:9px 12px}
+.grid.g4{grid-template-columns:1fr}
+@media(min-width:600px){.grid.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:820px){
+  .sticky .play{min-width:0;white-space:nowrap;padding:11px 10px;font-size:.95rem}
+  .sticky .call-ic{display:grid;place-items:center;padding:0 14px;border:2px solid var(--blue);border-radius:14px;color:var(--blue);font-weight:800;text-decoration:none;font-size:.9rem;background:#fff}
+  .sticky .wa-ic{padding:0 12px;font-size:.82rem}
+}
+@media(max-width:360px){.sticky{gap:6px;padding-left:8px;padding-right:8px}.sticky .play span small{display:none}.sticky .play svg{width:18px;height:18px}}
+.consent{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:#0e1726;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:.9rem}
+.consent p{margin:0;flex:1 1 220px}
+.consent .btn.ghost{background:transparent;color:#fff;border-color:#fff}
+@media(max-width:820px){.consent{bottom:84px}}
+.chip i{white-space:nowrap}
