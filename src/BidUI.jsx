@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Truck, Clock3 } from "lucide-react";
 import { C, fmt, vehicleCategoryText } from "./App.jsx";
 import { firestoreReady, subscribeWhere } from "./firestoreStore";
-import { submitBidCall, withdrawBidCall, acceptBidCall } from "./firebaseClient";
+import { submitBidCall, withdrawBidCall, acceptBidCall, autoBookNowCall } from "./firebaseClient";
 import { cleanFareInput, isFareInputValid } from "./agreedFareRules.js";
 import { openBidsFor, bidReasonText } from "./biddingRules.js";
 
@@ -125,6 +125,17 @@ export function BidsPanel({ booking: b, lang }) {
   const list = openBidsFor(bids, b.id);
   const [picking, setPicking] = useState(null);
   const [error, setError] = useState("");
+  // AUTO-BOOK (owner 2026-12-17): two minutes after the FIRST fare the server books the best bid. This open screen asks for it the moment the clock is up (the server re-checks the clock, and a once-a-minute
+  // server pass books it anyway when the app is closed). Only a customer's own Current booking: an Advance booking and an Admin request keep a manual choice.
+  const firstBidAt = Number(b.firstBidAt) || 0;
+  const autoApplies = b.bidding === true && !b.adminRing && !b.scheduledFor && firstBidAt > 0 && list.length > 0;
+  useEffect(() => {
+    if (!autoApplies) return undefined;
+    let cancelled = false; let t2 = null;
+    const fire = async () => { if (cancelled) return; const r = await autoBookNowCall(b.id); if (!cancelled && r && r.reason === "too_early") t2 = setTimeout(fire, 4000); };
+    const t = setTimeout(fire, Math.max(0, firstBidAt + 120000 - Date.now()) + 1500);
+    return () => { cancelled = true; clearTimeout(t); if (t2) clearTimeout(t2); };
+  }, [autoApplies, firstBidAt, b.id]);
   const pick = async (bid) => {
     if (picking) return;
     setPicking(bid.driverMobile); setError("");
@@ -133,6 +144,14 @@ export function BidsPanel({ booking: b, lang }) {
     setPicking(null);
     setError(bidReasonText(r && r.reason, lang));
   };
+  if (!list.length && b.noDriverNoticeAt) {
+    // Every ring round is done and nobody sent a fare (owner 2026-12-17). The request stays open (a late fare would still show and be auto-booked) until it expires after 1 hour.
+    return (
+      <div data-bids-nodriver className="rounded-xl p-3 text-center text-sm font-bold" style={{ background: C.paper, border: `2px solid ${C.safety}`, color: C.safety }}>
+        {L(lang, "We couldn't find a driver for your requirement. Please try again later or call us.", "आपकी ज़रूरत के हिसाब से अभी कोई ड्राइवर नहीं मिला। कृपया बाद में कोशिश करें या हमें कॉल करें।", "तुमच्या गरजेनुसार सध्या ड्रायव्हर मिळाला नाही. कृपया नंतर प्रयत्न करा किंवा आम्हाला कॉल करा.")}
+      </div>
+    );
+  }
   if (!list.length) {
     return (
       <div data-bids-waiting className="rounded-xl p-3 text-center text-sm font-bold flex items-center justify-center gap-2" style={{ background: C.paper, border: `1.5px solid ${C.line}`, color: C.inkSoft }}>

@@ -612,7 +612,10 @@ exports.escalateUnmatchedBookings = onSchedule(
 // open or closed) -- before that a customer only got "accepted" and
 // "completed", and nothing when the truck reached their gate.
 const CUSTOMER_ALERT_TEXT = {
-  accepted: (b) => ({ title: "✅ ड्राइवर मिल गया!", body: `${b.driverName || "ड्राइवर"} आपकी बुकिंग स्वीकार कर चुके हैं और रास्ते में हैं।` }),
+  // BIDDING (owner 2026-12-17: "customer notification on every fare and booking done"): a booking made by picking a fare (`fareSource: "bid"`) says so, with the fare, and says when the server picked it (`autoBooked`).
+  accepted: (b) => (b.fareSource === "bid"
+    ? { title: b.autoBooked ? "✅ आपके लिए ड्राइवर बुक हो गया" : "✅ ड्राइवर बुक हो गया", body: `${b.driverName || "ड्राइवर"} रास्ते में हैं${b.fare ? ` — भाड़ा ₹${b.fare}` : ""}।${b.autoBooked ? " सबसे अच्छा भाड़ा अपने-आप चुना गया।" : ""} ऐप में OTP देखें।` }
+    : { title: "✅ ड्राइवर मिल गया!", body: `${b.driverName || "ड्राइवर"} आपकी बुकिंग स्वीकार कर चुके हैं और रास्ते में हैं।` }),
   arriving: (b) => ({ title: "🚚 गाड़ी पहुँचने वाली है", body: `${b.driverName || "ड्राइवर"} पिकअप के पास हैं। ऐप में OTP देखकर ड्राइवर को बताएँ।` }),
   loading: (b) => ({ title: "📦 लोडिंग शुरू हो गई", body: `आपका माल ${b.drop || "ड्रॉप"} के लिए लोड हो रहा है।` }),
   completed: (b) => ({ title: "🏁 डिलीवरी पूरी हुई", body: `आपकी बुकिंग (${b.pickup} → ${b.drop}) पूरी हो गई है।` }),
@@ -1625,7 +1628,47 @@ async function notifyBidWinner(driverMobile, load, bookingId) {
     });
   } catch (e) { console.error("[push] bid-won alert send failed:", e.message); await clearStaleFcmTokenOnFailure("drivers", driverMobile, e); }
 }
-Object.assign(exports, require("./bidding").register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers: { hasLoadConflict, notificationLockHours, haversineKm }, notifyWinner: notifyBidWinner }));
+// CUSTOMER NOTICES FOR BIDDING (owner 2026-12-17): one push per fare that arrives, and one when no driver could be found after every ring round. Same channel as the other customer alerts.
+async function sendCustomerPlainPush(customerMobile, notification, data, tag) {
+  const snap = await db.collection("customers").doc(customerMobile).get();
+  const token = snap.exists ? snap.data().fcmToken : null;
+  if (!token) return;
+  try {
+    await getMessaging().send({
+      token, notification,
+      android: { priority: "high", notification: { channelId: "new_load_alerts", tag, priority: "max", visibility: "public", defaultSound: true, defaultVibrateTimings: true } },
+      webpush: { headers: { Urgency: "high" }, notification: { tag, renotify: true }, fcmOptions: { link: "/?open=customer" } },
+      data,
+    });
+  } catch (e) { console.error("[push] customer bidding notice failed:", e.message); await clearStaleFcmTokenOnFailure("customers", customerMobile, e); }
+}
+async function notifyNoDriver(booking) {
+  await sendCustomerPlainPush(String(booking.customerMobile || ""), { title: "😔 ड्राइवर नहीं मिला", body: "आपकी ज़रूरत के हिसाब से अभी कोई ड्राइवर नहीं मिला। कृपया बाद में कोशिश करें या हमें कॉल करें।" }, { type: "booking_no_driver", bookingId: booking.id }, `nodriver-${booking.id}`);
+}
+exports.onBidFare = onDocumentWritten("bookingBids/{bidId}", async (event) => {
+  const before = event.data?.before?.data();
+  const after = event.data?.after?.data();
+  if (!after || after.status !== "open" || !after.customerMobile || !after.bookingId) return;
+  if (before && before.status === "open" && Number(before.fare) === Number(after.fare)) return; // nothing new for the customer
+  const bSnap = await db.collection("bookings").doc(after.bookingId).get();
+  if (!bSnap.exists) return;
+  const b = bSnap.data();
+  if (b.status !== "AwaitingDriver" || b.driverMobile) return;
+  const auto = b.adminRing !== true && !b.scheduledFor;
+  const away = after.etaMin != null ? ` · ${after.etaMin} मिनट दूर` : "";
+  await sendCustomerPlainPush(String(after.customerMobile), {
+    title: `💰 नया भाड़ा मिला: ₹${after.fare}`,
+    body: `${after.driverName || "ड्राइवर"}${away}। ऐप खोलकर चुनें${auto ? " — 2 मिनट में सबसे अच्छा भाड़ा अपने-आप बुक हो जाएगा" : ""}।`,
+  }, { type: "booking_bid", bookingId: after.bookingId }, `bid-${after.bookingId}-${after.driverMobile}`);
+});
+const biddingFns = require("./bidding").register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers: { hasLoadConflict, notificationLockHours, haversineKm }, notifyWinner: notifyBidWinner, notifyNoDriver, ringRounds: ESCALATION_ROUNDS });
+Object.assign(exports, biddingFns);
+// AUTO-BOOK + "CAN'T FIND A DRIVER" (owner 2026-12-17): every minute, book the best bid of every bidding request whose 2 minutes (from the first fare) are up, and tell a customer once when every ring round
+// is done and nobody bid. The customer's own open app triggers the booking instantly at the mark (`autoBookNow`); this pass is the backstop for a closed app.
+exports.bidSweep = onSchedule({ schedule: "every 1 minutes", timeZone: "Asia/Kolkata", region: "asia-south1" }, async () => {
+  const r = await biddingFns.__sweep(Date.now());
+  if (r.booked.length || r.noDriver.length) console.log(`[bidSweep] auto-booked ${r.booked.length}, no-driver notice ${r.noDriver.length}`);
+});
 
 // OPTIONAL hard lock (off until the owner turns it on, because it needs Google Identity Platform): with ENFORCE_OTP_SIGNUP=1 in functions/.env, this blocking function refuses every
 // browser-side sign-up of a PIN login (the synthetic <mobile>@customer|driver.apnatransport.local e-mail), so the only way to get a PIN account is the callable above (the Admin SDK

@@ -22,6 +22,48 @@ const etaMinutes = (km) => Math.max(1, Math.round((km * 1.3 / 25) * 60));
 const isNum = (x) => typeof x === "number" && Number.isFinite(x);
 const mobileOf = (phone) => { const m = /^\+91(\d{10})$/.exec(String(phone || "")); return m ? m[1] : null; };
 
+// AUTO-BOOK (owner 2026-12-17: "the waiting screen will only be present for 2 minutes; once the clock hits 2 minutes it auto-books"; "reduce the distance too from pickup").
+// The clock starts at the FIRST fare (`firstBidAt`, written by submitBid). Two minutes later the server books for the customer: among the bids whose driver is within AUTO_BOOK_MAX_ETA_MIN minutes
+// of the pickup (about 10 km straight line by etaMinutes) the CHEAPEST wins (tie: nearer, then earlier); if nobody is that close, the NEAREST bid wins (tie: cheaper); if no bid has a known distance
+// (transporter vehicles carry no phone location) the cheapest wins. Only a customer's own Current booking: an Advance booking and a request Admin sent keep a manual choice.
+const AUTO_BOOK_AFTER_MS = 2 * 60 * 1000;
+const AUTO_BOOK_MAX_ETA_MIN = 30;
+// "Can't find a driver" notice: every ring round is done (escalatedTierIndex >= rounds) and this long has passed since the request, with nobody having bid. Rounds fire at about 2 / 4 / 6 minutes.
+const NO_DRIVER_AFTER_MS = 8 * 60 * 1000;
+const bidEta = (x) => (x && x.etaMin != null && Number.isFinite(Number(x.etaMin)) ? Number(x.etaMin) : null);
+function pickAutoBid(bids) {
+  const open = (bids || []).filter((x) => x && x.status === "open" && Number.isFinite(Number(x.fare)));
+  if (!open.length) return null;
+  const cheapest = (a, b) => (Number(a.fare) - Number(b.fare)) || ((bidEta(a) == null ? 9999 : bidEta(a)) - (bidEta(b) == null ? 9999 : bidEta(b))) || (Number(a.createdAt || 0) - Number(b.createdAt || 0));
+  const near = open.filter((x) => bidEta(x) != null && bidEta(x) <= AUTO_BOOK_MAX_ETA_MIN);
+  if (near.length) return near.sort(cheapest)[0];
+  const known = open.filter((x) => bidEta(x) != null);
+  if (known.length) return known.sort((a, b) => (bidEta(a) - bidEta(b)) || (Number(a.fare) - Number(b.fare)))[0];
+  return open.sort(cheapest)[0];
+}
+// -> { ok:false, reason } | { ok:true, bid }
+function planAutoBook({ booking: b, bids, now }) {
+  if (!b) return { ok: false, reason: "not_found" };
+  if (b.bidding !== true) return { ok: false, reason: "not_a_bidding_load" };
+  if (b.status !== "AwaitingDriver" || b.driverMobile || b.pendingDriverName) return { ok: false, reason: "load_taken" };
+  if (b.adminRing === true) return { ok: false, reason: "admin_request" };
+  if (b.scheduledFor) return { ok: false, reason: "advance" };
+  const first = Number(b.firstBidAt);
+  if (!Number.isFinite(first) || first <= 0) return { ok: false, reason: "no_bids_yet" };
+  if (now - first < AUTO_BOOK_AFTER_MS) return { ok: false, reason: "too_early" };
+  const bid = pickAutoBid(bids);
+  return bid ? { ok: true, bid } : { ok: false, reason: "no_open_bid" };
+}
+const msOf = (t) => (t && typeof t.toMillis === "function" ? t.toMillis() : Number.isFinite(Number(t)) ? Number(t) : null);
+// A bidding request nobody bid on although every ring round has run: tell the customer once.
+function needsNoDriverNotice(b, now, rounds) {
+  if (!b || b.bidding !== true || b.status !== "AwaitingDriver" || b.driverMobile || b.adminRing === true) return false;
+  if (b.noDriverNoticeAt || b.firstBidAt || Number(b.bidCount) > 0) return false;
+  if ((Number(b.escalatedTierIndex) || 0) < rounds) return false;
+  const created = msOf(b.createdAt);
+  return created != null && now - created >= NO_DRIVER_AFTER_MS;
+}
+
 // A driver (or a transporter with the vehicle he picked) sends a fare for an open bidding load.
 // ctx: { mine, fleetMine(vehicleId), hasLoadConflict, notificationLockHours, haversineKm }. fleetVehicle: the fleetVehicles doc (with id) the transporter bids with; fleetPrivate: its private doc.
 // -> { ok:false, reason } | { ok:true, id, doc }
@@ -69,10 +111,12 @@ function planSubmitBid({ booking: b, driver, driverMobile, fare: rawFare, fleetV
 
 // The customer picks one bid. bid: the bookingBids doc; driver: that driver's profile; fleetVehicle / fleetPrivate for a transporter's bid; reference: the typical-fare lookup of setAgreedFare.
 // -> { ok:false, reason } | { ok:true, bookingUpdate, bidUpdate, fare, driverMobile }
+// bySystem (owner 2026-12-17): the server picks (auto-book after 2 minutes), never on an Admin request or an Advance booking.
 // byAdmin (owner 2026-12-16): Admin picks the bid instead of the customer -- ONLY on a request Admin itself sent (`adminRing`), never on a customer's own booking.
-function planAcceptBid({ booking: b, bid, driver, customerPhone, byAdmin = false, fleetVehicle, fleetPrivate, ctx, reference, now }) {
+function planAcceptBid({ booking: b, bid, driver, customerPhone, byAdmin = false, bySystem = false, fleetVehicle, fleetPrivate, ctx, reference, now }) {
   if (!b) return { ok: false, reason: "not_found" };
   if (byAdmin) { if (b.adminRing !== true) return { ok: false, reason: "not_admin_request" }; }
+  else if (bySystem) { if (b.adminRing === true || b.scheduledFor) return { ok: false, reason: "not_customer" }; } // the server's own auto-book (owner 2026-12-17): never on an Admin request or an Advance booking
   else if (customerPhone !== `+91${b.customerMobile}`) return { ok: false, reason: "not_customer" };
   if (b.bidding !== true) return { ok: false, reason: "not_a_bidding_load" };
   if (b.status !== "AwaitingDriver" || b.driverMobile || b.pendingDriverName) return { ok: false, reason: "load_taken" };
@@ -92,7 +136,7 @@ function planAcceptBid({ booking: b, bid, driver, customerPhone, byAdmin = false
     driverName: isFleet ? fleetPrivate.driverName || bid.driverName : bid.driverName || driver.name,
     vehicle: isFleet ? fleetVehicle.vehicleName || bid.vehicle || null : (driver.vehicleSpec && driver.vehicleSpec.type) || bid.vehicle || null,
     ...(isFleet ? { fleetBooking: true, fleetVehicleId: fleetVehicle.id, fleetDriverName: fleetPrivate.driverName || null, fleetDriverMobile: fleetPrivate.driverMobile || null, fleetVehicleNumber: fleetPrivate.vehicleNumber || null, ownerName: driver.name || null } : {}),
-    ...fareUpdate.update, fareSource: "bid",
+    ...fareUpdate.update, fareSource: "bid", ...(bySystem ? { autoBooked: true } : {}),
   };
   return { ok: true, bookingUpdate, bidUpdate: { status: "accepted", acceptedAt: now }, fare: fareUpdate.fare, driverMobile };
 }
@@ -100,7 +144,7 @@ function planAcceptBid({ booking: b, bid, driver, customerPhone, byAdmin = false
 // The ring text the winner's full-screen ring shows (the installed ring screen has pickup / drop / weight only, so the news goes into the weight text like every other extra line).
 function wonRingLoad(load, fare) { return { ...load, fare, bidWon: true }; }
 
-function register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers, notifyWinner }) {
+function register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers, notifyWinner, notifyNoDriver = async () => {}, ringRounds = 2 }) {
   const out = {};
   const need = (request) => { const phone = callerPhoneFromAuth(request.auth && request.auth.token); if (!phone) throw new HttpsError("unauthenticated", "Sign in required."); return phone; };
   const ongoingOf = async (field, value) => {
@@ -140,6 +184,8 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers, notify
     const existing = await ref.get();
     const doc = existing.exists && existing.data().createdAt ? { ...plan.doc, createdAt: existing.data().createdAt } : { ...plan.doc, createdAt: Date.now() };
     await ref.set(doc);
+    // The auto-book clock starts at the FIRST fare (owner 2026-12-17).
+    if (!bSnap.data().firstBidAt) await db.collection("bookings").doc(bookingId).update({ firstBidAt: Date.now() }).catch((e) => console.error("[bidding] firstBidAt", e.message));
     await recount(bookingId);
     return { ok: true, fare: plan.fare };
   });
@@ -156,7 +202,7 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers, notify
     return { ok: true };
   });
   // One implementation for both pickers: the CUSTOMER (acceptBid) and, on a request Admin sent itself, ADMIN (adminAcceptBid).
-  const acceptCore = async (data, phone, byAdmin) => {
+  const acceptCore = async (data, phone, byAdmin, bySystem = false) => {
     const { bookingId, driverMobile } = data || {};
     if (!bookingId || typeof bookingId !== "string" || !driverMobile || typeof driverMobile !== "string") throw new HttpsError("invalid-argument", "bookingId and driverMobile are required.");
     const bRef = db.collection("bookings").doc(bookingId), bidRef = db.collection(BID_COLLECTION).doc(bidDocId(bookingId, driverMobile)), dRef = db.collection("drivers").doc(driverMobile);
@@ -171,7 +217,7 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers, notify
     } catch (e) { console.error("[acceptBid] reference lookup failed:", e.message); }
     const result = await db.runTransaction(async (tx) => {
       const [bSnap, bidSnap, dSnap] = await Promise.all([tx.get(bRef), tx.get(bidRef), tx.get(dRef)]);
-      const plan = planAcceptBid({ booking: bSnap.exists ? { id: bookingId, ...bSnap.data() } : null, bid: bidSnap.exists ? bidSnap.data() : null, driver: dSnap.exists ? dSnap.data() : null, customerPhone: phone, byAdmin, fleetVehicle, fleetPrivate, ctx, reference, now: Date.now() });
+      const plan = planAcceptBid({ booking: bSnap.exists ? { id: bookingId, ...bSnap.data() } : null, bid: bidSnap.exists ? bidSnap.data() : null, driver: dSnap.exists ? dSnap.data() : null, customerPhone: phone, byAdmin, bySystem, fleetVehicle, fleetPrivate, ctx, reference, now: Date.now() });
       if (!plan.ok) return plan;
       tx.update(bRef, plan.bookingUpdate);
       tx.update(bidRef, plan.bidUpdate);
@@ -191,7 +237,65 @@ function register({ db, callerPhoneFromAuth, onCall, HttpsError, helpers, notify
     if (!request.auth || request.auth.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
     return acceptCore(request.data, null, true);
   });
+  // AUTO-BOOK (owner 2026-12-17). Books the best bid once the clock (2 minutes from the first fare) has run out. A bid whose driver turned unavailable / busy meanwhile is taken out and the next best is tried.
+  const autoBookCore = async (bookingId, now) => {
+    const bSnap = await db.collection("bookings").doc(bookingId).get();
+    if (!bSnap.exists) return { ok: false, reason: "not_found" };
+    const b = { id: bookingId, ...bSnap.data() };
+    const bidSnap = await db.collection(BID_COLLECTION).where("bookingId", "==", bookingId).get();
+    let bids = bidSnap.docs.map((d) => d.data()).filter((x) => x && x.status === "open");
+    for (let i = 0; i <= bids.length + 1; i++) {
+      const plan = planAutoBook({ booking: b, bids, now });
+      if (!plan.ok) return { ok: false, reason: plan.reason };
+      const r = await acceptCore({ bookingId, driverMobile: plan.bid.driverMobile }, null, false, true);
+      if (r.ok) return { ...r, auto: true };
+      if (r.reason === "driver_unavailable" || r.reason === "driver_busy" || r.reason === "bid_gone" || r.reason === "bad_fare") {
+        await db.collection(BID_COLLECTION).doc(bidDocId(bookingId, plan.bid.driverMobile)).update({ status: "unavailable", updatedAt: Date.now() }).catch(() => {});
+        bids = bids.filter((x) => x.driverMobile !== plan.bid.driverMobile);
+        await recount(bookingId);
+        continue;
+      }
+      return r;
+    }
+    return { ok: false, reason: "no_open_bid" };
+  };
+  // The customer's own open app calls this the moment its clock hits zero; the server re-checks the clock itself, so it can never book early.
+  out.autoBookNow = onCall({ region: "asia-south1" }, async (request) => {
+    const phone = need(request);
+    const { bookingId } = request.data || {};
+    if (!bookingId || typeof bookingId !== "string") throw new HttpsError("invalid-argument", "bookingId is required.");
+    const bSnap = await db.collection("bookings").doc(bookingId).get();
+    if (!bSnap.exists) return { ok: false, reason: "not_found" };
+    if (phone !== `+91${bSnap.data().customerMobile}`) return { ok: false, reason: "not_customer" };
+    return autoBookCore(bookingId, Date.now());
+  });
+  // The once-a-minute pass (index.js `bidSweep`): books every bidding request whose 2 minutes are up, and tells a customer once when every ring round is done and nobody bid.
+  out.__sweep = async (now = Date.now()) => {
+    const snap = await db.collection("bookings").where("status", "==", "AwaitingDriver").get();
+    const result = { booked: [], noDriver: [] };
+    for (const d of snap.docs) {
+      const b = d.data();
+      if (!b || b.bidding !== true) continue;
+      try {
+        if (b.firstBidAt && b.adminRing !== true && !b.scheduledFor && now - Number(b.firstBidAt) >= AUTO_BOOK_AFTER_MS) {
+          const r = await autoBookCore(d.id, now);
+          if (r.ok) result.booked.push(d.id);
+        } else if (needsNoDriverNotice(b, now, ringRounds)) {
+          const claimed = await db.runTransaction(async (tx) => {
+            const cur = await tx.get(db.collection("bookings").doc(d.id));
+            if (!cur.exists || !needsNoDriverNotice(cur.data(), now, ringRounds)) return false;
+            tx.update(db.collection("bookings").doc(d.id), { noDriverNoticeAt: now });
+            return true;
+          });
+          if (claimed) { result.noDriver.push(d.id); await notifyNoDriver({ id: d.id, ...b }); }
+        }
+      } catch (e) { console.error("[bidSweep]", d.id, e.message); }
+    }
+    return result;
+  };
+  out.__autoBookCore = autoBookCore;
   return out;
 }
 
-module.exports = { BID_COLLECTION, bidDocId, etaMinutes, planSubmitBid, planAcceptBid, wonRingLoad, register };
+module.exports = {
+  AUTO_BOOK_AFTER_MS, AUTO_BOOK_MAX_ETA_MIN, NO_DRIVER_AFTER_MS, pickAutoBid, planAutoBook, needsNoDriverNotice, BID_COLLECTION, bidDocId, etaMinutes, planSubmitBid, planAcceptBid, wonRingLoad, register };

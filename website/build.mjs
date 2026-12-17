@@ -167,7 +167,7 @@ ${stepList([
     [t("Choose a vehicle", "गाड़ी चुनें"), t("Tap the category that fits your load. Each shows its weight limit and how far the nearest vehicle is.", "अपने माल के हिसाब से श्रेणी चुनें। हर श्रेणी में वज़न सीमा और सबसे पास की गाड़ी की दूरी दिखती है।")],
     [t("Enter the drop", "ड्रॉप डालें"), t("Anywhere in India. Tick Round trip first if the vehicle must return; use Advance Booking for a later day.", "पूरे भारत में कहीं भी। गाड़ी को लौटना हो तो पहले राउंड ट्रिप टिक करें; बाद के दिन के लिए एडवांस बुकिंग चुनें।")],
     [t("Send your load", "लोड भेजें"), t("Nearby drivers are alerted. If no driver is chosen within an hour, the request closes and you can book again.", "पास के ड्राइवरों को अलर्ट जाता है। एक घंटे में कोई ड्राइवर न चुना जाए तो रिक्वेस्ट बंद हो जाती है; फिर बुक कर सकते हैं।")],
-    [t("Choose a fare", "भाड़ा चुनें"), t("Drivers near you send their fares. Pick one. Cancel and book again if none suits you.", "आपके पास के ड्राइवर अपना भाड़ा भेजते हैं। एक चुनें। कोई सही न लगे तो कैंसिल करके फिर बुक करें।")],
+    [t("Choose a fare", "भाड़ा चुनें"), t("Drivers near you send their fares. Pick one. If you do not, the app books the best fare for you two minutes after the first one.", "आपके पास के ड्राइवर अपना भाड़ा भेजते हैं। एक चुनें। न चुनें तो पहले भाड़े के दो मिनट बाद ऐप सबसे अच्छा भाड़ा बुक कर देता है।")],
     [t("OTP and tracking", "OTP और ट्रैकिंग"), t("Give the driver the 4-digit OTP when the vehicle arrives. Track the trip live and pay the driver directly.", "गाड़ी आने पर ड्राइवर को 4 अंकों का OTP दें। ट्रिप लाइव देखें और ड्राइवर को सीधे भुगतान करें।")],
   ])}
 <h2 id="drivers">${t("For drivers", "ड्राइवरों के लिए")}</h2>
@@ -274,7 +274,7 @@ P({
 ${stepList([
     [t("Book without a price", "बिना कीमत के बुक करें"), t("The app shows categories and distance, not a fare.", "ऐप श्रेणियाँ और दूरी दिखाता है, किराया नहीं।")],
     [t("Drivers send fares", "ड्राइवर भाड़ा भेजते हैं"), t("Nearby drivers quote their fare for your trip.", "आस-पास के ड्राइवर आपकी ट्रिप का भाड़ा बताते हैं।")],
-    [t("You choose", "आप चुनते हैं"), t("Pick the fare that suits you. That driver gets the trip.", "जो भाड़ा ठीक लगे वह चुनें। उसी ड्राइवर को ट्रिप मिलती है।")],
+    [t("You choose", "आप चुनते हैं"), t("Pick the fare that suits you. That driver gets the trip. If you have not picked two minutes after the first fare, the app books the best fare from a nearby driver.", "जो भाड़ा ठीक लगे वह चुनें। उसी ड्राइवर को ट्रिप मिलती है। पहले भाड़े के दो मिनट तक न चुनें तो ऐप पास के ड्राइवर का सबसे अच्छा भाड़ा बुक कर देता है।")],
     [t("OTP opens", "OTP खुलता है"), t("The pickup OTP works only after you choose a fare.", "भाड़ा चुनने के बाद ही पिकअप OTP चलता है।")],
   ])}
 <h2>${t("Paying", "भुगतान")}</h2>

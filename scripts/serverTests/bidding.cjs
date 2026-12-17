@@ -60,6 +60,25 @@ ok("Admin may pick a bid on a request Admin sent (no customer phone needed) and 
 ok("Admin can NOT pick a bid on a customer's own booking (the customer chooses there)", acc({ booking: booking(), customerPhone: null, byAdmin: true }).reason === "not_admin_request");
 ok("the customer can still pick a bid on a request Admin sent (if he has the app) and a stranger cannot", acc({ booking: ar() }).ok && acc({ booking: ar(), customerPhone: "+919999999999" }).reason === "not_customer");
 
+// --- AUTO-BOOK (owner 2026-12-17): 2 minutes after the FIRST fare the server books; cheapest among drivers within 30 minutes, else the nearest, else (no distances) the cheapest
+const ob = (mob, fare, eta, o = {}) => ({ bookingId: "B1", driverMobile: mob, status: "open", fare, etaMin: eta, driverName: mob, createdAt: 1, ...o });
+ok("auto-pick: the CHEAPEST bid among drivers within 30 minutes wins, even when a dearer one is nearer", B.pickAutoBid([ob("1", 3000, 5), ob("2", 2200, 28), ob("3", 1800, 55)]).driverMobile === "2");
+ok("auto-pick: a tie on fare goes to the nearer driver, then to the earlier bid", B.pickAutoBid([ob("1", 2000, 20), ob("2", 2000, 9)]).driverMobile === "2" && B.pickAutoBid([ob("1", 2000, 9, { createdAt: 5 }), ob("2", 2000, 9, { createdAt: 3 })]).driverMobile === "2");
+ok("auto-pick: nobody within 30 minutes -> the NEAREST wins (not the cheapest), a tie on distance goes to the cheaper", B.pickAutoBid([ob("1", 1500, 70), ob("2", 4000, 40), ob("3", 3500, 40)]).driverMobile === "3");
+ok("auto-pick: transporter bids carry no distance -- a near driver beats a cheaper transporter; with no distances at all the cheapest wins", B.pickAutoBid([ob("1", 1000, null), ob("2", 2500, 12)]).driverMobile === "2" && B.pickAutoBid([ob("1", 2000, null), ob("2", 1700, null)]).driverMobile === "2");
+ok("auto-pick: only OPEN bids count (withdrawn / lost / unavailable are ignored); nothing open = nothing", B.pickAutoBid([ob("1", 1000, 5, { status: "withdrawn" }), ob("2", 2000, 8)]).driverMobile === "2" && B.pickAutoBid([ob("1", 1000, 5, { status: "lost" })]) === null && B.pickAutoBid([]) === null);
+const T0 = 1_000_000;
+const ab = (o = {}, bids = [ob("1", 2000, 10)], now = T0 + 120000) => B.planAutoBook({ booking: booking({ firstBidAt: T0, ...o }), bids, now });
+ok("auto-book waits until 2 minutes after the FIRST fare (not before, exactly then)", ab({}, undefined, T0 + 119999).reason === "too_early" && ab().ok && ab({}, undefined, T0 + 500000).ok);
+ok("auto-book never happens without a first fare, on an Advance booking, on a request Admin sent, or on a taken / non-bidding load", ab({ firstBidAt: undefined }).reason === "no_bids_yet" && ab({ scheduledFor: "2099-01-01 08:00" }).reason === "advance" && ab({ adminRing: true }).reason === "admin_request"
+  && ab({ status: "Ongoing", driverMobile: "9" }).reason === "load_taken" && ab({ bidding: false }).reason === "not_a_bidding_load" && ab({}, []).reason === "no_open_bid");
+ok("the server's pick is refused on an Advance booking or an Admin request even if called directly", acc({ booking: booking({ scheduledFor: "2099-01-01 08:00" }), customerPhone: null, bySystem: true }).reason === "not_customer" && acc({ booking: ar(), customerPhone: null, bySystem: true }).reason === "not_customer");
+const sysAcc = acc({ customerPhone: null, bySystem: true });
+ok("a server pick assigns the driver AND fixes the fare like a customer's pick, and marks the booking auto-booked", sysAcc.ok && sysAcc.bookingUpdate.status === "Ongoing" && sysAcc.bookingUpdate.driverMobile === "9000000001" && sysAcc.bookingUpdate.fare === 2500 && sysAcc.bookingUpdate.autoBooked === true && sysAcc.bookingUpdate.fareSource === "bid" && !acc().bookingUpdate.autoBooked);
+const nd = (o = {}, now = 10 * 60000) => B.needsNoDriverNotice(booking({ escalatedTierIndex: 2, createdAt: 0, ...o }), now, 2);
+ok("'can't find a driver' is due only when every ring round is done, 8 minutes have passed and NOBODY bid", nd() === true && nd({ escalatedTierIndex: 1 }) === false && nd({}, 7 * 60000) === false && nd({ firstBidAt: 5 }) === false && nd({ bidCount: 1 }) === false
+  && nd({ noDriverNoticeAt: 5 }) === false && nd({ adminRing: true }) === false && nd({ status: "Ongoing", driverMobile: "9" }) === false && nd({ bidding: false }) === false && nd({ createdAt: { toMillis: () => 0 } }) === true && nd({ createdAt: undefined }) === false);
+
 // --- the three callables against a tiny fake Firestore
 const store = {};
 const col = (n) => (store[n] ||= new Map());
@@ -69,7 +88,8 @@ const query = (name, f = []) => ({ where(k, op, v) { return query(name, [...f, [
 const db = { collection: (name) => ({ ...query(name), doc: (id) => ({ id, async get() { const d = col(name).get(id); return { exists: !!d, id, data: () => d }; }, async set(d) { col(name).set(id, d); }, async update(p) { col(name).set(id, { ...col(name).get(id), ...p }); } }) }),
   async runTransaction(fn) { return fn({ async get(ref) { return ref.get(); }, update(ref, p) { ref.update(p); } }); } };
 const rings = [];
-const fns = B.register({ db, callerPhoneFromAuth: (t) => (t && t.phone) || null, onCall: (o, fn) => fn, HttpsError, helpers, notifyWinner: async (m, load, id) => { rings.push({ m, id, fare: load.fare, won: load.bidWon }); } });
+const noDriverTold = [];
+const fns = B.register({ db, callerPhoneFromAuth: (t) => (t && t.phone) || null, onCall: (o, fn) => fn, HttpsError, helpers, notifyWinner: async (m, load, id) => { rings.push({ m, id, fare: load.fare, won: load.bidWon }); }, notifyNoDriver: async (b) => { noDriverTold.push(b.id); }, ringRounds: 2 });
 const as = (phone, data) => ({ auth: { token: { phone } }, data });
 const seed = () => { Object.keys(store).forEach((k) => store[k].clear()); col("bookings").set("B1", booking()); delete col("bookings").get("B1").id; col("drivers").set("9000000001", driver()); col("drivers").set("9000000002", driver({ name: "Mahesh", lastKnownLocation: { lat: 18.61, lng: 73.76 } })); rings.length = 0; };
 (async () => {
@@ -123,6 +143,60 @@ const seed = () => { Object.keys(store).forEach((k) => store[k].clear()); col("b
   const adm = await fns.adminAcceptBid({ auth: { token: { admin: true } }, data: { bookingId: "A1", driverMobile: "9000000001" } });
   const ab = col("bookings").get("A1");
   ok("Admin picks his 2100: booking Ongoing with him, fare 2100 fixed in the same write, bid accepted, he is told once", adm.ok && ab.status === "Ongoing" && ab.driverMobile === "9000000001" && ab.fare === 2100 && ab.fareAgreedAt && col("bookingBids").get("A1__9000000001").status === "accepted" && rings.length === pre + 1);
+
+  // --- AUTO-BOOK against the fake Firestore
+  seed();
+  const T = Date.now();
+  await fns.submitBid(as("+919000000001", { bookingId: "B1", fare: 2600 }));
+  ok("the first fare starts the clock (firstBidAt is stored once, a later fare does not move it)", typeof col("bookings").get("B1").firstBidAt === "number");
+  const first = col("bookings").get("B1").firstBidAt;
+  await fns.submitBid(as("+919000000002", { bookingId: "B1", fare: 2300 }));
+  ok("a second fare keeps the SAME clock", col("bookings").get("B1").firstBidAt === first);
+  const early = await fns.__sweep(first + 60000);
+  ok("one minute in, the sweep books nothing", early.booked.length === 0 && col("bookings").get("B1").status === "AwaitingDriver");
+  const tooEarly = await fns.autoBookNow(as("+918000000001", { bookingId: "B1" }));
+  ok("the customer's app cannot book early (the server checks the clock itself)", tooEarly.reason === "too_early" && col("bookings").get("B1").status === "AwaitingDriver");
+  const stranger = await fns.autoBookNow(as("+919999999999", { bookingId: "B1" }));
+  ok("a stranger cannot trigger it", stranger.reason === "not_customer");
+  const before = rings.length;
+  const swept = await fns.__sweep(first + 125000);
+  const auto = col("bookings").get("B1");
+  ok("two minutes after the first fare the sweep books the best bid (Mahesh 2300: cheaper, both near): Ongoing, fare fixed, autoBooked, the winner told once", swept.booked.length === 1 && auto.status === "Ongoing" && auto.driverMobile === "9000000002" && auto.fare === 2300 && auto.fareAgreedAt && auto.autoBooked === true && rings.length === before + 1 && rings[before].m === "9000000002");
+  ok("the other bid is marked lost", col("bookingBids").get("B1__9000000001").status === "lost" && col("bookingBids").get("B1__9000000002").status === "accepted");
+  const again2 = await fns.__sweep(first + 400000);
+  ok("a booked request is never booked twice", again2.booked.length === 0 && rings.length === before + 1);
+  // the app-triggered path
+  seed();
+  await fns.submitBid(as("+919000000001", { bookingId: "B1", fare: 2600 }));
+  const f2 = col("bookings").get("B1").firstBidAt;
+  col("bookings").get("B1").firstBidAt = Date.now() - 121000;
+  const viaApp = await fns.autoBookNow(as("+918000000001", { bookingId: "B1" }));
+  ok("the customer's own app books it at the mark (autoBookNow) with the only bid", viaApp.ok && col("bookings").get("B1").status === "Ongoing" && col("bookings").get("B1").driverMobile === "9000000001" && col("bookings").get("B1").autoBooked === true && f2 > 0);
+  // a bid whose driver went off duty is skipped and the next best is booked
+  seed();
+  await fns.submitBid(as("+919000000001", { bookingId: "B1", fare: 2600 }));
+  await fns.submitBid(as("+919000000002", { bookingId: "B1", fare: 2000 }));
+  col("drivers").get("9000000002").online = false;
+  const t3 = col("bookings").get("B1").firstBidAt;
+  const skip = await fns.__sweep(t3 + 130000);
+  ok("a cheaper driver who went off duty is skipped (his bid is set aside) and the next best is booked", skip.booked.length === 1 && col("bookings").get("B1").driverMobile === "9000000001" && col("bookingBids").get("B1__9000000002").status === "unavailable");
+  // Advance + Admin request: never auto
+  seed();
+  col("bookings").set("V1", { ...booking(), scheduledFor: "2099-01-01 08:00" }); delete col("bookings").get("V1").id;
+  await fns.submitBid(as("+919000000001", { bookingId: "V1", fare: 2600 }));
+  const adv = await fns.__sweep(col("bookings").get("V1").firstBidAt + 600000);
+  ok("an Advance booking is never auto-booked", adv.booked.length === 0 && col("bookings").get("V1").status === "AwaitingDriver");
+  // can't find a driver
+  seed();
+  col("bookings").get("B1").escalatedTierIndex = 2; col("bookings").get("B1").createdAt = 0;
+  const nn = await fns.__sweep(9 * 60000);
+  ok("every ring round done, 8+ minutes, no bids: the customer is told ONCE and the request stays open", nn.noDriver.length === 1 && noDriverTold.length === 1 && col("bookings").get("B1").noDriverNoticeAt && col("bookings").get("B1").status === "AwaitingDriver");
+  await fns.__sweep(11 * 60000);
+  ok("and not told again on the next pass", noDriverTold.length === 1);
+  seed();
+  col("bookings").get("B1").escalatedTierIndex = 1; col("bookings").get("B1").createdAt = 0;
+  const notYet = await fns.__sweep(9 * 60000);
+  ok("while ring rounds are still to come nobody is told 'no driver'", notYet.noDriver.length === 0 && noDriverTold.length === 1);
 
   console.log(bad ? "\nSOME CHECKS FAILED" : "\nall ok");
   process.exit(bad ? 1 : 0);

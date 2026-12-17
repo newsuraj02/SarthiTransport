@@ -377,6 +377,13 @@ export async function withdrawBidCall(bookingId) {
   try { return (await httpsCallable(functions, "withdrawBid")({ bookingId })).data; }
   catch (e) { console.error("[withdrawBid] callable failed", e); return { ok: false, reason: "error" }; }
 }
+// AUTO-BOOK (owner 2026-12-17): the customer's open app asks the server to book the best fare the moment the 2-minute clock (from the first fare) is up; the server re-checks the clock itself.
+export async function autoBookNowCall(bookingId) {
+  const functions = functionsByRole[activeRole];
+  if (!functions) return { ok: false, reason: "not_configured" };
+  try { return (await httpsCallable(functions, "autoBookNow")({ bookingId })).data; }
+  catch (e) { console.error("[autoBookNow] callable failed", e); return { ok: false, reason: "error" }; }
+}
 export async function acceptBidCall(bookingId, driverMobile) {
   const functions = functionsByRole[activeRole];
   if (!functions) return { ok: false, reason: "not_configured" };
