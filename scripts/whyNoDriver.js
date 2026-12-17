@@ -17,7 +17,7 @@
 const path = require("path");
 const trip = require("../functions/tripLock.js");
 
-const CATEGORY_NAMES = ["3 wheeler", "Mini truck", "Mini pickup", "Pickup", "Pickup 8ft", "Pickup 9ft", "10ft truck", "14ft truck", "20ft container", "6 wheeler", "20 ton container", "12/14 wheeler", "16 wheeler", "32t+ truck"];
+const CATEGORY_NAMES = ["3 wheeler", "Mini truck", "Mini pickup", "Pickup", "Pickup 8ft", "Pickup 9ft", "10ft truck", "14ft truck", "20ft container", "6 wheeler", "22ft truck", "10 wheeler", "32ft MXL container", "20 ton container", "12/14 wheeler", "16 wheeler", "32t+ truck"]; // index-aligned with functions/tripLock.js RING_CATEGORY_MAX_KG (17 rows, owner 2026-12-17)
 const tsMs = (v) => (v && typeof v.toMillis === "function" ? v.toMillis() : v && v.seconds ? v.seconds * 1000 : Number(v) || 0);
 const IST = { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true };
 const haversineKm = (a, b, c, d) => { const R = 6371, r = Math.PI / 180, dLat = (c - a) * r, dLng = (d - b) * r; const x = Math.sin(dLat / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };

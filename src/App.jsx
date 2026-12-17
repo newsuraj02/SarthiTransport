@@ -4112,12 +4112,13 @@ function hasFreshLocation(d, now = Date.now()) {
   const l = d && d.lastKnownLocation;
   return !!l && l.lat != null && l.lng != null && !!l.updatedAt && now - l.updatedAt <= NEARBY_DRIVER_STALE_MS;
 }
-// CUSTOMER VEHICLE-LIST CATEGORIES (owner 2026-11-04): the list is shown in these twelve capacity groups (+ a final "Above 32000 kg"), light -> heavy. A vehicle belongs to the
-// FIRST group whose limit its capacity does not exceed (a 600 kg vehicle is in "700 kg"); anything above the last limit goes in a final
+// CUSTOMER VEHICLE-LIST CATEGORIES (owner 2026-11-04): the list is shown in these capacity groups (16 limits + a final "Above 32000 kg" = 17 rows, see below), light -> heavy. A vehicle belongs to the
+// FIRST group whose limit its capacity does not exceed (a 600 kg vehicle is in "750 kg"); anything above the last limit goes in a final
 // "Above 32000 kg" group so no listed vehicle is ever hidden (owner 2026-11-04: 3500 and 25000 kg were added; 16000 was already there -> 14 limits + "above").
 // Display grouping only -- who is listed (A5) and who is rung (A6) are unchanged.
 // Owner 2026-11-10 (vehicle weights from the sheet): 750 -> 700, 3500 -> 4000, 9000 -> 10000; then "1000 kg and 2000 kg are still missing" (added), "5000 kg vehicles go into
 // the 4000 kg category" and "12000 / 16000 kg vehicles go into the 10000 kg category" (those three categories are gone) -> 13 limits + "above 32000 kg" = 14 rows.
+// Owner 2026-12-17: 700 -> 750 (label), and 12000 (22ft truck), 16000 (10 wheeler), 18000 (32ft MXL container) are categories again -> 16 limits + "above 32000 kg" = 17 rows (10000 takes 7501-10000, 12000 10001-12000, 16000 12001-16000, 18000 16001-18000, 20000 18001-20000).
 // Two index-aligned tables (change them together; the server mirrors them in functions/tripLock.js):
 //   CUSTOMER_LIST_CATEGORY_KG  = the limit shown on the row ("4000 kg") and stored on a booking (`listCategoryKg`);
 //   CATEGORY_MEMBER_MAX_KG     = the heaviest vehicle that is IN the category (4000 takes 2501-5000 kg, 10000 takes 7501-16000 kg, 700 takes 501-750 kg);
@@ -11112,7 +11113,7 @@ function DriverProfileEdit({ driver, setDriver, lang, onChangeLang, onLogout, on
 // here now so both screens call the very same functions.
 // Per ton: the route rate = rate per ton x tons of load; the SYSTEM SUGGESTION for the per-ton rate is the km-based route rate divided by the vehicle's capacity in tons,
 // rounded UP to a whole rupee (a full load always earns at least the km-based rate). Example: 750 kg, route Rs 1,548 -> 2,065 / ton; 2,065 x 0.75 t = Rs 1,549.
-// The load a category carries = the weight limit the customer list shows for it ("700 kg", not the 750 kg fare tier it is priced at); the top category (no limit) keeps its tier's weight.
+// The load a category carries = the weight limit the customer list shows for it ("750 kg", the same as its 750 kg fare tier); the top category (no limit) keeps its tier's weight.
 export function categoryLoadCapacityKg(categoryIndex, tier) {
   const lim = CUSTOMER_LIST_CATEGORY_KG[categoryIndex];
   return Number.isFinite(lim) && lim < FARE_TIER_MAX_KG_UNCAPPED ? lim : (tier ? tier.maxKg : 0);

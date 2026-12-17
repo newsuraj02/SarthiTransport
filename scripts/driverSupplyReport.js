@@ -18,7 +18,7 @@
 const path = require("path");
 const trip = require("../functions/tripLock.js");
 
-const CATEGORY_NAMES = ["3 wheeler", "Mini truck", "Mini pickup", "Pickup", "Pickup 8ft", "Pickup 9ft", "10ft truck", "14ft truck", "20ft container", "6 wheeler", "20 ton container", "12/14 wheeler", "16 wheeler", "32t+ truck"];
+const CATEGORY_NAMES = ["3 wheeler", "Mini truck", "Mini pickup", "Pickup", "Pickup 8ft", "Pickup 9ft", "10ft truck", "14ft truck", "20ft container", "6 wheeler", "22ft truck", "10 wheeler", "32ft MXL container", "20 ton container", "12/14 wheeler", "16 wheeler", "32t+ truck"]; // index-aligned with functions/tripLock.js RING_CATEGORY_MAX_KG (17 rows, owner 2026-12-17)
 const HUBS = [
   { name: "Chikhali", lat: 18.7440, lng: 73.8030 }, { name: "Moshi", lat: 18.6780, lng: 73.8500 }, { name: "Bhosari", lat: 18.6460, lng: 73.8450 },
   { name: "Pimpri", lat: 18.6279, lng: 73.8009 }, { name: "Hinjewadi", lat: 18.5912, lng: 73.7389 }, { name: "Wakad", lat: 18.5987, lng: 73.7600 },

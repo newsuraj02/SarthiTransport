@@ -1385,3 +1385,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-17 -- Fare: 12000 kg tier gets its own numbers (22ft truck priced above the 6 wheeler); golden grid regenerated; KNOWN_DIP 12000 = 710 (owner 2026-12-17)
 - changed (6): app:DEFAULT_FARE_TIERS, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/golden/fares.json, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#DEFAULT_FARE_TIERS
+
+## 2026-12-17 -- Category sync: owner scripts (whyNoDriver, driverSupplyReport, auditDriverCapacities) use the 17-row table; comments updated (owner 2026-12-17)
+- changed (4): file:functions/tripLock.js, code:scripts/auditDriverCapacities.js, code:scripts/driverSupplyReport.js, code:scripts/whyNoDriver.js
