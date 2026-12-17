@@ -167,8 +167,11 @@ export function BidsPanel({ booking: b, lang }) {
       {error && <div className="rounded-lg p-2 text-xs font-bold text-center text-white" style={{ background: C.safety }}>{error}</div>}
       {list.map((x, i) => {
         const isPicking = picking === x.driverMobile;
+        // Lowest fare = green box + green border (owner 2026-12-17), also when there is only ONE fare; equal lowest fares are all green.
+        const isLowest = Number(x.fare) === Number(list[0].fare);
         return (
-          <div key={x.driverMobile} data-bid-card={x.driverMobile} className="rounded-xl p-3" style={{ background: C.paper, border: `2px solid ${C.line}` }}>
+          <div key={x.driverMobile} data-bid-card={x.driverMobile} data-bid-lowest={isLowest ? "1" : undefined} className="rounded-xl p-3"
+            style={isLowest ? { background: "#E8F7EE", border: `2.5px solid ${C.metallicGreen}` } : { background: C.paper, border: `2px solid ${C.line}` }}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <div className="text-base font-black break-words" style={{ color: C.ink }}>{x.driverName || L(lang, "Driver", "ड्राइवर", "ड्रायव्हर")}</div>
@@ -183,7 +186,7 @@ export function BidsPanel({ booking: b, lang }) {
               </div>
             </div>
             <button type="button" data-bid-pick={x.driverMobile} disabled={!!picking} onClick={() => pick(x)} className="w-full mt-2 rounded-lg py-3 text-base font-black text-white flex items-center justify-center gap-1.5"
-              style={{ background: C.navy, opacity: picking && !isPicking ? 0.5 : 1 }}>
+              style={{ background: C.metallicGreen, opacity: picking && !isPicking ? 0.5 : 1 }}>
               {isPicking ? <Loader2 size={16} className="animate-spin" /> : null}
               {L(lang, "Choose this driver", "इस ड्राइवर को चुनें", "या ड्रायव्हरला निवडा")}
             </button>

@@ -1531,6 +1531,13 @@ const checks = [
     const screen = ui.includes("autoBookNowCall(b.id)") && ui.includes("firstBidAt + 120000") && ui.includes("data-bids-nodriver") && ui.includes("b.noDriverNoticeAt") && ui.includes("!b.adminRing && !b.scheduledFor") && cl.includes("export async function autoBookNowCall") && cl.includes('"autoBookNow"');
     return real && server && wiredFns && screen;
   }],
+  ["BIDDING: THE LOWEST FARE'S BOX IS GREEN (EVEN ALONE) AND 'CHOOSE THIS DRIVER' IS GREEN (owner 2026-12-17)", () => {
+    const ui = stripComments(read("src/BidUI.jsx"), "BidUI.jsx");
+    const i = ui.indexOf("export function BidsPanel"); const p = ui.slice(i);
+    const lowest = p.includes("const isLowest = Number(x.fare) === Number(list[0].fare);") && p.includes('data-bid-lowest={isLowest ? "1" : undefined}') && p.includes("border: `2.5px solid ${C.metallicGreen}`");
+    const btn = /data-bid-pick=\{x\.driverMobile\}[\s\S]{0,300}background: C\.metallicGreen/.test(p) && !/data-bid-pick=\{x\.driverMobile\}[\s\S]{0,300}background: C\.navy/.test(p);
+    return lowest && btn;
+  }],
   ["BIDDING: THE FIRESTORE RULES KEEP BIDS PRIVATE, NEVER LET A DRIVER CLAIM A BIDDING LOAD OR START A RIDE WITHOUT A FARE, AND REFUSE AN OLD-STYLE BOOKING (owner 2026-12-15: 'drivers are accepting and starting rides without entering the accepted fare'): bookingBids/{id} is readable only by Admin, the booking's own customer and the bidding driver and written only by the server (a driver never sees a rival's quote); a driver cannot assign himself a `bidding` load (only decline it), whatever old app he runs; the assigned driver cannot set loadingStartedAt / fare / fareAgreedAt himself while an agreed-fare booking has no agreed fare; a customer booking must carry fareFlow 'agree' unless Admin switched the mode off (an old cached app can no longer create a booking with a ready-made fare); the emulator test scripts/rulesTest/bidding.mjs (17 cases) passes on the real rules and the older rules tests were updated for the new create rule", () => {
     const r = read("firestore.rules"); const i = r.indexOf("match /bookingBids/{bidId}"); const bb = r.slice(i, i + 400); const bk = r.slice(r.indexOf("match /bookings/{id}"), r.indexOf("match /bookingBids/{bidId}"));
     const priv = i > 0 && bb.includes("allow read: if isAdmin() || isOwnPhone(resource.data.customerMobile) || isOwnPhone(resource.data.driverMobile);") && bb.includes("allow write: if isAdmin();");
