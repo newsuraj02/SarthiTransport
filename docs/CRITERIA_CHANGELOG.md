@@ -1421,3 +1421,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-17 -- Website conversion pass (owner 2026-12-17): hero, answers, audience, grouped vehicles, phone bar with Call, ad tags, consent-gated tracking (off), legal pages on the site domain
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:website/assets/site.css
+
+## 2026-12-17 -- site.js lock refresh after commit (website conversion pass)
+- added (1): code:website/assets/site.js
