@@ -1408,3 +1408,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-17 -- ring: Current radius 15 -> 25 km; duty-off drivers rung as a last resort in escalation rounds for 6-wheeler-and-above bookings (owner 2026-12-17, N107)
 - changed (16): app:isDriverBroadcastEligible, app:CURRENT_BID_RADIUS_KM, file:functions/tripLock.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/helpKnowledge.js#other, code:functions/index.js#HEALTH_CHECK_RADIUS_KM, code:functions/index.js#checkSourceMarkers, code:functions/tripLock.js#RING_RADIUS_KM, code:functions/tripLock.js#evaluateNewLoadDriver, code:functions/tripLock.js#exportsList, code:scripts/verifyInvariants.mjs#checks, code:scripts/whyNoDriver.js, code:src/App.jsx#CURRENT_BID_RADIUS_KM, code:src/App.jsx#isDriverBroadcastEligible, code:src/App.jsx#CustomerBooking
 - added (2): code:functions/tripLock.js#RING_OFF_DUTY_MIN_LOAD_KG, code:src/App.jsx#RING_OFF_DUTY_MIN_LOAD_KG
+
+## 2026-12-17 -- vehicle catalogue: 6 models added between 10000 and 20000 kg (owner 2026-12-17, N108; payloads unverified estimates)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/vehicleModels.js#VEHICLE_MODEL_CATALOG

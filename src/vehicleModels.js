@@ -1,9 +1,13 @@
 // VEHICLE MODEL CATALOGUE (owner 2026-11-10, from "Apna_Transport_Vehicle_Weights.xlsx"): the driver's KYC picks a COMPANY and a MODEL from this list and the
-// vehicle's weight (payload, in kg) is filled in from here -- the driver never types a weight. 37 models, one fixed payload each. A model that is not in the list
+// vehicle's weight (payload, in kg) is filled in from here -- the driver never types a weight. 43 models, one fixed payload each. A model that is not in the list
 // is entered as "My model is not listed" + a weight category (see resolveVehicleChoice); the weight is then the category's limit, never free text.
 // Weights are PAYLOAD (not gross vehicle weight). Several are the sheet's own estimates (12/16-wheelers); change them HERE only.
 // Pure data + a pure resolver: no React, no imports, so the invariants can load and run it.
 
+// Owner 2026-12-17 ("add the vehicles in between 10000kg to 20000kg so that user can select their vehicle directly"): 6 models were ADDED at the END of their company's list (so the saved
+// "m:<company>:<model>" choice indexes of the older models are unchanged): Ecomet 1615 HE 10500, Pro 3019 12000, Blazo X 25 16000, Pro 6025 16000, Blazo X 28 18000, Pro 6028 18000.
+// THEIR PAYLOADS ARE UNVERIFIED ESTIMATES (published GVW minus a typical kerb weight, NOT from the owner's sheet): the owner must confirm them against the sheet / RC -- the weight decides the
+// category (22ft truck 10001-12000, 10 wheeler 12001-16000, 32ft MXL container 16001-18000) and so who is rung. The two existing 10-wheelers at 20000 kg stay in "20 ton container".
 export const VEHICLE_MODEL_CATALOG = [
   { company: "Tata Motors", models: [
     { name: "Ace Gold", kg: 700 }, { name: "Ace HT+", kg: 1000 }, { name: "Intra V10", kg: 1000 }, { name: "Intra V20 Gold", kg: 1200 },
@@ -14,15 +18,18 @@ export const VEHICLE_MODEL_CATALOG = [
   { company: "Mahindra", models: [
     { name: "Alfa Plus (3-wheeler)", kg: 500 }, { name: "Jeeto", kg: 700 }, { name: "Bolero Maxi Truck", kg: 1000 }, { name: "Bolero Maxi Truck Plus", kg: 1200 },
     { name: "Bolero Pik-Up", kg: 1700 }, { name: "Bolero Maxx Pik-Up HD", kg: 2000 }, { name: "Blazo X 35 (12-wheeler)", kg: 25000 }, { name: "Blazo X 48 (16-wheeler)", kg: 35000 },
+    { name: "Blazo X 25 (10-wheeler)", kg: 16000 }, { name: "Blazo X 28 (10-wheeler)", kg: 18000 },
   ] },
   { company: "Ashok Leyland", models: [
     { name: "Dost+", kg: 1700 }, { name: "Bada Dost i3", kg: 1700 }, { name: "Bada Dost i4", kg: 2000 }, { name: "AVTR 2820 (10-wheeler)", kg: 20000 },
     { name: "3520 (12-wheeler)", kg: 25000 }, { name: "4825 (16-wheeler)", kg: 35000 },
+    { name: "Ecomet 1615 HE (6-tyre)", kg: 10500 },
   ] },
   { company: "Maruti Suzuki", models: [{ name: "Super Carry", kg: 700 }] },
   { company: "Eicher (VECV)", models: [
     { name: "Pro 2049", kg: 2500 }, { name: "Pro 2059", kg: 4000 }, { name: "Pro 2095 XP Plus", kg: 7500 }, { name: "Pro 3015 (6-tyre)", kg: 10000 },
     { name: "Pro 6035 (12-wheeler)", kg: 25000 },
+    { name: "Pro 3019", kg: 12000 }, { name: "Pro 6025 (10-wheeler)", kg: 16000 }, { name: "Pro 6028 (10-wheeler)", kg: 18000 },
   ] },
   { company: "Piaggio", models: [{ name: "Ape Xtra LDX (3-wheeler)", kg: 500 }, { name: "Ape Xtra Bada 700 (3-wheeler)", kg: 700 }] },
   { company: "Bajaj", models: [{ name: "Maxima C (3-wheeler)", kg: 500 }] },
