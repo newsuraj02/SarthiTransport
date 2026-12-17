@@ -1411,3 +1411,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-17 -- vehicle catalogue: 6 models added between 10000 and 20000 kg (owner 2026-12-17, N108; payloads unverified estimates)
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/vehicleModels.js#VEHICLE_MODEL_CATALOG
+
+## 2026-12-17 -- Vehicle catalogue: +BharatBenz 1917R, Eicher Pro 3018, Mahindra Furio 17, Ashok Leyland Boss 1920 HE between 10000 and 20000 kg (owner 2026-12-17)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/vehicleModels.js#VEHICLE_MODEL_CATALOG

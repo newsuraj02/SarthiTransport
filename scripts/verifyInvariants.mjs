@@ -939,15 +939,15 @@ const checks = [
       && cb.includes("const km = d.lastKnownLocation && refCoords ? haversineKm(refCoords.lat, refCoords.lng, d.lastKnownLocation.lat, d.lastKnownLocation.lng) : NO_LOCATION_KM;")
       && app.includes("const NO_LOCATION_KM = 99999;");
   }],
-  ["VEHICLE MODEL PICKER IN KYC (owner 2026-11-10, from Apna_Transport_Vehicle_Weights.xlsx): the driver picks COMPANY -> MODEL and the weight comes from the sheet (43 models: the sheet's 37 with its exact payloads + 6 added 2026-12-17 between 10000 and 20000 kg, each between 300 and 35000 kg); there is NO weight box and no typed vehicle name in the KYC form; 'my model is not listed' takes a weight category (its limit becomes the weight), 'keep my vehicle' never rewrites a saved weight; the customer list's category names carry no company / model words (Tata, Eicher, Mahindra, ...) in English, Hindi or Marathi, only weights and generic types", async () => {
+  ["VEHICLE MODEL PICKER IN KYC (owner 2026-11-10, from Apna_Transport_Vehicle_Weights.xlsx): the driver picks COMPANY -> MODEL and the weight comes from the sheet (47 models: the sheet's 37 with its exact payloads + 10 added 2026-12-17 between 10000 and 20000 kg, each between 300 and 35000 kg); there is NO weight box and no typed vehicle name in the KYC form; 'my model is not listed' takes a weight category (its limit becomes the weight), 'keep my vehicle' never rewrites a saved weight; the customer list's category names carry no company / model words (Tata, Eicher, Mahindra, ...) in English, Hindi or Marathi, only weights and generic types", async () => {
     const vm = await import(pathToFileURL(join(root, "src", "vehicleModels.js")).href);
     const cat = vm.VEHICLE_MODEL_CATALOG;
     const all = cat.flatMap((c) => c.models.map((m) => ({ company: c.company, ...m })));
     const kgOf = (c, n) => (all.find((m) => m.company === c && m.name === n) || {}).kg;
-    const sheet = all.length === 43 && cat.length === 7 && kgOf("Tata Motors", "Ace Gold") === 700 && kgOf("Tata Motors", "Intra V30") === 1700 && kgOf("Tata Motors", "Signa 4825.T (16-wheeler)") === 35000
+    const sheet = all.length === 47 && cat.length === 8 && kgOf("Tata Motors", "Ace Gold") === 700 && kgOf("Tata Motors", "Intra V30") === 1700 && kgOf("Tata Motors", "Signa 4825.T (16-wheeler)") === 35000
       && kgOf("Mahindra", "Alfa Plus (3-wheeler)") === 500 && kgOf("Mahindra", "Bolero Maxx Pik-Up HD") === 2000 && kgOf("Ashok Leyland", "Bada Dost i4") === 2000 && kgOf("Maruti Suzuki", "Super Carry") === 700
       && kgOf("Eicher (VECV)", "Pro 2059") === 4000 && kgOf("Eicher (VECV)", "Pro 3015 (6-tyre)") === 10000 && kgOf("Piaggio", "Ape Xtra Bada 700 (3-wheeler)") === 700 && kgOf("Bajaj", "Maxima C (3-wheeler)") === 500
-      && all.every((m) => m.kg >= 300 && m.kg <= 35000) && new Set(all.map((m) => `${m.company} ${m.name}`)).size === 43;
+      && all.every((m) => m.kg >= 300 && m.kg <= 35000) && new Set(all.map((m) => `${m.company} ${m.name}`)).size === 47;
     const opts = [500, 750, 1200, 1700, 2500, 3500, 5000, 7500, 9000, 12000, 16000, 20000, 25000, 32000, 35000].map((capacityKg, index) => ({ index, capacityKg, nameEn: "Cat" + index }));
     const r1 = vm.resolveVehicleChoice(vm.vehicleModelChoice(0, 0), { categoryOptions: opts });
     const r2 = vm.resolveVehicleChoice("other", { categoryOptions: opts, categoryIndex: 2 });
