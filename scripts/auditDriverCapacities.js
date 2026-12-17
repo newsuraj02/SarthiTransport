@@ -7,6 +7,7 @@
 //   node auditDriverCapacities.js /path/to/serviceAccountKey.json            (flagged drivers + category counts)
 //   node auditDriverCapacities.js /path/to/serviceAccountKey.json --all      (ALSO one line per driver: the weight each one entered)
 //   node auditDriverCapacities.js /path/to/serviceAccountKey.json --all > drivers.txt   (save the list to a file)
+//   node auditDriverCapacities.js /path/to/serviceAccountKey.json --by-category          (owner 2026-12-17: the people in EACH weight category -- every driver + every transporter vehicle, grouped by category)
 //
 // Flags it raises (one driver can have several):
 //   MISSING      no capacity saved (or 0 / not a number)
@@ -27,6 +28,7 @@ const path = require("path");
 
 const [, , keyPathArg, ...flagArgs] = process.argv;
 const SHOW_ALL = flagArgs.includes("--all");
+const BY_CATEGORY = flagArgs.includes("--by-category");
 if (!keyPathArg) {
   console.error("Usage: node auditDriverCapacities.js <serviceAccountKey.json> [--all]");
   process.exit(1);
@@ -61,7 +63,7 @@ function modelFor(name) {
 }
 
 (async () => {
-  const [driversSnap, typesSnap] = await Promise.all([db.collection("drivers").get(), db.collection("vehicleTypes").get()]);
+  const [driversSnap, typesSnap, fleetSnap] = await Promise.all([db.collection("drivers").get(), db.collection("vehicleTypes").get(), BY_CATEGORY ? db.collection("fleetVehicles").get() : Promise.resolve(null)]);
   const types = new Map();
   typesSnap.forEach((d) => types.set(d.id, d.data()));
   const typeKey = (t) => t || "";
@@ -94,6 +96,22 @@ function modelFor(name) {
     rows.push({ mobile: doc.id, name: d.name || "", kyc: d.kyc || "", vehicleName, raw, kg, plate, flags });
   });
   for (const r of rows) if (r.plate && plates.get(r.plate).length > 1) r.flags.push(`DUP-PLATE (${plates.get(r.plate).join(", ")})`);
+
+  if (BY_CATEGORY) {
+    // One block per category, lightest first: ordinary drivers (their own vehicle) and transporter vehicles (listed under the owner). Read-only.
+    const ownerName = new Map(); driversSnap.forEach((doc) => ownerName.set(doc.id, (doc.data() || {}).name || ""));
+    const groups = new Map(); const add = (i, line) => groups.set(i, [...(groups.get(i) || []), line]);
+    for (const r of rows) add(r.kg > 0 ? categoryOf(r.kg) : -1, `${r.name} | ${r.mobile} | KYC ${r.kyc || "-"} | ${r.vehicleName || "-"} ${r.plate ? "(" + r.plate + ") " : ""}| ${r.kg > 0 ? r.kg + " kg" : "no weight"} | DRIVER`);
+    fleetSnap.forEach((doc) => { const v = doc.data() || {}; const kg = Number(v.capacityKg); add(kg > 0 ? categoryOf(kg) : -1, `${ownerName.get(v.ownerMobile) || "?"} | ${v.ownerMobile} | KYC ${v.kyc || "-"} | ${v.vehicleName || "-"} | ${kg > 0 ? kg + " kg" : "no weight"} | TRANSPORTER VEHICLE${v.active === false ? " (inactive)" : ""}`); });
+    const order = [...groups.keys()].sort((a, b) => (a < 0 ? 99 : a) - (b < 0 ? 99 : b));
+    for (const i of [...Array(CATEGORY_NAMES.length).keys()]) if (!groups.has(i)) groups.set(i, []);
+    for (const i of [...new Set([...Array(CATEGORY_NAMES.length).keys(), ...order])].sort((a, b) => (a < 0 ? 99 : a) - (b < 0 ? 99 : b))) {
+      const list = groups.get(i) || [];
+      console.log(`\n=== ${i < 0 ? "NO WEIGHT SAVED" : CATEGORY_NAMES[i]} (${list.length}) ===`);
+      list.sort().forEach((l, n) => console.log(`${String(n + 1).padStart(3)}. ${l}`));
+    }
+    process.exit(0);
+  }
 
   const bad = rows.filter((r) => r.flags.length);
   console.log(`Drivers scanned: ${rows.length}   flagged: ${bad.length}\n`);
