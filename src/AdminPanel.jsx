@@ -833,6 +833,8 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
       {d.mobile && <a href={`tel:${d.mobile}`} className="shrink-0 p-2 rounded-full" style={{ background: C.navy }} aria-label="Call"><Phone size={14} color="#FFFFFF" /></a>}
     </div>
   );
+  // Owner 2026-12-17: the Live Dashboard install pages list the lightest vehicle first (the weight the driver entered; no weight = last; ties keep their order).
+  const byEnteredWeight = (arr) => arr.map((d, n) => ({ d, n, kg: Number(d.vehicleSpec?.capacityKg) > 0 ? Number(d.vehicleSpec.capacityKg) : Infinity })).sort((a, b) => (a.kg === b.kg ? a.n - b.n : a.kg < b.kg ? -1 : 1)).map((r) => r.d);
   const detailPages = {
     online: {
       title: lang === "en" ? "Online — ready for bookings" : lang === "mr" ? "ऑनलाइन — बुकिंगसाठी तयार" : "ऑनलाइन — बुकिंग के लिए तैयार",
@@ -861,21 +863,21 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
     installKycDone: {
       title: lang === "en" ? "Installed - KYC done" : lang === "mr" ? "इन्स्टॉल - KYC पूर्ण" : "इंस्टॉल - KYC पूरा",
       emptyMsg: lang === "en" ? "No driver is in this group yet." : lang === "mr" ? "या गटात अजून कोणीही नाही." : "इस समूह में अभी कोई नहीं है।",
-      items: instKyc.kycDone,
+      items: byEnteredWeight(instKyc.kycDone),
       renderItem: (d, i) => kycBucketRow(d, i, ""),
     },
     installKycNotDone: {
       title: lang === "en" ? "Installed - KYC not done" : lang === "mr" ? "इन्स्टॉल - KYC बाकी" : "इंस्टॉल - KYC बाकी",
       emptyMsg: lang === "en" ? "No driver is in this group." : lang === "mr" ? "या गटात कोणीही नाही." : "इस समूह में कोई नहीं है।",
       headerExtra: <p className="text-[11px] font-semibold mb-3 -mt-1.5" style={{ color: C.inkSoft }}>{lang === "en" ? "Has not filled the KYC form yet, or filled it correctly and is waiting for your approval." : lang === "mr" ? "KYC फॉर्म अजून भरला नाही, किंवा योग्य भरला असून तुमच्या अप्रूव्हलची वाट पाहत आहे." : "KYC फॉर्म अभी नहीं भरा, या सही भरकर आपके अप्रूवल का इंतज़ार है।"}</p>,
-      items: instKyc.kycNotDone,
+      items: byEnteredWeight(instKyc.kycNotDone),
       renderItem: (d, i) => kycBucketRow(d, i, d.vehicleSpec ? (lang === "en" ? "Filled - waiting for approval" : lang === "mr" ? "भरले - अप्रूव्हलची वाट" : "भरा हुआ - अप्रूवल बाकी") : (lang === "en" ? "Form not filled" : lang === "mr" ? "फॉर्म भरला नाही" : "फॉर्म नहीं भरा"), d.vehicleSpec ? C.marigoldDeep : C.safety),
     },
     installWrongDetails: {
       title: lang === "en" ? "Installed - wrong details" : lang === "mr" ? "इन्स्टॉल - चुकीची माहिती" : "इंस्टॉल - गलत जानकारी",
       emptyMsg: lang === "en" ? "Nobody has wrong details." : lang === "mr" ? "कोणाचीही माहिती चुकीची नाही." : "किसी की जानकारी गलत नहीं है।",
       headerExtra: <p className="text-[11px] font-semibold mb-3 -mt-1.5" style={{ color: C.inkSoft }}>{lang === "en" ? "Filled the form but wrongly: rejected, a mandatory item missing, or a vehicle weight that cannot be real (under 300 kg or over 35 ton). Call them to correct it." : lang === "mr" ? "फॉर्म भरला पण चुकीचा: नाकारलेला, आवश्यक माहिती राहिलेली, किंवा अशक्य वजन (300 किग्रॅ पेक्षा कमी / 35 टनांपेक्षा जास्त). त्यांना कॉल करून दुरुस्त करायला सांगा." : "फॉर्म भरा पर गलत: रिजेक्ट, ज़रूरी चीज़ बाकी, या असंभव वज़न (300 किग्रा से कम / 35 टन से ज़्यादा)। उन्हें कॉल करके सुधरवाएँ।"}</p>,
-      items: instKyc.wrongDetails,
+      items: byEnteredWeight(instKyc.wrongDetails),
       renderItem: (d, i) => kycBucketRow(d, i, kycProblemText(instKyc.problems[d.mobile || d.id], lang), C.safety),
     },
     uninstalled: {
@@ -893,7 +895,7 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
       // work down the list without re-calling the same person twice in the
       // same window. (The "blocked" page below reuses this row renderer for
       // its Unblock button.)
-      items: [...uninstalledDrivers].sort((a, b) => Number(uninstalledCallCooldownActive(a.mobile)) - Number(uninstalledCallCooldownActive(b.mobile))),
+      items: byEnteredWeight(uninstalledDrivers).sort((a, b) => Number(uninstalledCallCooldownActive(a.mobile)) - Number(uninstalledCallCooldownActive(b.mobile))),
       renderItem: (d, i) => {
         const onCooldown = uninstalledCallCooldownActive(d.mobile);
         const roleTag = inactiveDriverRoleTag(d);

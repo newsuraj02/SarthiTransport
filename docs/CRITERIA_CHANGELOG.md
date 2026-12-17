@@ -1391,3 +1391,9 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-17 -- Vehicles arranged by entered weight: picker, Admin driver lists, transporter vehicles (owner 2026-12-17, N106)
 - changed (6): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminDriverList, code:src/VehicleModelPicker.jsx, code:src/transporters.js
+
+## 2026-12-17 -- Live Dashboard install pages sorted by entered vehicle weight (owner 2026-12-17)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminFleet
+
+## 2026-12-17 -- re-point Uninstall invariant to the weight-sorted list
+- changed (1): code:scripts/verifyInvariants.mjs#checks
