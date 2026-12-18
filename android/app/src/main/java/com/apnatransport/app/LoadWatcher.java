@@ -115,7 +115,24 @@ final class LoadWatcher {
         data.put("bidding", Boolean.TRUE.equals(doc.getBoolean("bidding")) ? "1" : "0");
         Object km = doc.get("distance");
         if (km instanceof Number) data.put("distance", String.valueOf(Math.round(((Number) km).doubleValue())));
+        // Same extra blocks as the push (customer, Advance date, Round trip) for the new ring screen.
+        Object cn = doc.get("customerName");
+        if (cn != null && !String.valueOf(cn).trim().isEmpty()) data.put("customerName", String.valueOf(cn).trim());
+        Object sf = doc.get("scheduledFor");
+        if (sf != null) data.put("advanceText", formatScheduledFor(String.valueOf(sf)));
+        data.put("roundTrip", Boolean.TRUE.equals(doc.getBoolean("returnTrip")) ? "1" : "0");
         return data;
+    }
+
+    // "2026-11-05 07:00" -> "5 Nov 2026, 7:00 AM" (same as functions/ringText.js formatScheduledFor); anything else is shown as it is.
+    private static String formatScheduledFor(String v) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d{4})-(\\d{2})-(\\d{2})[ T](\\d{2}):(\\d{2})").matcher(v.trim());
+        if (!m.find()) return v.trim();
+        String[] months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+        int mo = Integer.parseInt(m.group(2));
+        int h = Integer.parseInt(m.group(4));
+        int h12 = h % 12 == 0 ? 12 : h % 12;
+        return Integer.parseInt(m.group(3)) + " " + (mo >= 1 && mo <= 12 ? months[mo - 1] : m.group(2)) + " " + m.group(1) + ", " + h12 + ":" + m.group(5) + " " + (h < 12 ? "AM" : "PM");
     }
 
     private static String str(Object o) { return o == null ? "-" : String.valueOf(o); }

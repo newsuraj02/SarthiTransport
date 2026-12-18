@@ -2,7 +2,7 @@ const { onDocumentCreated, onDocumentWritten, onDocumentUpdated } = require("fir
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const crypto = require("crypto");
-const { ringWeightText } = require("./ringText");
+const { ringWeightText, formatScheduledFor } = require("./ringText");
 const { isUnmatchedExpired } = require("./unmatchedExpiry");
 const { deleteBookingsCascade } = require("./rideDelete");
 const { evaluateNewLoadDriver, RING_EXTRA_CATEGORIES } = require("./tripLock");
@@ -251,6 +251,10 @@ async function sendDirectRequestRingAlert(token, load, bookingId, driverMobile, 
         // Owner 2026-12-18: the NEW ring screen shows a fare box for a bidding load (pickup, drop, distance, fare, Send quote). Older screens ignore these keys and show the text above.
         bidding: load.bidding === true ? "1" : "0",
         weightPlain: load.weight ? String(load.weight) : "-",
+        // Owner 2026-12-18: the new ring screen keeps the details the installed screen shows -- customer, Advance date, Round trip -- each in its own block.
+        ...(load.customerName ? { customerName: String(load.customerName) } : {}),
+        ...(load.scheduledFor ? { advanceText: formatScheduledFor(load.scheduledFor) } : {}),
+        roundTrip: load.returnTrip ? "1" : "0",
         ...(Number(load.distance) > 0 ? { distance: String(Math.round(Number(load.distance))) } : {}),
         // Delivery receipt (see ringAck below): the phone posts these back
         // the moment it starts ringing. Older app builds just ignore them.

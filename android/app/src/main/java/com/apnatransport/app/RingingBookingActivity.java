@@ -87,16 +87,16 @@ public class RingingBookingActivity extends AppCompatActivity {
 
         ((TextView) findViewById(R.id.ringingPickup)).setText(pickup != null ? pickup : "-");
         ((TextView) findViewById(R.id.ringingDrop)).setText(drop != null ? drop : "-");
-        // The weight line carries the server's extra lines for an OLD screen; a new push also sends the plain weight (weightPlain) -- use it when there is one.
+        // The weight line carries the server's extra lines for an OLD screen; a new push also sends the plain weight (weightPlain). A BIDDING load shows the plain weight (its customer / distance / tags have their own blocks below); any other load keeps the full text exactly as before.
+        biddingLoad = "1".equals(intent.getStringExtra("bidding"));
         String weightPlain = intent.getStringExtra("weightPlain");
-        String shownWeight = weightPlain != null ? weightPlain : weight;
+        String shownWeight = (biddingLoad && weightPlain != null) ? weightPlain : weight;
         ((TextView) findViewById(R.id.ringingWeight)).setText(shownWeight != null ? shownWeight + " किग्रा" : "-");
 
         findViewById(R.id.ringingAcceptButton).setOnClickListener(v -> respond(bookingId, true));
         findViewById(R.id.ringingRejectButton).setOnClickListener(v -> respond(bookingId, false));
 
-        biddingLoad = "1".equals(intent.getStringExtra("bidding"));
-        if (biddingLoad) setUpQuoteBox(bookingId, intent.getStringExtra("distance"));
+        if (biddingLoad) setUpQuoteBox(bookingId, intent.getStringExtra("distance"), intent.getStringExtra("customerName"), intent.getStringExtra("advanceText"), "1".equals(intent.getStringExtra("roundTrip")));
 
         // The full-screen-intent notification itself already served its
         // purpose (waking/launching this screen) -- clear it here so it
@@ -196,12 +196,28 @@ public class RingingBookingActivity extends AppCompatActivity {
     // ---- Quote from the ring screen (owner 2026-12-18) ----
     // A bidding load has no fare yet and an Accept only opens the app, so this screen shows: pickup, drop, distance, a fare box and "Send quote". The quote goes to the SAME server
     // function the app uses (submitBid, which re-checks every ring rule), signed in with the driver's native Firebase session -- no new library, and no WebView needed.
-    private void setUpQuoteBox(String bookingId, String distance) {
+    // Owner 2026-12-18 ("keep the things that are in the current screen in the new one too"): the same details the installed screen shows -- Advance date, Round trip, customer, distance and weight -- each in its own block with a divider.
+    private void setUpQuoteBox(String bookingId, String distance, String customerName, String advanceText, boolean roundTrip) {
         findViewById(R.id.ringingBidBox).setVisibility(View.VISIBLE);
         findViewById(R.id.ringingAcceptButton).setVisibility(View.GONE);
-        findViewById(R.id.ringingWeightLabel).setVisibility(View.GONE);
-        findViewById(R.id.ringingWeight).setVisibility(View.GONE);
+        StringBuilder tags = new StringBuilder();
+        if (advanceText != null && !advanceText.trim().isEmpty()) tags.append("📅 एडवांस ट्रिप: ").append(advanceText.trim());
+        if (roundTrip) { if (tags.length() > 0) tags.append("\n"); tags.append("↔ राउंड ट्रिप (आना-जाना)"); }
+        if (tags.length() > 0) {
+            TextView t = findViewById(R.id.ringingTags);
+            t.setText(tags.toString());
+            t.setVisibility(View.VISIBLE);
+        }
+        if (customerName != null && !customerName.trim().isEmpty() && !"-".equals(customerName.trim())) {
+            findViewById(R.id.ringingDividerCustomer).setVisibility(View.VISIBLE);
+            findViewById(R.id.ringingCustomerLabel).setVisibility(View.VISIBLE);
+            TextView c = findViewById(R.id.ringingCustomer);
+            c.setVisibility(View.VISIBLE);
+            c.setText(customerName.trim());
+        }
+        findViewById(R.id.ringingDividerWeight).setVisibility(View.VISIBLE);
         if (distance != null && !distance.trim().isEmpty() && !"-".equals(distance.trim())) {
+            findViewById(R.id.ringingDividerDistance).setVisibility(View.VISIBLE);
             findViewById(R.id.ringingDistanceLabel).setVisibility(View.VISIBLE);
             TextView d = findViewById(R.id.ringingDistance);
             d.setVisibility(View.VISIBLE);

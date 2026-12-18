@@ -32,6 +32,16 @@
         android:layout_marginBottom="40dp">
 
         <TextView
+            android:id="@+id/ringingTags"
+            android:visibility="gone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#B34700"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="14dp" />
+
+        <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="पिकअप"
@@ -63,6 +73,41 @@
             android:textStyle="bold"
             android:layout_marginBottom="14dp" />
 
+        <View
+            android:id="@+id/ringingDividerCustomer"
+            android:visibility="gone"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#D9D9D9"
+            android:layout_marginBottom="14dp" />
+
+        <TextView
+            android:id="@+id/ringingCustomerLabel"
+            android:visibility="gone"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ग्राहक"
+            android:textColor="#333333"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/ringingCustomer"
+            android:visibility="gone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#000000"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="14dp" />
+
+        <View
+            android:id="@+id/ringingDividerDistance"
+            android:visibility="gone"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#D9D9D9"
+            android:layout_marginBottom="14dp" />
+
         <TextView
             android:id="@+id/ringingDistanceLabel"
             android:visibility="gone"
@@ -80,6 +125,14 @@
             android:textColor="#000000"
             android:textSize="16sp"
             android:textStyle="bold"
+            android:layout_marginBottom="14dp" />
+
+        <View
+            android:id="@+id/ringingDividerWeight"
+            android:visibility="gone"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#D9D9D9"
             android:layout_marginBottom="14dp" />
 
         <TextView

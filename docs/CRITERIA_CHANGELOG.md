@@ -1457,3 +1457,9 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-18 -- N116 ring text: header line + separated customer / distance / weight for a bidding load (installed screen, no native build)
 - changed (5): file:functions/ringText.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/ringText.js, code:scripts/serverTests/ringNoToken.cjs
+
+## 2026-12-18 -- N117: new native ring screen keeps customer / distance / weight / Advance / Round trip blocks; push + LoadWatcher carry customerName, advanceText, roundTrip
+- changed (11): fns:sendDirectRequestRingAlert, code:CLAUDE.md, code:android/app/src/main/java/com/apnatransport/app/AppFirebaseMessagingService.java, code:android/app/src/main/java/com/apnatransport/app/LoadWatcher.java, code:android/app/src/main/java/com/apnatransport/app/RingingBookingActivity.java, code:android/app/src/main/res/layout/activity_ringing_booking.xml, code:docs/SYSTEM_CONTRACTS.md, code:functions/index.js#other, code:functions/index.js#sendDirectRequestRingAlert, code:scripts/serverTests/ringNoToken.cjs, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-18 -- N117 follow-up: re-point the 2026-10-31 ring-screen invariant (native screen now has its own customer block; an ordinary load keeps the full text)
+- changed (1): code:scripts/verifyInvariants.mjs#checks
