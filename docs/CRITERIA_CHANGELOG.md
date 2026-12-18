@@ -1454,3 +1454,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-18 -- N116 invariant re-pointed to the new bidding ring line
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-18 -- N116 ring text: header line + separated customer / distance / weight for a bidding load (installed screen, no native build)
+- changed (5): file:functions/ringText.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/ringText.js, code:scripts/serverTests/ringNoToken.cjs

@@ -15,7 +15,27 @@ function formatScheduledFor(value) {
   return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1] || m[2]} ${m[1]}, ${h % 12 || 12}:${m[5]} ${h < 12 ? "AM" : "PM"}`;
 }
 
+// BIDDING load (owner 2026-12-18, installed screen, no native build): the instruction is the HEADER of the box (first line, then a rule), and the
+// customer, the distance and the weight are separated by blank lines with an icon each, so they cannot run together in the one text box.
+// The weight stays LAST: the installed screen appends " किग्रा" to the whole text.
+function biddingRingText(load) {
+  const out = ["💰 भाड़ा भरने के लिए Accept दबाएँ, फिर ऐप में भाड़ा डालकर भेजें", "──────────"];
+  if (load?.scheduledFor) out.push(`📅 एडवांस ट्रिप: ${formatScheduledFor(load.scheduledFor)}`);
+  if (load?.returnTrip) out.push("↔ राउंड ट्रिप (आना-जाना)");
+  const groups = [];
+  const name = String(load?.customerName || "").trim();
+  if (name) groups.push(`👤 ग्राहक: ${name}`);
+  const fare = Math.round(Number(load?.fare));
+  if (fare > 0) groups.push(`भाड़ा: ₹${fare}`);
+  const km = Number(load?.distance);
+  if (km > 0) groups.push(`📏 अनुमानित दूरी: ${Number.isInteger(km) ? km : km.toFixed(1)} किमी`);
+  groups.push(`⚖ वज़न: ${load?.weight ? String(load.weight) : "-"}`);
+  const head = out.join("\n");
+  return `${head}\n\n${groups.join("\n\n")}`;
+}
+
 function ringWeightText(load) {
+  if (load?.bidding) return biddingRingText(load);
   const lines = [];
   // Owner 2026-11-01: an ADVANCE booking says WHEN the trip is -- very first line (Current bookings have no scheduledFor).
   if (load?.scheduledFor) lines.push(`📅 एडवांस ट्रिप: ${formatScheduledFor(load.scheduledFor)}`);
@@ -23,7 +43,6 @@ function ringWeightText(load) {
   // (one way + return).
   if (load?.returnTrip) lines.push("↔ राउंड ट्रिप (आना-जाना)");
   // BIDDING (owner 2026-12-15): a bidding load has no fare yet -- say what to do. (The winner is NOT rung any more: owner 2026-12-15.)
-  if (load?.bidding) lines.push("💰 भाड़ा बताने के लिए Accept दबाएँ, फिर ऐप में भाड़ा डालकर भेजें");
   const name = String(load?.customerName || "").trim();
   if (name) lines.push(`ग्राहक: ${name}`);
   const fare = Math.round(Number(load?.fare));
