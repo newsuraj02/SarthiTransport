@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#FF6600"
+    android:fillViewport="true">
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="0dp"
     android:orientation="vertical"
     android:background="#FF6600"
     android:padding="24dp"
@@ -58,6 +64,26 @@
             android:layout_marginBottom="14dp" />
 
         <TextView
+            android:id="@+id/ringingDistanceLabel"
+            android:visibility="gone"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="दूरी"
+            android:textColor="#333333"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/ringingDistance"
+            android:visibility="gone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#000000"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="14dp" />
+
+        <TextView
+            android:id="@+id/ringingWeightLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="वज़न"
@@ -71,6 +97,52 @@
             android:textColor="#000000"
             android:textSize="16sp"
             android:textStyle="bold" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/ringingBidBox"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginBottom="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ट्रिप के लिए भाड़ा मार्केट रेट से डालें"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:layout_marginBottom="8dp" />
+
+        <EditText
+            android:id="@+id/ringingFareInput"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:background="#FFFFFF"
+            android:hint="₹ भाड़ा"
+            android:inputType="number"
+            android:maxLength="7"
+            android:textColor="#000000"
+            android:textColorHint="#777777"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:imeOptions="actionDone"
+            android:layout_marginBottom="10dp" />
+
+        <Button
+            android:id="@+id/ringingSendQuoteButton"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:text="कोटेशन भेजें"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:textSize="20sp"
+            android:backgroundTint="#00A854" />
 
     </LinearLayout>
 
@@ -106,3 +178,4 @@
     </LinearLayout>
 
 </LinearLayout>
+</ScrollView>

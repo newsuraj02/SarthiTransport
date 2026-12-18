@@ -18,10 +18,25 @@ import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
+import android.view.View;
 import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.EditText;
 import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.android.gms.tasks.Tasks;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GetTokenResult;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
+import org.json.JSONObject;
 
 // The actual "incoming call" screen -- launched either by the OS itself (a
 // locked/off screen, via AppFirebaseMessagingService's full-screen-intent
@@ -39,6 +54,9 @@ public class RingingBookingActivity extends AppCompatActivity {
     private static final long RING_TIMEOUT_MS = 2 * 60 * 1000;
     private final Handler timeoutHandler = new Handler(Looper.getMainLooper());
     private String shownBookingId;
+    // BIDDING LOAD (owner 2026-12-18): the ring screen itself takes the fare -- pickup, drop, distance, a fare box and "Send quote"; a driver who quotes here does not have to do it again in the app.
+    private boolean biddingLoad = false;
+    private boolean quoteSending = false;
     private final BroadcastReceiver loadTakenReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -69,10 +87,16 @@ public class RingingBookingActivity extends AppCompatActivity {
 
         ((TextView) findViewById(R.id.ringingPickup)).setText(pickup != null ? pickup : "-");
         ((TextView) findViewById(R.id.ringingDrop)).setText(drop != null ? drop : "-");
-        ((TextView) findViewById(R.id.ringingWeight)).setText(weight != null ? weight + " किग्रा" : "-");
+        // The weight line carries the server's extra lines for an OLD screen; a new push also sends the plain weight (weightPlain) -- use it when there is one.
+        String weightPlain = intent.getStringExtra("weightPlain");
+        String shownWeight = weightPlain != null ? weightPlain : weight;
+        ((TextView) findViewById(R.id.ringingWeight)).setText(shownWeight != null ? shownWeight + " किग्रा" : "-");
 
         findViewById(R.id.ringingAcceptButton).setOnClickListener(v -> respond(bookingId, true));
         findViewById(R.id.ringingRejectButton).setOnClickListener(v -> respond(bookingId, false));
+
+        biddingLoad = "1".equals(intent.getStringExtra("bidding"));
+        if (biddingLoad) setUpQuoteBox(bookingId, intent.getStringExtra("distance"));
 
         // The full-screen-intent notification itself already served its
         // purpose (waking/launching this screen) -- clear it here so it
@@ -166,6 +190,130 @@ public class RingingBookingActivity extends AppCompatActivity {
         if (vibrator != null) {
             vibrator.cancel();
             vibrator = null;
+        }
+    }
+
+    // ---- Quote from the ring screen (owner 2026-12-18) ----
+    // A bidding load has no fare yet and an Accept only opens the app, so this screen shows: pickup, drop, distance, a fare box and "Send quote". The quote goes to the SAME server
+    // function the app uses (submitBid, which re-checks every ring rule), signed in with the driver's native Firebase session -- no new library, and no WebView needed.
+    private void setUpQuoteBox(String bookingId, String distance) {
+        findViewById(R.id.ringingBidBox).setVisibility(View.VISIBLE);
+        findViewById(R.id.ringingAcceptButton).setVisibility(View.GONE);
+        findViewById(R.id.ringingWeightLabel).setVisibility(View.GONE);
+        findViewById(R.id.ringingWeight).setVisibility(View.GONE);
+        if (distance != null && !distance.trim().isEmpty() && !"-".equals(distance.trim())) {
+            findViewById(R.id.ringingDistanceLabel).setVisibility(View.VISIBLE);
+            TextView d = findViewById(R.id.ringingDistance);
+            d.setVisibility(View.VISIBLE);
+            d.setText(distance.trim() + " किमी");
+        }
+        // The keyboard must not hide the fare box; and the ringtone stops the moment the driver starts typing a fare.
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        EditText fare = findViewById(R.id.ringingFareInput);
+        fare.setOnFocusChangeListener((v, has) -> { if (has) stopRinging(); });
+        Button send = findViewById(R.id.ringingSendQuoteButton);
+        send.setOnClickListener(v -> sendQuote(bookingId, fare, send));
+    }
+
+    private void sendQuote(String bookingId, EditText fareBox, Button sendButton) {
+        if (quoteSending || bookingId == null) return;
+        String digits = fareBox.getText().toString().replaceAll("[^0-9]", "");
+        long fare = 0;
+        try { fare = digits.isEmpty() ? 0 : Long.parseLong(digits); } catch (Exception ignored) { }
+        if (fare <= 0) {
+            Toast.makeText(this, "सही भाड़ा डालें", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        quoteSending = true;
+        stopRinging();
+        sendButton.setEnabled(false);
+        sendButton.setText("भेजा जा रहा है…");
+        final long fareToSend = fare;
+        new Thread(() -> {
+            String result = submitQuote(bookingId, fareToSend);
+            runOnUiThread(() -> {
+                quoteSending = false;
+                if (isFinishing()) return;
+                switch (result) {
+                    case "ok":
+                        Toast.makeText(this, "कोटेशन भेज दिया गया — ग्राहक के जवाब का इंतज़ार", Toast.LENGTH_LONG).show();
+                        finish();
+                        break;
+                    case "gone":
+                        Toast.makeText(this, "यह लोड अब उपलब्ध नहीं है", Toast.LENGTH_LONG).show();
+                        finish();
+                        break;
+                    case "not_eligible":
+                        Toast.makeText(this, "आप इस लोड के लिए पात्र नहीं हैं", Toast.LENGTH_LONG).show();
+                        finish();
+                        break;
+                    case "open_app":
+                        // A transporter (must pick the vehicle) or no native sign-in: the app's own load card takes the quote.
+                        Toast.makeText(this, "ऐप में भाड़ा भेजें", Toast.LENGTH_LONG).show();
+                        respond(bookingId, true);
+                        break;
+                    case "bad_fare":
+                        Toast.makeText(this, "यह भाड़ा सही नहीं है — दोबारा डालें", Toast.LENGTH_LONG).show();
+                        sendButton.setEnabled(true);
+                        sendButton.setText("कोटेशन भेजें");
+                        break;
+                    default:
+                        Toast.makeText(this, "इंटरनेट की समस्या — दोबारा भेजें", Toast.LENGTH_LONG).show();
+                        sendButton.setEnabled(true);
+                        sendButton.setText("कोटेशन भेजें");
+                }
+            });
+        }).start();
+    }
+
+    // Returns: ok | gone | not_eligible | bad_fare | open_app | error. Runs OFF the main thread (Tasks.await).
+    private String submitQuote(String bookingId, long fare) {
+        HttpURLConnection conn = null;
+        try {
+            FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+            if (user == null) return "open_app";
+            GetTokenResult token = Tasks.await(user.getIdToken(false), 10, TimeUnit.SECONDS);
+            String idToken = token != null ? token.getToken() : null;
+            if (idToken == null) return "open_app";
+            String project = FirebaseApp.getInstance().getOptions().getProjectId();
+            if (project == null) return "open_app";
+            JSONObject data = new JSONObject();
+            data.put("bookingId", bookingId);
+            data.put("fare", fare);
+            JSONObject body = new JSONObject();
+            body.put("data", data);
+            byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+            conn = (HttpURLConnection) new URL("https://asia-south1-" + project + ".cloudfunctions.net/submitBid").openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(15000);
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            conn.setRequestProperty("Authorization", "Bearer " + idToken);
+            try (OutputStream os = conn.getOutputStream()) { os.write(bytes); }
+            int code = conn.getResponseCode();
+            InputStream in = code >= 200 && code < 300 ? conn.getInputStream() : conn.getErrorStream();
+            StringBuilder sb = new StringBuilder();
+            if (in != null) {
+                byte[] buf = new byte[1024];
+                int n;
+                while ((n = in.read(buf)) > 0) sb.append(new String(buf, 0, n, StandardCharsets.UTF_8));
+            }
+            if (code == 401 || code == 403) return "open_app";
+            JSONObject json = new JSONObject(sb.toString());
+            JSONObject result = json.optJSONObject("result");
+            if (result == null) return "error";
+            if (result.optBoolean("ok", false)) return "ok";
+            String reason = result.optString("reason", "");
+            if ("bad_fare".equals(reason)) return "bad_fare";
+            if ("vehicle_required".equals(reason) || "vehicle_not_allowed".equals(reason) || "no_driver".equals(reason)) return "open_app";
+            if ("not_found".equals(reason) || "load_taken".equals(reason) || "not_a_bidding_load".equals(reason)) return "gone";
+            if ("not_eligible".equals(reason)) return "not_eligible";
+            return "error";
+        } catch (Exception e) {
+            return "error";
+        } finally {
+            if (conn != null) conn.disconnect();
         }
     }
 

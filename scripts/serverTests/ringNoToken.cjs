@@ -64,7 +64,7 @@ put("9000000009", { name: "NoTokenAppOpen", fcmToken: null, appForegroundAt: { t
 // round-1 candidate: a 1000 kg driver (one category above the 700 kg pick) -- rung only by the escalation pass, with and without a token
 put("9000000010", { name: "Tok1000", fcmToken: "tok-10", vehicleSpec: { capacityKg: 1000 } });
 put("9000000011", { name: "NoTok1000", fcmToken: null, vehicleSpec: { capacityKg: 1000 } });
-const loadBase = { status: "AwaitingDriver", pickup: "Chikhali", drop: "Moshi", pickupLat: 18.73, pickupLng: 73.8, dropLat: 18.67, dropLng: 73.9, weight: 700, listCategoryKg: 700, tierMaxKg: 750, customerName: "Rahul", fare: null, bidding: true, createdAt: { toMillis: () => Date.now() - 5 * 60 * 1000 } };
+const loadBase = { status: "AwaitingDriver", pickup: "Chikhali", drop: "Moshi", pickupLat: 18.73, pickupLng: 73.8, dropLat: 18.67, dropLng: 73.9, weight: 700, listCategoryKg: 700, tierMaxKg: 750, customerName: "Rahul", fare: null, bidding: true, distance: 12.4, createdAt: { toMillis: () => Date.now() - 5 * 60 * 1000 } };
 
 (async () => {
   const out = [];
@@ -81,6 +81,8 @@ const loadBase = { status: "AwaitingDriver", pickup: "Chikhali", drop: "Moshi", 
   ok(!l1.t.some((m) => ["9000000004", "9000000005", "9000000006", "9000000007", "9000000008", "9000000009", "9000000010", "9000000011"].includes(m)), "first ring: no-token drivers that FAIL a rule (off duty, far, blocked, KYC pending, other category, app open) are NOT listed; higher categories wait for escalation");
   ok(sent.length >= 2 && sent.every((m) => m.token === "tok-1"), "first ring: pushes (alert + ring, plus the re-rings the unconfirmed phone gets) go ONLY to the token driver; nothing is sent to a no-token driver", sent.map((m) => m.token));
   ok(col("ringDeliveries").has("TS-1_9000000001") && !col("ringDeliveries").has("TS-1_9000000002") && !col("ringDeliveries").has("TS-1_9000000003"), "first ring: a delivery receipt row only for the token driver (no-token = nothing to re-ring)", [...col("ringDeliveries").keys()]);
+  const ringMsg = sent.find((m) => m.data && m.data.type === "direct_request_ring");
+  ok(ringMsg && ringMsg.data.bidding === "1" && ringMsg.data.distance === "12" && ringMsg.data.weightPlain === "700", "the ring push tells the NEW ring screen it is a bidding load, the whole-km distance and the plain weight (owner 2026-12-18: fare box on the ring screen)", ringMsg && { b: ringMsg.data.bidding, d: ringMsg.data.distance, w: ringMsg.data.weightPlain });
   // ESCALATION round 1 (picked + 1 category)
   sent.length = 0;
   await fns.escalateUnmatchedBookings();

@@ -1445,3 +1445,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-18 -- N114: no-push-token drivers rung via live-watch backup; Admin No push token box
 - changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-18 -- N115: ring screen fare box + Send quote for bidding loads (native, ships with next build); ring push carries bidding/distance/weightPlain
+- changed (10): fns:sendDirectRequestRingAlert, code:CLAUDE.md, code:android/app/src/main/java/com/apnatransport/app/AppFirebaseMessagingService.java, code:android/app/src/main/java/com/apnatransport/app/LoadWatcher.java, code:android/app/src/main/java/com/apnatransport/app/RingingBookingActivity.java, code:android/app/src/main/res/layout/activity_ringing_booking.xml, code:docs/SYSTEM_CONTRACTS.md, code:functions/index.js#sendDirectRequestRingAlert, code:scripts/serverTests/ringNoToken.cjs, code:scripts/verifyInvariants.mjs#checks

@@ -111,6 +111,10 @@ final class LoadWatcher {
         data.put("drop", str(doc.get("drop")));
         Object w = doc.get("weight");
         data.put("weight", w == null ? "-" : String.valueOf(w));
+        // Owner 2026-12-18: the ring screen takes the fare of a bidding load (quote box). The live-watch ring is the only ring a driver with no push token gets, so it carries the same two fields.
+        data.put("bidding", Boolean.TRUE.equals(doc.getBoolean("bidding")) ? "1" : "0");
+        Object km = doc.get("distance");
+        if (km instanceof Number) data.put("distance", String.valueOf(Math.round(((Number) km).doubleValue())));
         return data;
     }
 

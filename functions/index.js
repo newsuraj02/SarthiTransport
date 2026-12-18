@@ -248,6 +248,10 @@ async function sendDirectRequestRingAlert(token, load, bookingId, driverMobile, 
         drop: load.drop || "-",
         // Customer name / fare / km ride along inside the weight text (see ringText.js) -- no native build needed.
         weight: ringWeightText(load),
+        // Owner 2026-12-18: the NEW ring screen shows a fare box for a bidding load (pickup, drop, distance, fare, Send quote). Older screens ignore these keys and show the text above.
+        bidding: load.bidding === true ? "1" : "0",
+        weightPlain: load.weight ? String(load.weight) : "-",
+        ...(Number(load.distance) > 0 ? { distance: String(Math.round(Number(load.distance))) } : {}),
         // Delivery receipt (see ringAck below): the phone posts these back
         // the moment it starts ringing. Older app builds just ignore them.
         ...(ackKey ? { ackKey, driverMobile, ackUrl: RING_ACK_URL } : {}),
