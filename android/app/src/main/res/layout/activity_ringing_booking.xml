@@ -23,6 +23,57 @@
         android:gravity="center"
         android:layout_marginBottom="32dp" />
 
+    <!-- Owner 2026-12-18: the fare box sits ABOVE pickup / drop in its own highlighted card, with its note highlighted too (bidding load only). -->
+    <LinearLayout
+        android:id="@+id/ringingBidBox"
+        android:visibility="gone"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="#FFF1A8"
+        android:padding="16dp"
+        android:layout_marginBottom="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="ट्रिप के लिए भाड़ा मार्केट रेट से डालें"
+            android:textColor="#000000"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:background="#FFD400"
+            android:padding="10dp"
+            android:layout_marginBottom="12dp" />
+
+        <EditText
+            android:id="@+id/ringingFareInput"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:background="#FFFFFF"
+            android:hint="₹ भाड़ा"
+            android:inputType="number"
+            android:maxLength="7"
+            android:textColor="#000000"
+            android:textColorHint="#777777"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:imeOptions="actionDone"
+            android:layout_marginBottom="10dp" />
+
+        <Button
+            android:id="@+id/ringingSendQuoteButton"
+            android:layout_width="match_parent"
+            android:layout_height="72dp"
+            android:text="कोटेशन भेजें"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:textSize="20sp"
+            android:backgroundTint="#00A854" />
+
+    </LinearLayout>
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -150,52 +201,6 @@
             android:textColor="#000000"
             android:textSize="16sp"
             android:textStyle="bold" />
-
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/ringingBidBox"
-        android:visibility="gone"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:layout_marginBottom="20dp">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="ट्रिप के लिए भाड़ा मार्केट रेट से डालें"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:layout_marginBottom="8dp" />
-
-        <EditText
-            android:id="@+id/ringingFareInput"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:background="#FFFFFF"
-            android:hint="₹ भाड़ा"
-            android:inputType="number"
-            android:maxLength="7"
-            android:textColor="#000000"
-            android:textColorHint="#777777"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:gravity="center"
-            android:imeOptions="actionDone"
-            android:layout_marginBottom="10dp" />
-
-        <Button
-            android:id="@+id/ringingSendQuoteButton"
-            android:layout_width="match_parent"
-            android:layout_height="72dp"
-            android:text="कोटेशन भेजें"
-            android:textColor="#FFFFFF"
-            android:textStyle="bold"
-            android:textSize="20sp"
-            android:backgroundTint="#00A854" />
 
     </LinearLayout>
 

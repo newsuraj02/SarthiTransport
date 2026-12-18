@@ -1463,3 +1463,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-18 -- N117 follow-up: re-point the 2026-10-31 ring-screen invariant (native screen now has its own customer block; an ordinary load keeps the full text)
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-18 -- N117 layout: fare box + note in own highlighted card above pickup/drop on the new ring screen
+- changed (4): code:CLAUDE.md, code:android/app/src/main/res/layout/activity_ringing_booking.xml, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks
