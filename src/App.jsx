@@ -63,6 +63,7 @@ import { useNativeSpeech, startNativeListening, stopNativeListening } from "./na
 import { useAppBadge, badgeTotal } from "./appBadge.js";
 import CountPill from "./CountPill.jsx";
 import WhatsappOptIn, { waOptInFields } from "./WhatsappOptIn.jsx";
+import WhatsappOptInPrompt from "./WhatsappOptInPrompt.jsx";
 
 // Custom native plugin (android/app + android-admin/app:
 // FusedLocationBridgePlugin) -- replaces @capacitor/geolocation after a
@@ -13546,6 +13547,13 @@ export default function App() {
         {/* IN-APP HELPER (owner 2026-11-24): the helper ("Your Helper" / "अपना मददगार" / "आपला मददगार"), bottom right of every signed-in Customer / Driver screen (not Admin). Mounted once here, so no screen's own code is edited. */}
         {HELPER_WIDGET_ENABLED && ((role === "customer" && customerAuth.verified) || (role === "driver" && driverAuth.verified)) && (
           <Suspense fallback={null}><HelperWidget role={role} lang={lang} phone={ADMIN_PHONE} whatsapp={ADMIN_WHATSAPP} /></Suspense>
+        )}
+        {/* ONE-TIME WHATSAPP OPT-IN PROMPT (owner 2026-12-18): asked once of a logged-in customer / driver who has not agreed and was not asked yet; mounted here like the helper, so no screen's own code is edited. */}
+        {role === "customer" && customerAuth.verified && customer && (
+          <WhatsappOptInPrompt role="customer" lang={lang} profile={customer} blocked={!!kickedNotice || !!customer.blacklisted} save={(patch) => patchDoc("customers", customerAuth.mobile, patch)} />
+        )}
+        {role === "driver" && driverAuth.verified && driver && (
+          <WhatsappOptInPrompt role="driver" lang={lang} profile={driver} blocked={!!kickedNotice} save={(patch) => patchDoc("drivers", driverAuth.mobile, patch)} />
         )}
         {kickedNotice && (
           <div data-session-kicked className="fixed inset-0 z-[70] flex items-center justify-center p-6" style={{ background: "rgba(15,27,45,0.55)" }}>

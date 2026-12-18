@@ -1475,3 +1475,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-18 -- N119 contract citation renamed
 - changed (1): code:docs/SYSTEM_CONTRACTS.md
+
+## 2026-12-18 -- N120 one-time WhatsApp opt-in prompt (owner 2026-12-18); App.jsx imports + App() mount only
+- changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#App
+- added (1): code:src/WhatsappOptInPrompt.jsx
