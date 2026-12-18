@@ -4569,7 +4569,7 @@ function StarRating({ value, onRate }) {
 const ADMIN_PHONE = "+917972399892";
 // The public website (owner 2026-12-14); shown as "Our website" in the customer and driver hamburger menus. Same host as website/content.mjs SITE.base (pinned by an invariant).
 const WEBSITE_URL = "https://apnatransportapp.in";
-const ADMIN_WHATSAPP = SUPPORT_WHATSAPP; // owner 2026-12-03: the AiSensy Live Chat number (src/supportWhatsapp.js)
+const ADMIN_WHATSAPP = SUPPORT_WHATSAPP; // owner 2026-12-18: the chat-support number +91 79723 99892 (src/supportWhatsapp.js)
 
 // Best-effort phone-brand sniff from the User-Agent string, purely to
 // preselect the right tab in BackgroundAlertsGuide below — Android OEMs

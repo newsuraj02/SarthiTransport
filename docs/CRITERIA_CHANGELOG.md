@@ -1469,3 +1469,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-18 -- N118: Customer activity details show the vehicle between Pickup and Drop; recorder: a new try inherits vehicle/pickup/drop until booked
 - changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminCustomerFlow.jsx#AdminCustomerFlow, code:src/customerFlow.js#createFlowRecorder
+
+## 2026-12-18 -- N119 chat support WhatsApp = 7972399892 (owner 2026-12-18), onboarding stays on AiSensy 9185220988
+- changed (6): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/leadClick.js, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#ADMIN_WHATSAPP, code:src/supportWhatsapp.js
