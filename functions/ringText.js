@@ -23,7 +23,7 @@ function ringWeightText(load) {
   // (one way + return).
   if (load?.returnTrip) lines.push("↔ राउंड ट्रिप (आना-जाना)");
   // BIDDING (owner 2026-12-15): a bidding load has no fare yet -- say what to do. (The winner is NOT rung any more: owner 2026-12-15.)
-  if (load?.bidding) lines.push("💰 ऐप खोलकर अपना भाड़ा बताएँ (बोली)");
+  if (load?.bidding) lines.push("💰 भाड़ा बताने के लिए Accept दबाएँ, फिर ऐप में भाड़ा डालकर भेजें");
   const name = String(load?.customerName || "").trim();
   if (name) lines.push(`ग्राहक: ${name}`);
   const fare = Math.round(Number(load?.fare));
