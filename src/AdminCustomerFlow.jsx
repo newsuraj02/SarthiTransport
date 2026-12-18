@@ -76,6 +76,7 @@ export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor,
       <div className="pt-2 text-[11px] space-y-0.5" style={{ color: C.ink }}>
         <div><b>{T(lang, "Booking type", "बुकिंग प्रकार", "बुकिंग प्रकार")}:</b> {titles[s.group] || s.group}</div>
         {s.pickup && <div><b>{T(lang, "Pickup", "पिकअप", "पिकअप")}:</b> {s.pickup}</div>}
+        {s.categoryKg ? <div data-flow-vehicle><b>{T(lang, "Vehicle", "गाड़ी", "गाडी")}:</b> {vehicleCategoryText(Math.min(s.categoryKg, 35000), lang)}</div> : null}
         {s.drop && <div><b>{T(lang, "Drop", "ड्रॉप", "ड्रॉप")}:</b> {s.drop}</div>}
         {s.scheduledFor && <div><b>{T(lang, "Day", "दिन", "दिवस")}:</b> {s.scheduledFor}</div>}
         <div data-flow-left-at><b>{T(lang, "Left at", "यहाँ तक पहुँचे", "येथवर पोहोचले")}:</b> {(() => { const st = STAGE_TEXT[journeyOf(s).key] || STAGE_TEXT.opened; return T(lang, st[0], st[1], st[2]); })()} · {dayClock(s.lastAt)}</div>
@@ -96,7 +97,7 @@ export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor,
               {c.tries.some((t) => calledAdmin(t)) && <span data-flow-called-badge className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold" style={{ background: "#FFF4D6", color: C.marigoldDeep, border: `1px solid ${C.marigold}` }}>📞 {T(lang, "Tapped Call", "कॉल दबाया", "कॉल दाबले")}</span>}
             </div>
             <div className="text-[11px] font-semibold" style={{ color: C.inkSoft }}>{c.mobile}</div>
-            {(() => { const pf = bookingPrefillFromTries(c); return pf.categoryKg ? <div data-flow-customer-vehicle className="text-[11px] font-bold" style={{ color: C.navy }}>🚚 {vehicleCategoryText(Math.min(pf.categoryKg, 35000), lang)}</div> : null; })()}
+            {(() => { const kg = best.categoryKg || bookingPrefillFromTries(c).categoryKg; return kg ? <div data-flow-customer-vehicle className="text-[11px] font-bold" style={{ color: C.navy }}>🚚 {vehicleCategoryText(Math.min(kg, 35000), lang)}</div> : null; })()}
           </div>
           <a href={`tel:+91${c.mobile}`} data-flow-call className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: C.success, color: "#FFFFFF" }} aria-label="Call"><Phone size={16} /></a>
           <button type="button" data-flow-toggle aria-expanded={open} onClick={() => setOpenMobile(open ? null : c.mobile)} className="shrink-0 p-2 rounded-lg" style={{ background: C.bg, border: `1px solid ${C.line}` }} aria-label="Details">

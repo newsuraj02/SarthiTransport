@@ -1466,3 +1466,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-18 -- N117 layout: fare box + note in own highlighted card above pickup/drop on the new ring screen
 - changed (4): code:CLAUDE.md, code:android/app/src/main/res/layout/activity_ringing_booking.xml, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-18 -- N118: Customer activity details show the vehicle between Pickup and Drop; recorder: a new try inherits vehicle/pickup/drop until booked
+- changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminCustomerFlow.jsx#AdminCustomerFlow, code:src/customerFlow.js#createFlowRecorder

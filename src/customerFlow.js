@@ -165,6 +165,9 @@ export function createFlowRecorder({ mobile, getName = () => "", send, now = Dat
   let s = null;                 // the open session, or null
   let timer = null;
   let ctx = { advance: false, returnTrip: false };
+  // What the form still shows (owner 2026-12-18): after 30 idle minutes on an open screen a new try starts, but the customer's vehicle / Pickup / Drop are still on it -- the new try inherits them
+  // (it would otherwise show Drop with no vehicle and no Pickup, and Admin shows only the furthest try). Cleared when the customer books (the form is emptied).
+  let carry = { categoryKg: null, pickup: "", drop: "", scheduledFor: null };
 
   const fresh = (t) => ({
     id: `${mobile}_${t}`, startedAt: t, lastAt: t, stage: "opened", booked: false, closed: false,
@@ -191,6 +194,7 @@ export function createFlowRecorder({ mobile, getName = () => "", send, now = Dat
     if (!s || s.closed || t - s.lastAt > idleMs) {
       if (s && !s.closed) flushNow();                       // the abandoned one is written as it was
       s = fresh(t);
+      Object.assign(s, carry);
       ctx = { advance: ctx.advance, returnTrip: false };    // a new attempt starts with the form empty; the Current / Advance toggle stays where it is
     }
     if (patch.advance != null) ctx.advance = !!patch.advance;
@@ -200,12 +204,13 @@ export function createFlowRecorder({ mobile, getName = () => "", send, now = Dat
     if (patch.pickup !== undefined) s.pickup = squash(patch.pickup, 160);
     if (patch.drop !== undefined) s.drop = squash(patch.drop, 160);
     if (patch.scheduledFor !== undefined) s.scheduledFor = patch.scheduledFor;
+    carry = { categoryKg: s.categoryKg, pickup: s.pickup, drop: s.drop, scheduledFor: s.scheduledFor };
     const ev = { t, e: String(type), d: squash(detail, 140) };
     if (patch.screen) ev.s = squash(patch.screen, 30);
     s.events.push(ev);
     if (s.events.length > maxEvents) s.events = s.events.slice(-maxEvents);
     s.lastAt = t;
-    if (type === "booked") { s.stage = "booked"; s.booked = true; s.closed = true; flushNow(); return; }
+    if (type === "booked") { s.stage = "booked"; s.booked = true; s.closed = true; carry = { categoryKg: null, pickup: "", drop: "", scheduledFor: null }; flushNow(); return; }
     schedule();
   };
 
