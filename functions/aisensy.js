@@ -27,6 +27,7 @@ const DEFAULT_API_URL = "https://backend.aisensy.com/campaign/t1/api/v2";
 const DEFAULT_DAILY_LIMIT = 200;      // booking confirmed + new load together, per India day
 const DEFAULT_DAILY_OTP_LIMIT = 300;  // OTPs per India day (over it -> the app uses Firebase / SMS instead)
 const SOURCE = "apna-transport-app";
+const SEND_TIMEOUT_MS = 8000; // how long we wait for AiSensy to accept ONE message
 
 const cleanMobile = (v) => String(v == null ? "" : v).replace(/\D/g, "").slice(-10);
 const isIndianMobile = (m) => /^[6-9]\d{9}$/.test(String(m || ""));
@@ -92,7 +93,7 @@ function judgeReply(httpStatus, bodyText, apiKey) {
 // Sends ONE message. `fetchImpl` is `fetch`. NEVER throws. -> { ok, reason?, detail }
 //   reason: bad_number | unknown_kind | disabled | no_api_key | bad_params | gateway | network
 // `ignoreSwitch` is for Admin's test button (a test must work BEFORE the switch is turned on). Opt-in and the daily limit are the caller's business (they need Firestore).
-async function sendAiSensy({ cfg, apiKey, kind, to, userName, params, fetchImpl, ignoreSwitch = false }) {
+async function sendAiSensy({ cfg, apiKey, kind, to, userName, params, fetchImpl, ignoreSwitch = false, timeoutMs = SEND_TIMEOUT_MS }) {
   if (!KINDS.includes(kind)) return { ok: false, reason: "unknown_kind", detail: `Unknown message kind "${kind}".` };
   const mobile = cleanMobile(to);
   if (!isIndianMobile(mobile)) return { ok: false, reason: "bad_number", detail: "That is not a valid Indian mobile number." };
@@ -102,7 +103,9 @@ async function sendAiSensy({ cfg, apiKey, kind, to, userName, params, fetchImpl,
   if (list.length !== VAR_COUNT[kind] || list.some((p) => !p)) return { ok: false, reason: "bad_params", detail: `"${kind}" needs ${VAR_COUNT[kind]} non-empty value(s), got ${list.length}.` };
   const req = buildRequest(cfg, apiKey, { kind, to: mobile, userName, params: list });
   try {
-    const res = await fetchImpl(req.url, req.init);
+    // A slow AiSensy must not keep the person waiting: after SEND_TIMEOUT_MS the send counts as failed (nothing is stored), so the app moves on to SMS / Firebase at once.
+    const init = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? { ...req.init, signal: AbortSignal.timeout(timeoutMs) } : req.init;
+    const res = await fetchImpl(req.url, init);
     const verdict = judgeReply(res.status, await res.text(), apiKey);
     return verdict.ok ? { ok: true, detail: verdict.detail } : { ok: false, reason: "gateway", detail: verdict.detail };
   } catch (e) {
@@ -121,4 +124,4 @@ function planDaily(doc, cfg, kind, now) {
   return { ok: true, doc: { ...d, ...(isOtp ? { otp: used + 1 } : { sent: used + 1 }), updatedAt: now } };
 }
 
-module.exports = { KINDS, DEFAULT_CAMPAIGN, VAR_COUNT, CATEGORY, NEEDS_OPT_IN, DEFAULT_API_URL, DEFAULT_DAILY_LIMIT, DEFAULT_DAILY_OTP_LIMIT, SOURCE, cleanMobile, isIndianMobile, dayKey, cleanParam, normalizeConfig, otpActive, optInVerdict, buildRequest, redact, judgeReply, sendAiSensy, planDaily };
+module.exports = { KINDS, DEFAULT_CAMPAIGN, VAR_COUNT, CATEGORY, NEEDS_OPT_IN, DEFAULT_API_URL, DEFAULT_DAILY_LIMIT, DEFAULT_DAILY_OTP_LIMIT, SOURCE, SEND_TIMEOUT_MS, cleanMobile, isIndianMobile, dayKey, cleanParam, normalizeConfig, otpActive, optInVerdict, buildRequest, redact, judgeReply, sendAiSensy, planDaily };

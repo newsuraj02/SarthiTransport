@@ -17,6 +17,7 @@ const otp = require("./smsOtp");
 const AISENSY_API_KEY = defineSecret("AISENSY_API_KEY");
 const SECRETS = [AISENSY_API_KEY];
 const REGION = "asia-south1";
+const WA_MAX_PER_WINDOW = 3; // WhatsApp OTP messages allowed while one code is alive (first send + 2 resends); the next resend goes by SMS / Firebase
 
 module.exports = function register({ db, FieldValue, lookupMobileRoles, mobileHasRoleAccount }) {
   const out = {};
@@ -63,22 +64,23 @@ module.exports = function register({ db, FieldValue, lookupMobileRoles, mobileHa
     if (!wa.otpActive(cfg)) return { ok: false, reason: "wa_otp_off" };
     if (!wa.isIndianMobile(mobile)) return { ok: false, reason: "invalid_phone" };
     if (!apiKey()) return { ok: false, reason: "wa_failed" };
-    try {
-      const roles = await lookupMobileRoles(toRole, (rr) => mobileHasRoleAccount(mobile, rr));
-      if (toMode === "login" && !roles.exists) return { ok: false, reason: roles.otherRoleExists ? "other_role" : "no_account" };
-      if (toMode === "signup" && roles.exists) return { ok: false, reason: "exists" };
-      if (toMode === "signup" && roles.otherRoleExists) return { ok: false, reason: "other_role" };
-    } catch (e) { console.error("[requestWhatsappOtp] role lookup failed:", e.message); return { ok: false, reason: "error" }; }
     const now = Date.now();
     const col = db.collection("smsOtps"); // the SAME hashed-code documents the SMS OTP uses, so verifySmsOtp / otpSignIn check a WhatsApp code with no change
     try {
-      const [ipSnap, numSnap] = await Promise.all([col.doc(ipKey(request)).get(), col.doc(mobile).get()]);
+      // SPEED (owner 2026-12-18): the role check and the two limit reads are independent, so they run TOGETHER (before: one after the other).
+      const [roles, ipSnap, numSnap] = await Promise.all([lookupMobileRoles(toRole, (rr) => mobileHasRoleAccount(mobile, rr)), col.doc(ipKey(request)).get(), col.doc(mobile).get()]);
+      if (toMode === "login" && !roles.exists) return { ok: false, reason: roles.otherRoleExists ? "other_role" : "no_account" };
+      if (toMode === "signup" && roles.exists) return { ok: false, reason: "exists" };
+      if (toMode === "signup" && roles.otherRoleExists) return { ok: false, reason: "other_role" };
       const ip = otp.planIp(ipSnap.exists ? ipSnap.data() : null, now);
       if (!ip.ok) return { ok: false, reason: "too_many" };
       const numDoc = numSnap.exists ? numSnap.data() : null;
-      // A number that is NOT on WhatsApp (or a message that never arrives) cannot be detected from here, and AiSensy only says "accepted". So a RESEND while the WhatsApp code is still alive
-      // goes by another channel (SMS if it is on, else Firebase) -- the person is never stuck waiting for a WhatsApp message that is not coming.
-      if (numDoc && numDoc.waAt && now - Number(numDoc.waAt) < otp.OTP_TTL_MS) return { ok: false, reason: "wa_resend" };
+      // WhatsApp stays the channel on a RESEND (owner 2026-12-18: "I want it to use the AiSensy OTP sent directly whenever prompted for OTP"): a number that is NOT on WhatsApp (or a message that never
+      // arrives) cannot be detected from here -- AiSensy only says "accepted" -- so WA_MAX_PER_WINDOW WhatsApp messages are allowed while one code is alive; only after that does a resend go by
+      // another channel (SMS if it is on, else Firebase). The app also offers a "get it by SMS instead" link. Each new code replaces the older one.
+      const waLive = !!(numDoc && numDoc.waAt && now - Number(numDoc.waAt) < otp.OTP_TTL_MS);
+      const waCount = waLive ? Number(numDoc.waCount) || 1 : 0;
+      if (waCount >= WA_MAX_PER_WINDOW) return { ok: false, reason: "wa_resend" };
       const plan = otp.planSend(numDoc, now);
       if (!plan.ok) return { ok: false, reason: plan.reason, waitSec: plan.waitSec };
       if (!(await reserveSlot(cfg, "otp"))) return { ok: false, reason: "wa_limit" };
@@ -86,7 +88,7 @@ module.exports = function register({ db, FieldValue, lookupMobileRoles, mobileHa
       const sent = await send(cfg, "otp", mobile, "Apna Transport", [code]);
       if (!sent.ok) { console.error(`[requestWhatsappOtp] AiSensy: ${sent.reason}: ${String(sent.detail).slice(0, 220)}`); return { ok: false, reason: "wa_failed" }; }
       await Promise.all([
-        col.doc(mobile).set({ ...otp.afterSend(numDoc, now, { mobile, code }), waAt: now }),
+        col.doc(mobile).set({ ...otp.afterSend(numDoc, now, { mobile, code }), waAt: now, waCount: waCount + 1 }),
         col.doc(ipKey(request)).set({ sends: ip.sends, updatedAt: now }),
       ]);
       return { ok: true, channel: "whatsapp", expiresInSec: otp.OTP_TTL_MS / 1000, resendInSec: otp.RESEND_GAP_MS / 1000 };

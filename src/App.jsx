@@ -4874,12 +4874,12 @@ function useOtpFlow(lang, containerId) {
     return () => clearTimeout(t);
   }, [resendIn]);
   // -> { ok: true } | { ok: false, message }
-  const send = async (mobile, containerId, mode) => {
+  const send = async (mobile, containerId, mode, extra) => {
     if (sendingRef.current) return { ok: false, message: "" };
     sendingRef.current = true;
     setOtpSending(true); setOtpError("");
     let r;
-    try { r = await sendPhoneOtp(mobile, containerId, { mode }); } finally { sendingRef.current = false; }
+    try { r = await sendPhoneOtp(mobile, containerId, { mode, ...(extra && extra.viaSms ? { viaSms: true } : {}) }); } finally { sendingRef.current = false; }
     setOtpSending(false);
     if (!r.ok) { const message = otpMessage(r.reason, lang); setOtpError(message); return { ok: false, message }; }
     confirmationRef.current = r.confirmation; setOtp(""); setResendIn(OTP_RESEND_SECONDS);
@@ -4908,7 +4908,7 @@ function OtpStep({ lang, mobile, flow, onVerify, onResend, onBack, inputCls, inp
     <div data-otp-step className="space-y-3">
       <p data-otp-sent-note className="text-[11px]" style={{ color: C.inkSoft }}>
         {flow.otpChannel === "whatsapp"
-          ? (lang === "en" ? `We sent a 6-digit OTP on WhatsApp to +91${mobile}. Open WhatsApp (not your SMS inbox) and enter it. Didn't get it? Tap Resend OTP after the timer -- the next code comes by SMS.` : lang === "mr" ? `आम्ही +91${mobile} वर 6 अंकी OTP WhatsApp वर पाठवला आहे. WhatsApp उघडा (SMS नाही) आणि तो टाका. मिळाला नाही? टायमर संपल्यावर "OTP पुन्हा पाठवा" दाबा -- पुढचा कोड SMS ने येईल.` : `हमने +91${mobile} पर 6 अंकों का OTP WhatsApp पर भेजा है। WhatsApp खोलें (SMS नहीं) और उसे डालें। नहीं मिला? टाइमर खत्म होने पर "OTP दोबारा भेजें" दबाएं -- अगला कोड SMS से आएगा।`)
+          ? (lang === "en" ? `We sent a 6-digit OTP on WhatsApp to +91${mobile}. Open WhatsApp (not your SMS inbox) and enter it. Didn't come? Tap Resend OTP to get it on WhatsApp again, or choose "Send by SMS instead".` : lang === "mr" ? `आम्ही +91${mobile} वर 6 अंकी OTP WhatsApp वर पाठवला आहे. WhatsApp उघडा (SMS नाही) आणि तो टाका. आला नाही? WhatsApp वर पुन्हा मिळवण्यासाठी "OTP पुन्हा पाठवा" दाबा, किंवा "SMS ने पाठवा" निवडा.` : `हमने +91${mobile} पर 6 अंकों का OTP WhatsApp पर भेजा है। WhatsApp खोलें (SMS नहीं) और उसे डालें। नहीं आया? WhatsApp पर दोबारा पाने के लिए "OTP दोबारा भेजें" दबाएं, या "SMS से भेजें" चुनें।`)
           : (lang === "en" ? `We sent a 6-digit OTP by SMS to +91${mobile}. Enter it to continue.` : lang === "mr" ? `आम्ही +91${mobile} वर 6 अंकी OTP SMS ने पाठवला आहे. पुढे जाण्यासाठी तो टाका.` : `हमने +91${mobile} पर 6 अंकों का OTP SMS से भेजा है। आगे बढ़ने के लिए उसे डालें।`)}
       </p>
       <div className="flex items-center gap-2 rounded-lg px-3" style={{ border: `1px solid ${C.line}`, background: C.paper }}>
@@ -4921,6 +4921,7 @@ function OtpStep({ lang, mobile, flow, onVerify, onResend, onBack, inputCls, inp
         className="w-full rounded-lg py-4 font-bold text-base" style={{ background: ready ? C.marigold : "#E5EAF2", color: ready ? "#000000" : "#9AA3B0" }}>
         {working ? <span className="inline-flex items-center justify-center gap-2"><Loader2 size={18} className="animate-spin" />{lang === "en" ? "Verifying..." : lang === "mr" ? "व्हेरिफाय होत आहे..." : "वेरीफाई हो रहा है..."}</span> : (lang === "en" ? "Verify OTP" : lang === "mr" ? "OTP व्हेरिफाय करा" : "OTP वेरीफाई करें")}
       </button>
+      {flow.otpChannel === "whatsapp" && <button data-otp-sms-instead onClick={() => onResend({ viaSms: true })} disabled={working} className="w-full text-center text-sm font-semibold underline" style={{ color: C.marigoldDeep }}>{lang === "en" ? "Send by SMS instead" : lang === "mr" ? "SMS ने पाठवा" : "SMS से भेजें"}</button>}
       <div className="flex items-center justify-between">
         <button data-otp-back onClick={onBack} className="text-sm font-semibold" style={{ color: C.inkSoft }}>{lang === "en" ? "Change number" : lang === "mr" ? "नंबर बदला" : "नंबर बदलें"}</button>
         <button data-otp-resend onClick={onResend} disabled={flow.resendIn > 0 || working} className="text-sm font-semibold" style={{ color: flow.resendIn > 0 ? C.inkSoft : C.marigoldDeep }}>
@@ -5076,7 +5077,7 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
     setSending(false);
   };
   const verifyOtpStep = async () => { if (otpBusyRef.current) return; otpBusyRef.current = true; try { await verifyOtpStepInner(); } finally { otpBusyRef.current = false; } };
-  const resendOtp = async () => { if (otpBusyRef.current) return; await otpFlow.send(mobile, "recaptcha-otp-customer", mode); };
+  const resendOtp = async (opt) => { if (otpBusyRef.current) return; await otpFlow.send(mobile, "recaptcha-otp-customer", mode, opt && opt.viaSms === true ? { viaSms: true } : undefined); };
 
   const submitProfile = async () => {
     if (!detailsValid) return;
@@ -5507,7 +5508,7 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
     setSending(false);
   };
   const verifyOtpStep = async () => { if (otpBusyRef.current) return; otpBusyRef.current = true; try { await verifyOtpStepInner(); } finally { otpBusyRef.current = false; } };
-  const resendOtp = async () => { if (otpBusyRef.current) return; await otpFlow.send(mobile, "recaptcha-otp-driver", mode); };
+  const resendOtp = async (opt) => { if (otpBusyRef.current) return; await otpFlow.send(mobile, "recaptcha-otp-driver", mode, opt && opt.viaSms === true ? { viaSms: true } : undefined); };
 
   // The ONLY place a driver account is created: the final "Create Account" tap
   // at the end of the documents form, once everything is filled in and the

@@ -70,11 +70,25 @@ const DAY = 25 * 3600 * 1000;
   ok("the API key travels only inside the request body, taken from the secret", c0.apiKey === KEY);
   const code = c0.templateParams[0]; const stored = JSON.stringify(col("smsOtps").get("9876543210")) + JSON.stringify(col("aisensyConfig").get("main"));
   ok("only a salted hash is stored; neither the code nor the key is ever written to Firestore", !stored.includes(code) && !stored.includes(KEY) && stored.includes('"hash"'));
-  r = await fns.requestWhatsappOtp(req({ mobile: "9876543210", role: "customer", mode: "signup" })); ok("a RESEND while the WhatsApp code is alive -> wa_resend (the app uses SMS / Firebase for it), no second WhatsApp", r.reason === "wa_resend" && calls.length === 1);
+  r = await fns.requestWhatsappOtp(req({ mobile: "9876543210", role: "customer", mode: "signup" })); ok("a second tap inside 30 s is told to wait (the app never sends it that early), no second WhatsApp", r.reason === "wait" && calls.length === 1);
   let v = await fns.verifySmsOtp(req({ mobile: "9876543210", code: "000000" })); ok("a wrong code is refused by the existing verifier", v.reason === "wrong_code");
   v = await fns.verifySmsOtp(req({ mobile: "9876543210", code })); ok("the WhatsApp code is accepted by the existing verifySmsOtp -> one-time proof", v.ok === true && typeof v.proof === "string");
   const s = await fns.otpSignIn(req({ role: "customer", mode: "signup", mobile: "9876543210", proof: v.proof })); ok("otpSignIn signs the number up with that proof (nothing about sign-in changed)", s.ok === true && /9876543210@customer\.apnatransport\.local/.test(s.token));
   ok("the WhatsApp path never touches the SMS counters (smsOtps day_ / ip_ documents)", ![...col("smsOtps").keys()].some((k) => k.startsWith("day_") || k.startsWith("ip_")));
+
+  // RESENDS STAY ON WHATSAPP (owner 2026-12-18): first send + 2 resends go by WhatsApp, only the 4th falls back to SMS / Firebase
+  { const nr = calls.length; const q = () => fns.requestWhatsappOtp(req({ mobile: "9666666661", role: "customer", mode: "signup" }, { ip: "5.5.5.5" }));
+    let a = await q(); T += 31000; let b = await q(); T += 31000; let c = await q(); T += 31000; let d = await q();
+    ok("first send + two RESENDS all go out on WhatsApp (3 messages, each a new code)", a.ok && b.ok && c.ok && calls.length === nr + 3 && calls[nr].body.templateParams[0] !== calls[nr + 1].body.templateParams[0]);
+    ok("the 4th request while the code is alive -> wa_resend (the app uses SMS / Firebase), no 4th WhatsApp", d.reason === "wa_resend" && calls.length === nr + 3);
+    const lastCode = calls[nr + 2].body.templateParams[0]; const vv = await fns.verifySmsOtp(req({ mobile: "9666666661", code: calls[nr].body.templateParams[0] }));
+    ok("only the NEWEST code works (an older WhatsApp code is refused)", vv.reason === "wrong_code" && (await fns.verifySmsOtp(req({ mobile: "9666666661", code: lastCode }))).ok === true);
+    T += 11 * 60000; const e = await q(); ok("after the code expired a fresh request starts WhatsApp again", e.ok === true && calls.length === nr + 4); }
+  { let sawSignal = false; const keep = global.fetch; global.fetch = async (url, init) => { sawSignal = !!init.signal; return keep(url, init); };
+    const wa = require(path.join(__dirname, "../../functions/aisensy.js")); const cfgN = wa.normalizeConfig({ templates: { otp: { enabled: true } } });
+    await wa.sendAiSensy({ cfg: cfgN, apiKey: "k", kind: "otp", to: "9876543210", userName: "x", params: ["123456"], fetchImpl: global.fetch }); ok("every AiSensy request carries a timeout signal (a slow AiSensy cannot hold the person up)", sawSignal === true);
+    global.fetch = async (url, init) => new Promise((_, rej) => init.signal.addEventListener("abort", () => rej(new Error("aborted")))); const t0 = 0; const keepAlive = setInterval(() => {}, 10); // AbortSignal.timeout's timer is unref'd: keep the test process alive until it fires
+    const slow = await wa.sendAiSensy({ cfg: cfgN, apiKey: "k", kind: "otp", to: "9876543210", userName: "x", params: ["123456"], fetchImpl: global.fetch, timeoutMs: 30 }); ok("a hung AiSensy request ends as a failure (network), never hangs", slow.ok === false && slow.reason === "network" && t0 === 0); clearInterval(keepAlive); global.fetch = keep; }
 
   // failures never lock anybody out (the app falls back)
   T += DAY; users.set("9444444444@customer.apnatransport.local", "uD"); const nb = calls.length;

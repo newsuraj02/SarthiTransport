@@ -1434,3 +1434,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-18 -- OTP screen names the channel (WhatsApp vs SMS)
 - changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#useOtpFlow, code:src/App.jsx#OtpStep
+
+## 2026-12-18 -- WhatsApp OTP stays the channel on a resend (3 messages), SMS-instead link, 8 s AiSensy timeout, Firebase reCAPTCHA pre-load
+- changed (13): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/aisensy.js#sendAiSensy, code:functions/aisensy.js#exportsList, code:functions/aisensyFunctions.js#exportsList, code:scripts/serverTests/aisensy.cjs#DAY, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#useOtpFlow, code:src/App.jsx#OtpStep, code:src/App.jsx#CustomerOnboarding, code:src/App.jsx#DriverOnboarding, code:src/phoneOtp.js#prepareOtp, code:src/phoneOtp.js#sendPhoneOtp
+- added (3): code:functions/aisensy.js#SEND_TIMEOUT_MS, code:functions/aisensyFunctions.js#WA_MAX_PER_WINDOW, code:src/phoneOtp.js#preloadVerifier

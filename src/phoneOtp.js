@@ -77,6 +77,7 @@ const makeVerifier = (containerId) => {
   if (!verifier || verifierBox !== containerId) { dropVerifier(); verifier = new RecaptchaVerifier(otpFirebaseAuth, containerId, { size: "invisible" }); verifierBox = containerId; }
   return verifier;
 };
+const preloadVerifier = (containerId) => { try { const v = makeVerifier(containerId); if (v) v.render().catch(() => { dropVerifier(); }); } catch { dropVerifier(); } };
 export function prepareOtp(containerId) {
   try {
     if (otpFunctions && Date.now() - warm.at > WARM_TTL_MS) {
@@ -87,12 +88,12 @@ export function prepareOtp(containerId) {
       // wake the two functions the next steps call (a blank number / no session is refused at once; nothing is read or written)
       httpsCallable(otpFunctions, "checkMobileRegistered")({ role: "customer", mobile: "" }).catch(() => {});
       httpsCallable(otpFunctions, "otpSignIn")({}).catch(() => {});
-      Promise.all(probes).then(() => {
-        if (!(warm.waOff && warm.smsOff)) return; // a message channel may be on: do not pre-load Firebase's reCAPTCHA for nothing
-        try { const v = makeVerifier(containerId); if (v) v.render().catch(() => { dropVerifier(); }); } catch { dropVerifier(); }
-      });
-    } else if (warm.waOff && warm.smsOff) {
-      try { const v = makeVerifier(containerId); if (v) v.render().catch(() => { dropVerifier(); }); } catch { dropVerifier(); }
+      // FIREBASE BACKUP IS FAST TOO (owner 2026-12-18: "if Firebase backup is active I want it to be faster"): the reCAPTCHA is loaded NOW, while the number is typed, whichever channel is on -- before, it
+      // was loaded only when WhatsApp and SMS were both off, so every fallback to Firebase (a resend by SMS, a WhatsApp that failed) paid the whole reCAPTCHA load again (1-3 s).
+      preloadVerifier(containerId);
+      Promise.all(probes);
+    } else {
+      preloadVerifier(containerId);
     }
   } catch { /* warming is best effort */ }
 }
@@ -100,14 +101,13 @@ export function prepareOtp(containerId) {
 // Sends the SMS OTP. -> { ok: true, confirmation } | { ok: false, reason }.  `opts.mode` = "login" | "signup"; the role comes from the box id (recaptcha-otp-driver / -customer).
 export async function sendPhoneOtp(mobile, containerId, opts = {}) {
   if (otpFunctions) {
-    // WhatsApp OTP through AiSensy (owner 2026-12-03): tried FIRST, only while Admin switched it on after a successful test (the server answers "wa_otp_off" otherwise). A RESEND while the WhatsApp
-    // code is alive ("wa_resend"), a failure, the daily limit or anything unexpected simply continues below with the SMS OTP / Firebase Phone Auth, so nobody is ever stuck waiting for WhatsApp.
-    if (!channelKnownOff("waOff")) try {
+    // WhatsApp OTP through AiSensy (owner 2026-12-03): tried FIRST, only while Admin switched it on after a successful test (the server answers "wa_otp_off" otherwise). A RESEND stays on WhatsApp (up to 3 messages per code, owner 2026-12-18), then ("wa_resend"), a failure, the daily limit or anything unexpected simply continues below with the SMS OTP / Firebase Phone Auth, so nobody is ever stuck waiting for WhatsApp.
+    if (!opts.viaSms && !channelKnownOff("waOff")) try { // viaSms = the person tapped "Send by SMS instead": WhatsApp is skipped
       const wrole = String(containerId || "").includes("driver") ? "driver" : "customer";
       const w = (await httpsCallable(otpFunctions, "requestWhatsappOtp")({ mobile, role: wrole, mode: opts.mode === "signup" ? "signup" : "login" })).data;
       if (w && w.ok) { smsProof = null; return { ok: true, confirmation: { sms: true, mobile, channel: "whatsapp" } }; }
       if (w && SMS_FINAL_REASONS.has(w.reason)) return { ok: false, reason: w.reason };
-      // "wa_otp_off", "wa_resend", "wa_failed", "wa_limit", "error" ... -> SMS / Firebase below
+      // "wa_otp_off", "wa_resend" (3 WhatsApp messages used up), "wa_failed", "wa_limit", "error" ... -> SMS / Firebase below
     } catch (e) { console.error("[sendPhoneOtp] WhatsApp OTP not available, going on:", e && e.code); }
     if (!channelKnownOff("smsOff")) try {
       const role = String(containerId || "").includes("driver") ? "driver" : "customer";
