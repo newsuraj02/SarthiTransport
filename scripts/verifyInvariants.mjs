@@ -296,6 +296,15 @@ const checks = [
     const po = read("src/phoneOtp.js").includes('channel: "whatsapp"');
     return flowOk && text && po;
   }],
+  ["RING: A DRIVER WITH NO PUSH TOKEN IS RUNG THROUGH THE LIVE-WATCH BACKUP, AND ADMIN LISTS THEM (owner 2026-12-18: 'implement 1 and 6'; 41-47 otherwise-eligible drivers in the Hinjewadi simulation had no fcmToken and were never rung; UNTESTED on a phone -- LoadWatcher only runs while the driver is logged in and the GPS service is alive)", () => {
+    let real = false; try { execFileSync(process.execPath, [join(root, "scripts", "serverTests", "ringNoToken.cjs")], { stdio: "pipe", cwd: join(root, "functions") }); real = true; } catch (e) { console.error("   ringNoToken server test failed:\n" + String(e.stdout || "") + String(e.stderr || "")); }
+    const fn = read("functions/index.js"), adm = stripComments(read("src/AdminPanel.jsx"), "AdminPanel.jsx");
+    const first = fn.includes("skipLog.push(`${tag}: no fcmToken -> live-watch backup ring only (no push)`);\n        alerted.push(doc.id);");
+    const later = fn.includes("skipLog.push(`${tag}: no fcmToken -> live-watch backup ring only (round ${tierIndex + 1})`);\n      newlyAlerted.push(doc.id);\n      return;");
+    const noOldSkip = !fn.includes("no fcmToken (push/ring skipped)");
+    const admin = adm.includes('const noTokenSection = bySection(totalInstalled.filter((d) => d.kyc === "Approved" && !d.blacklisted && !d.fcmToken));') && adm.includes('{ key: "notoken"') && adm.includes("list: noTokenSection") && adm.includes("data-driver-notoken-note") && adm.includes("lowWalletSection },");
+    return real && first && later && noOldSkip && admin;
+  }],
   ["WHATSAPP OTP STAYS THE CHANNEL ON A RESEND, SMS ONLY BY CHOICE OR AFTER 3 MESSAGES; THE FIREBASE BACKUP PRE-LOADS ITS reCAPTCHA (owner 2026-12-18: 'I want it to use the AiSensy OTP sent directly whenever prompted for OTP. Also, if Firebase backup is active I want it to be faster too')", () => {
     const fn = read("functions/aisensyFunctions.js"), wa = read("functions/aisensy.js"), po = read("src/phoneOtp.js"), app = stripComments(read("src/App.jsx"), "App.jsx");
     const server = fn.includes("const WA_MAX_PER_WINDOW = 3;") && fn.includes('if (waCount >= WA_MAX_PER_WINDOW) return { ok: false, reason: "wa_resend" };') && fn.includes("waCount: waCount + 1") && fn.includes("await Promise.all([lookupMobileRoles(");

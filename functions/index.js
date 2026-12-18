@@ -368,7 +368,11 @@ exports.onDirectRequestBroadcast = onDocumentCreated(
         sends.push(() => sendDirectRequestAlert(driver.fcmToken, load, event.params.bookingId, doc.id));
         sends.push(() => sendDirectRequestRingAlert(driver.fcmToken, load, event.params.bookingId, doc.id, ackKey));
       } else {
-        skipLog.push(`${tag}: no fcmToken (push/ring skipped)`);
+        // NO PUSH TOKEN (owner 2026-12-18: "implement 1 and 6"): the driver cannot be pushed, but a logged-in phone whose GPS service is alive still runs the live watch (LoadWatcher),
+        // which rings from `alertedDriverMobiles` WITHOUT the push token. So he goes on the ring lists (no push, no ringDeliveries / re-ring entry: there is nothing to retry). UNTESTED on a
+        // phone; a driver who is logged out / uninstalled has no watcher and is simply not reached.
+        skipLog.push(`${tag}: no fcmToken -> live-watch backup ring only (no push)`);
+        alerted.push(doc.id);
       }
       // WhatsApp backup alert removed per owner request (2026-10-15) --
       // the ring is now confirmed reliable (open/closed/locked, see
@@ -520,7 +524,12 @@ async function escalateOneBooking(bookingId, load, tierIndex) {
     const mine = [...(ongoingByDriver[doc.id] || []), ...(ongoingByDriver[`name:${driver.name}`] || [])];
     const verdict = evaluateNewLoadDriver(driver, load, { extended: tierIndex + 1, mine, hasLoadConflict, notificationLockHours, haversineKm, isAppOpen: (d) => isAppOpenNow(d, Date.now()), fleetVehicles: driver.fleetOwner ? fleet.vehiclesFor(doc.id) : [], fleetMine: fleet.mineFor });
     if (!verdict.ok) { skipLog.push(`${tag}: ${verdict.reason}`); return; }
-    if (!driver.fcmToken) { skipLog.push(`${tag}: no fcmToken`); return; }
+    if (!driver.fcmToken) {
+      // Same as the first ring (owner 2026-12-18): no push token = the live-watch backup ring only (alertedDriverMobiles, no push, no ringDeliveries entry).
+      skipLog.push(`${tag}: no fcmToken -> live-watch backup ring only (round ${tierIndex + 1})`);
+      newlyAlerted.push(doc.id);
+      return;
+    }
     skipLog.push(`${tag}: NUDGING (round ${tierIndex + 1})`);
     newlyAlerted.push(doc.id);
     const ackKey = crypto.randomBytes(12).toString("hex");

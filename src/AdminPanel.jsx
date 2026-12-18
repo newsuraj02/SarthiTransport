@@ -3454,6 +3454,9 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   // population, rather than dropped.
   const lowWalletSection = bySection(totalInstalled.filter((d) => d.online && d.wallet < minWallet));
   // Status = the duty switch for EVERY installed driver (driverDutyBucket): the two lists always add up to the whole list (the old "Approved only" filter left Pending / Rejected / never-submitted drivers in neither)
+  // No push token (owner 2026-12-18, "implement 1 and 6"): Approved, not-blocked drivers whose profile has NO fcmToken. The ring cannot push them; since 2026-12-18 it rings them through the
+  // app's own live watch instead (functions/index.js), which only works while they are logged in -- so this list is the phone-call list to get them to open the app / allow notifications.
+  const noTokenSection = bySection(totalInstalled.filter((d) => d.kyc === "Approved" && !d.blacklisted && !d.fcmToken));
   const onlineSection = bySection(totalInstalled.filter((d) => driverDutyBucket(d) === "on"));
   const offDutySection = bySection(totalInstalled.filter((d) => driverDutyBucket(d) === "off"));
   // Scoped to totalInstalled, same as the 4 sections above -- only active,
@@ -3651,6 +3654,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
       { v: "on", label: L3("On Duty", "ऑन ड्युटी", "ऑन ड्यूटी"), list: onlineSection, color: C.success },
       { v: "off", label: L3("Off Duty", "ऑफ ड्युटी", "ऑफ ड्यूटी"), list: offDutySection, color: C.inkSoft }] },
     { key: "wallet", title: L3("Low wallet", "कमी वॉलेट", "कम वॉलेट"), list: lowWalletSection },
+    { key: "notoken", title: L3("No push token", "पुश टोकन नाही", "पुश टोकन नहीं"), list: noTokenSection, sub: L3("Approved, can't be pushed", "मंजूर, पुश जात नाही", "मंज़ूर, पुश नहीं जाता"), note: L3("These drivers have no notification token, so the ring cannot push them. Call them: ask them to open the app, log in and allow notifications.", "यांच्याकडे नोटिफिकेशन टोकन नाही, म्हणून रिंग पुश करू शकत नाही. त्यांना फोन करा: अ‍ॅप उघडून लॉगिन करायला आणि नोटिफिकेशन परवानगी द्यायला सांगा.", "इन ड्राइवरों के पास नोटिफिकेशन टोकन नहीं है, इसलिए रिंग पुश नहीं भेज सकती। इन्हें फोन करें: ऐप खोलकर लॉगिन करने और नोटिफिकेशन की अनुमति देने को कहें.") },
   ];
   const openDef = driverBoxes.find((b) => b.key === openBox);
   const openOpt = openDef?.opts?.find((o) => o.v === boxPick[openBox]);
@@ -3664,6 +3668,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
           <ChevronLeft size={18} strokeWidth={3} />
         </button>
         <h2 className="text-lg font-extrabold mb-3" style={{ color: C.ink }}>{shownTitle}</h2>
+        {openDef?.note && <div data-driver-notoken-note className="rounded-lg p-2.5 mb-3 text-[11px] font-bold" style={{ background: "#FFF6DB", border: `1px solid ${C.marigoldDeep}`, color: C.ink }}>{openDef.note}</div>}
         {kycNote && <div data-driver-kyc-note className="rounded-lg p-2.5 mb-3 text-[11px] font-bold" style={{ background: "#FFF6DB", border: `1px solid ${C.marigoldDeep}`, color: C.ink }}>{kycNote}</div>}
         {openDef?.opts && (
           <div data-driver-kyc-toggle className={`grid ${openDef.opts.length === 3 ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-xl p-1 mb-3`} style={{ background: C.bg, border: `1px solid ${C.line}` }}>
@@ -3727,7 +3732,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
               ) : (
                 <div>
                   <div className="text-xl font-extrabold leading-none" style={{ color: C.safety }}>{box.list.length}</div>
-                  <div className="text-[11px] font-bold mt-1" style={{ color: C.inkSoft }}>{L3("Below", "यापेक्षा कमी", "से कम")} ₹{minWallet}</div>
+                  <div className="text-[11px] font-bold mt-1 break-words" style={{ color: C.inkSoft }}>{box.sub || `${L3("Below", "यापेक्षा कमी", "से कम")} ₹${minWallet}`}</div>
                 </div>
               )}
             </button>

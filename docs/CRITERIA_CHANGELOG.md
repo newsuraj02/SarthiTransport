@@ -1438,3 +1438,10 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-18 -- WhatsApp OTP stays the channel on a resend (3 messages), SMS-instead link, 8 s AiSensy timeout, Firebase reCAPTCHA pre-load
 - changed (13): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/aisensy.js#sendAiSensy, code:functions/aisensy.js#exportsList, code:functions/aisensyFunctions.js#exportsList, code:scripts/serverTests/aisensy.cjs#DAY, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#useOtpFlow, code:src/App.jsx#OtpStep, code:src/App.jsx#CustomerOnboarding, code:src/App.jsx#DriverOnboarding, code:src/phoneOtp.js#prepareOtp, code:src/phoneOtp.js#sendPhoneOtp
 - added (3): code:functions/aisensy.js#SEND_TIMEOUT_MS, code:functions/aisensyFunctions.js#WA_MAX_PER_WINDOW, code:src/phoneOtp.js#preloadVerifier
+
+## 2026-12-18 -- N114: no-push-token drivers rung via live-watch backup; Admin No push token box
+- changed (5): fns:escalateOneBooking, fn:onDirectRequestBroadcast, code:functions/index.js#fn:onDirectRequestBroadcast, code:functions/index.js#escalateOneBooking, code:src/AdminPanel.jsx#AdminDriverList
+- added (1): code:scripts/serverTests/ringNoToken.cjs
+
+## 2026-12-18 -- N114: no-push-token drivers rung via live-watch backup; Admin No push token box
+- changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks
