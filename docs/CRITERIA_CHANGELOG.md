@@ -1431,3 +1431,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-17 -- bid list: lowest fare green, choose-driver button green
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/BidUI.jsx#BidsPanel
+
+## 2026-12-18 -- OTP screen names the channel (WhatsApp vs SMS)
+- changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#useOtpFlow, code:src/App.jsx#OtpStep

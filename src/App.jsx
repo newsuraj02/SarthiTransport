@@ -4866,6 +4866,7 @@ function useOtpFlow(lang, containerId) {
   const [otpError, setOtpError] = useState("");
   const [otpSending, setOtpSending] = useState(false);
   const [resendIn, setResendIn] = useState(0);
+  const [otpChannel, setOtpChannel] = useState("sms"); // "whatsapp" when the code went out on WhatsApp (owner 2026-12-18: friends waited for an SMS that was never sent)
   const confirmationRef = useRef(null);
   useEffect(() => {
     if (resendIn <= 0) return undefined;
@@ -4882,6 +4883,7 @@ function useOtpFlow(lang, containerId) {
     setOtpSending(false);
     if (!r.ok) { const message = otpMessage(r.reason, lang); setOtpError(message); return { ok: false, message }; }
     confirmationRef.current = r.confirmation; setOtp(""); setResendIn(OTP_RESEND_SECONDS);
+    setOtpChannel(r.confirmation && r.confirmation.channel === "whatsapp" ? "whatsapp" : "sms");
     return { ok: true };
   };
   const verify = async () => {
@@ -4895,8 +4897,8 @@ function useOtpFlow(lang, containerId) {
     confirmationRef.current = null;
     return true;
   };
-  const reset = () => { confirmationRef.current = null; setOtp(""); setOtpError(""); setResendIn(0); endOtpSession(); };
-  return { otp, setOtp, otpError, setOtpError, otpSending, resendIn, send, verify, reset };
+  const reset = () => { confirmationRef.current = null; setOtp(""); setOtpError(""); setResendIn(0); setOtpChannel("sms"); endOtpSession(); };
+  return { otp, setOtp, otpError, setOtpError, otpSending, otpChannel, resendIn, send, verify, reset };
 }
 
 function OtpStep({ lang, mobile, flow, onVerify, onResend, onBack, inputCls, inputStyle, busy = false }) {
@@ -4904,8 +4906,10 @@ function OtpStep({ lang, mobile, flow, onVerify, onResend, onBack, inputCls, inp
   const ready = flow.otp.length === 6 && !working;
   return (
     <div data-otp-step className="space-y-3">
-      <p className="text-[11px]" style={{ color: C.inkSoft }}>
-        {lang === "en" ? `We sent a 6-digit OTP by SMS to +91${mobile}. Enter it to continue.` : lang === "mr" ? `आम्ही +91${mobile} वर 6 अंकी OTP SMS ने पाठवला आहे. पुढे जाण्यासाठी तो टाका.` : `हमने +91${mobile} पर 6 अंकों का OTP SMS से भेजा है। आगे बढ़ने के लिए उसे डालें।`}
+      <p data-otp-sent-note className="text-[11px]" style={{ color: C.inkSoft }}>
+        {flow.otpChannel === "whatsapp"
+          ? (lang === "en" ? `We sent a 6-digit OTP on WhatsApp to +91${mobile}. Open WhatsApp (not your SMS inbox) and enter it. Didn't get it? Tap Resend OTP after the timer -- the next code comes by SMS.` : lang === "mr" ? `आम्ही +91${mobile} वर 6 अंकी OTP WhatsApp वर पाठवला आहे. WhatsApp उघडा (SMS नाही) आणि तो टाका. मिळाला नाही? टायमर संपल्यावर "OTP पुन्हा पाठवा" दाबा -- पुढचा कोड SMS ने येईल.` : `हमने +91${mobile} पर 6 अंकों का OTP WhatsApp पर भेजा है। WhatsApp खोलें (SMS नहीं) और उसे डालें। नहीं मिला? टाइमर खत्म होने पर "OTP दोबारा भेजें" दबाएं -- अगला कोड SMS से आएगा।`)
+          : (lang === "en" ? `We sent a 6-digit OTP by SMS to +91${mobile}. Enter it to continue.` : lang === "mr" ? `आम्ही +91${mobile} वर 6 अंकी OTP SMS ने पाठवला आहे. पुढे जाण्यासाठी तो टाका.` : `हमने +91${mobile} पर 6 अंकों का OTP SMS से भेजा है। आगे बढ़ने के लिए उसे डालें।`)}
       </p>
       <div className="flex items-center gap-2 rounded-lg px-3" style={{ border: `1px solid ${C.line}`, background: C.paper }}>
         <ShieldCheck size={16} color={C.inkSoft} />
