@@ -123,22 +123,30 @@ const DAY = 25 * 3600 * 1000;
     const c2 = wk.normalizeConfig({ dailyLimit: 2 }); let d = null; let okN = 0; for (let i = 0; i < 4; i++) { const pl = wk.planDaily(d, c2, "newLoad", T); d = pl.doc; if (pl.ok) okN++; }
     ok("daily limit 2 -> exactly 2 allowed, the rest skipped and counted (the limit logic the triggers use)", okN === 2 && d.sent === 2 && d.skipped === 2); }
 
+  // DEFAULT YES (owner 2026-12-21): everybody with an account is messaged unless they switched it off
+  { const wk = require(path.join(__dirname, "../../functions/aisensy.js")); const v = (k, p) => wk.optInVerdict(k, p).ok;
+    ok("default yes: a profile with no WhatsApp field at all is messaged", v("newLoad", { name: "x" }) && v("bookingConfirmed", {}));
+    ok("default yes: the old unticked sign-up default (whatsappOptIn false, no marker) is NOT a refusal", v("newLoad", { whatsappOptIn: false }) && v("newLoad", { whatsappOptIn: false, whatsappOptInAt: null }));
+    ok("an explicit OFF is respected (whatsappOptOutAt, or NO to the prompt)", !v("newLoad", { whatsappOptOutAt: 5 }) && !v("bookingConfirmed", { whatsappOptIn: false, whatsappOptInAskedAt: 5 }) && wk.optInVerdict("newLoad", { whatsappOptOutAt: 5 }).reason === "no_opt_in");
+    ok("ticking again clears the OFF (whatsappOptOutAt null)", v("newLoad", { whatsappOptIn: true, whatsappOptOutAt: null }));
+    ok("a number with no account gets nothing; the OTP kind never needs consent", !v("newLoad", null) && !v("bookingConfirmed", undefined) && v("otp", null)); }
+
   // trigger: booking confirmed
-  cfg(); col("customers").set("9123456789", { name: "Asha Patil", whatsappOptIn: true }); col("customers").set("9123456780", { name: "NoConsent" });
+  cfg(); col("customers").set("9123456789", { name: "Asha Patil", whatsappOptIn: true }); col("customers").set("9123456780", { name: "OptedOut", whatsappOptIn: false, whatsappOptOutAt: 1 });
   col("bookings").set("b1", { customerMobile: "9123456789", driverName: "Ravi", driverMobile: "9666666666", status: "Ongoing" }); col("drivers").set("9666666666", { name: "Ravi", vehicleSpec: { vehicleNumber: "MH12AB1234" } });
   let n0 = calls.length; await fns.aisensyBookingConfirmed({ params: { bookingId: "b1" }, data: { data: () => ({ otp: "4821", customerMobile: "9123456789" }) } });
   ok("booking confirmed -> the opted-in customer gets booking_confirmed_v2 with driver + vehicle (and NO pickup OTP in it)", calls.length - n0 === 1 && calls[n0].body.campaignName === "booking_confirmed_v2" && calls[n0].body.destination === "919123456789" && calls[n0].body.templateParams.join("|") === "Ravi|MH12AB1234" && calls[n0].body.userName === "Asha Patil" && !JSON.stringify(calls[n0].body).includes("4821"));
-  col("bookings").set("b1x", { customerMobile: "9123456780", driverName: "Ravi", driverMobile: "9666666666", status: "Ongoing" }); n0 = calls.length; await fns.aisensyBookingConfirmed({ params: { bookingId: "b1x" }, data: { data: () => ({ otp: "1111", customerMobile: "9123456780" }) } }); ok("a customer who never agreed to WhatsApp gets nothing", calls.length === n0);
+  col("bookings").set("b1x", { customerMobile: "9123456780", driverName: "Ravi", driverMobile: "9666666666", status: "Ongoing" }); n0 = calls.length; await fns.aisensyBookingConfirmed({ params: { bookingId: "b1x" }, data: { data: () => ({ otp: "1111", customerMobile: "9123456780" }) } }); ok("a customer who SWITCHED WhatsApp OFF gets nothing", calls.length === n0);
   col("bookings").set("b1y", { customerMobile: "9100000000", driverName: "Ravi", status: "Ongoing" }); n0 = calls.length; await fns.aisensyBookingConfirmed({ params: { bookingId: "b1y" }, data: { data: () => ({ otp: "1111", customerMobile: "9100000000" }) } }); ok("a customer with no account (Admin-booked) gets nothing", calls.length === n0);
   cfg({}, { bookingConfirmed: { enabled: false } }); n0 = calls.length; await fns.aisensyBookingConfirmed({ params: { bookingId: "b1" }, data: { data: () => ({ otp: "4821", customerMobile: "9123456789" }) } }); ok("switched off (the default) -> nothing", calls.length === n0);
 
   // trigger: new load (reads ringTargets, never writes the ring)
   cfg(); T += DAY;
-  col("drivers").set("9700000001", { name: "Opt One", whatsappOptIn: true }); col("drivers").set("9700000002", { name: "No Consent" }); col("drivers").set("9700000003", { name: "Opt Three", whatsappOptIn: true }); col("drivers").set("9700000004", { name: "Opt Four", whatsappOptIn: true });
+  col("drivers").set("9700000001", { name: "Opt One", whatsappOptIn: true }); col("drivers").set("9700000002", { name: "Opted Out", whatsappOptOutAt: 1 }); col("drivers").set("9700000003", { name: "Opt Three", whatsappOptIn: true }); col("drivers").set("9700000004", { name: "Opt Four", whatsappOptIn: true });
   col("bookings").set("b2", { status: "AwaitingDriver", pickup: "Hinjewadi Phase 1, Pune, Maharashtra", drop: "मुंबई", ringTargets: ["9700000001", "9700000002"], smsSentTo: ["9700000001"] });
   const evt = (id) => ({ params: { bookingId: id }, data: { after: { data: () => JSON.parse(JSON.stringify(col("bookings").get(id))) } } });
   n0 = calls.length; await fns.aisensyNewLoad(evt("b2"));
-  ok("new load -> only the OPTED-IN ring target is messaged, with pickup + drop (Devanagari allowed)", calls.length - n0 === 1 && calls[n0].body.destination === "919700000001" && calls[n0].body.campaignName === "driver_new_load_v2" && /^Hinjewadi/.test(calls[n0].body.templateParams[0]) && calls[n0].body.templateParams[1] === "मुंबई" && calls[n0].body.userName === "Opt One");
+  ok("new load -> only the ring target who has NOT switched it off is messaged, with pickup + drop (Devanagari allowed)", calls.length - n0 === 1 && calls[n0].body.destination === "919700000001" && calls[n0].body.campaignName === "driver_new_load_v2" && /^Hinjewadi/.test(calls[n0].body.templateParams[0]) && calls[n0].body.templateParams[1] === "मुंबई" && calls[n0].body.userName === "Opt One");
   ok("both targets are claimed in waSentTo (the SMS marker smsSentTo is not touched, the SMS trigger is independent)", JSON.stringify(col("bookings").get("b2").waSentTo.slice().sort()) === '["9700000001","9700000002"]' && JSON.stringify(col("bookings").get("b2").smsSentTo) === '["9700000001"]');
   n0 = calls.length; await fns.aisensyNewLoad(evt("b2")); ok("a second update messages nobody again", calls.length === n0);
   col("bookings").get("b2").ringTargets.push("9700000003"); n0 = calls.length; await fns.aisensyNewLoad(evt("b2")); ok("a driver added by a later escalation round is messaged (only him)", calls.length - n0 === 1 && calls[n0].body.destination === "919700000003");

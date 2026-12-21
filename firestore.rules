@@ -486,6 +486,12 @@ service cloud.firestore {
       allow read, create, update, delete: if isAdmin();
     }
 
+    // ADMIN CALL LOG (owner 2026-12-21, "Step 0"): who Admin tapped Call on, how many times, when -- a record for Admin's own 48-hour notice. ONLY Admin reads / writes it;
+    // customers and drivers never see it (it is NOT stored on their own profile: a driver's app overwrites its whole profile and would erase it).
+    match /adminCallLog/{id} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
     match /bookingExtras/{id} {
       allow read: if isSignedIn();
       allow create: if isOwnPhone(request.resource.data.byMobile) && request.resource.data.status == 'pending';

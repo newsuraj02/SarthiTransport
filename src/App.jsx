@@ -62,8 +62,7 @@ import { useBackHandler, runBackHandlers } from "./backButton.js";
 import { useNativeSpeech, startNativeListening, stopNativeListening } from "./nativeSpeech.js";
 import { useAppBadge, badgeTotal } from "./appBadge.js";
 import CountPill from "./CountPill.jsx";
-import WhatsappOptIn, { waOptInFields } from "./WhatsappOptIn.jsx";
-import WhatsappOptInPrompt from "./WhatsappOptInPrompt.jsx";
+import WhatsappOptIn, { waOptInFields, waIsOptedIn } from "./WhatsappOptIn.jsx";
 
 // Custom native plugin (android/app + android-admin/app:
 // FusedLocationBridgePlugin) -- replaces @capacitor/geolocation after a
@@ -4951,7 +4950,7 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
   // Optional (owner 2026-10-28) -- only the profile photo and this are optional
   // on the customer sign-up form; name and mobile (verified by OTP) stay mandatory.
   const [firmName, setFirmName] = useState("");
-  const [waOptIn, setWaOptIn] = useState(false); // WhatsApp consent (owner 2026-12-03, AiSensy): unticked by default, never required
+  const [waOptIn, setWaOptIn] = useState(true); // WhatsApp consent (owner 2026-12-03, AiSensy; owner 2026-12-21: TICKED by default), never required
   const [photo, setPhoto] = useState(null);
   const [photoUploading, setPhotoUploading] = useState(false);
   const [photoError, setPhotoError] = useState(false);
@@ -4988,7 +4987,7 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
   const [error, setError] = useState("");
   // Back arrow = start over (owner 2026-10-28): nothing typed is kept.
   const resetForm = () => {
-    setName(""); setFirmName(""); setWaOptIn(false); setPhoto(null); setPhotoFile(null); setPhotoPreview(null); setPhotoError(false);
+    setName(""); setFirmName(""); setWaOptIn(true); setPhoto(null); setPhotoFile(null); setPhotoPreview(null); setPhotoError(false);
     setMobile(""); setStage("mobile"); setError("");
     otpFlow.reset();
   };
@@ -5108,7 +5107,7 @@ function CustomerOnboarding({ lang = "hi", authInstance, verified, verifiedMobil
     onComplete({ name, firmName: firmName.trim() || null, photo: finalPhoto, referredBy, referralCredited: false, mobile: ownMobile, ...waOptInFields(waOptIn) });
     // Submitted for real — clear the draft so it can't leak into a future
     // registration attempt on this same device (e.g. a different customer).
-    setName(""); setFirmName(""); setWaOptIn(false); setPhoto(null); setPhotoFile(null);
+    setName(""); setFirmName(""); setWaOptIn(true); setPhoto(null); setPhotoFile(null);
   };
 
   const backButton = (
@@ -5357,7 +5356,7 @@ async function runDriverSignupFinalize(pending, driver, deps) {
     addType({ key: typeKey, label: typeName, rate: 25, capacity: "", capacityKg: Number(pending.capacityKg) || 0 });
   }
   save({
-    ...driver, name: pending.name, referredBy: ref && ref !== mob ? ref : null, referralCredited: false, whatsappOptIn: !!pending.whatsappOptIn, whatsappOptInAt: pending.whatsappOptIn ? Date.now() : null,
+    ...driver, name: pending.name, referredBy: ref && ref !== mob ? ref : null, referralCredited: false, whatsappOptIn: !!pending.whatsappOptIn, whatsappOptInAt: pending.whatsappOptIn ? Date.now() : null, whatsappOptOutAt: pending.whatsappOptIn ? null : Date.now(), /* = waOptInFields, written out because this function is run on its own by the invariants */
     kyc: "Pending", photo, docs: { dl, photo },
     vehicleSpec: { type: typeKey, photo: null, photoFront: null, capacityKg: Number(pending.capacityKg) || null, vehicleNumber: String(pending.vehicleNumber || "").trim().toUpperCase(), vehicleCompany: pending.vehicleCompany || null, vehicleModel: pending.vehicleModel || null },
   });
@@ -5376,7 +5375,7 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
   // Sign-up name. NOT remembered (owner 2026-10-28): Back wipes the whole
   // sign-up so it always starts blank (see resetForm).
   const [name, setName] = useState("");
-  const [waOptIn, setWaOptIn] = useState(false); // WhatsApp consent (owner 2026-12-03, AiSensy): unticked by default, never required; saved on the new driver profile by the sign-up finalize step
+  const [waOptIn, setWaOptIn] = useState(true); // WhatsApp consent (owner 2026-12-03, AiSensy; owner 2026-12-21: TICKED by default), never required; saved on the new driver profile by the sign-up finalize step
   // (The "my documents are my responsibility" clause used to be ticked here on
   // step 1; it now sits at the END of the documents form -- see DocsTermsCheckbox.)
   // Sign Up's last step creates the account and saves everything together:
@@ -5402,7 +5401,7 @@ function DriverOnboarding({ lang = "hi", authInstance, verified, onOtpVerified, 
   // Back arrow = start over (owner 2026-10-28): nothing typed is kept. Only
   // reachable before the account exists (the documents form unmounts with it).
   const resetForm = () => {
-    setName(""); setWaOptIn(false); setMobile(""); setStage("mobile"); setError("");
+    setName(""); setWaOptIn(true); setMobile(""); setStage("mobile"); setError("");
     pendingSignupRef.current = null;
     otpFlow.reset();
   };
@@ -8360,7 +8359,7 @@ function CustomerHistory({ bookings, vehicleTypes, rateBooking, lang }) {
 // onUpdateProfile.
 function CustomerProfileEdit({ customerProfile, customerMobile, onSave, lang, onChangeLang, onLogout }) {
   const [name, setName] = useState(customerProfile?.name || "");
-  const [waOptIn, setWaOptIn] = useState(customerProfile?.whatsappOptIn === true); // WhatsApp consent (owner 2026-12-03): how a customer who signed up BEFORE the box existed can agree (or switch it off later)
+  const [waOptIn, setWaOptIn] = useState(waIsOptedIn(customerProfile)); // WhatsApp consent (owner 2026-12-03): how a customer who signed up BEFORE the box existed can agree (or switch it off later)
   const [photo, setPhoto] = useState(customerProfile?.photo || null);
   const [photoUploading, setPhotoUploading] = useState(false);
   const [photoError, setPhotoError] = useState(false);
@@ -8377,7 +8376,7 @@ function CustomerProfileEdit({ customerProfile, customerMobile, onSave, lang, on
     // Letters only (owner 2026-11-09): a name that is just numbers (e.g. the mobile number an account starts with) is not saved.
     if (!isValidPersonName(name)) { setNameError(true); return; }
     setNameError(false);
-    onSave?.({ name: name.trim(), photo, ...(waOptIn !== (customerProfile?.whatsappOptIn === true) ? waOptInFields(waOptIn) : {}) });
+    onSave?.({ name: name.trim(), photo, ...(waOptIn !== waIsOptedIn(customerProfile) ? waOptInFields(waOptIn) : {}) });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -10981,7 +10980,7 @@ function DriverKyc({ driver, setDriver, vehicleTypes, addVehicleType, lang, step
 // always exactly what the customer sees on their active ride page.
 function DriverProfileEdit({ driver, setDriver, lang, onChangeLang, onLogout, onEditDocuments, onAddVehicle }) {
   const [name, setName] = useState(driver?.name || "");
-  const [waOptIn, setWaOptIn] = useState(driver?.whatsappOptIn === true); // WhatsApp consent (owner 2026-12-03): how a driver who signed up BEFORE the box existed can agree (or switch it off later)
+  const [waOptIn, setWaOptIn] = useState(waIsOptedIn(driver)); // WhatsApp consent (owner 2026-12-03): how a driver who signed up BEFORE the box existed can agree (or switch it off later)
   const [saved, setSaved] = useState(false);
   // "Add new vehicle" (owner 2026-11-09): a driver who owns another vehicle becomes an OWNER; his own vehicle stays in the fleet and the new one is added through the fleet form.
   const [addVehicleAsk, setAddVehicleAsk] = useState(false);
@@ -11005,7 +11004,7 @@ function DriverProfileEdit({ driver, setDriver, lang, onChangeLang, onLogout, on
     // Letters only (owner 2026-11-09): a name that is just numbers (e.g. the mobile number an account starts with) is not saved.
     if (!isValidPersonName(name)) { setNameError(true); return; }
     setNameError(false);
-    setDriver({ ...driver, name: name.trim(), ...(waOptIn !== (driver?.whatsappOptIn === true) ? waOptInFields(waOptIn) : {}) });
+    setDriver({ ...driver, name: name.trim(), ...(waOptIn !== waIsOptedIn(driver) ? waOptInFields(waOptIn) : {}) });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -13548,13 +13547,7 @@ export default function App() {
         {HELPER_WIDGET_ENABLED && ((role === "customer" && customerAuth.verified) || (role === "driver" && driverAuth.verified)) && (
           <Suspense fallback={null}><HelperWidget role={role} lang={lang} phone={ADMIN_PHONE} whatsapp={ADMIN_WHATSAPP} /></Suspense>
         )}
-        {/* ONE-TIME WHATSAPP OPT-IN PROMPT (owner 2026-12-18): asked once of a logged-in customer / driver who has not agreed and was not asked yet; mounted here like the helper, so no screen's own code is edited. */}
-        {role === "customer" && customerAuth.verified && customer && (
-          <WhatsappOptInPrompt role="customer" lang={lang} profile={customer} blocked={!!kickedNotice || !!customer.blacklisted} save={(patch) => patchDoc("customers", customerAuth.mobile, patch)} />
-        )}
-        {role === "driver" && driverAuth.verified && driver && (
-          <WhatsappOptInPrompt role="driver" lang={lang} profile={driver} blocked={!!kickedNotice} save={(patch) => patchDoc("drivers", driverAuth.mobile, patch)} />
-        )}
+        {/* WHATSAPP OPT-IN PROMPT: NOT MOUNTED any more (owner 2026-12-21: default YES for everybody, "I do not want the opinion of the user"). src/WhatsappOptInPrompt.jsx stays in the repo, unused. */}
         {kickedNotice && (
           <div data-session-kicked className="fixed inset-0 z-[70] flex items-center justify-center p-6" style={{ background: "rgba(15,27,45,0.55)" }}>
             <div className="w-full max-w-sm rounded-2xl p-5 text-center shadow-md" style={{ background: C.paper }}>

@@ -62,10 +62,17 @@ function normalizeConfig(doc) {
 const otpActive = (cfg) => !!(cfg && cfg.templates.otp.enabled && cfg.otpTestedAt > 0);
 
 // Is this message allowed to go out to this person?  `profile` = their customers/{m} or drivers/{m} document (or null).
+// DEFAULT YES (owner 2026-12-21: "set everyone to default WhatsApp opt-in directly ... I want everyone to opt in by default"; REPLACES the 2026-12-03 rule "only whatsappOptIn === true"):
+// every person who has an account is messaged UNLESS they switched it off. "Switched off" = `whatsappOptOutAt` is set (the box / profile switch writes it when someone UNTICKS it),
+// or they answered NO to the one-time prompt (whatsappOptIn === false AND whatsappOptInAskedAt). A legacy `whatsappOptIn: false` with neither marker (the unticked sign-up default
+// of 2026-12-03 .. 2026-12-21) is NOT a refusal and is messaged. A number with no profile at all (an Admin-booked customer) gets nothing.
+// NOTE: this is a business decision the owner took against the advice given (WhatsApp Business policy and India's DPDP Act expect an opt-in the person gave): if Meta / AiSensy
+// restrict the number, EVERY WhatsApp message stops, the login OTP included.
+const waOptedOut = (p) => !!(p && (p.whatsappOptOutAt || (p.whatsappOptIn === false && p.whatsappOptInAskedAt)));
 function optInVerdict(kind, profile) {
   if (!NEEDS_OPT_IN[kind]) return { ok: true };
-  if (profile && profile.whatsappOptIn === true) return { ok: true };
-  return { ok: false, reason: "no_opt_in", detail: "This person has not agreed to receive WhatsApp messages." };
+  if (profile && !waOptedOut(profile)) return { ok: true };
+  return { ok: false, reason: "no_opt_in", detail: profile ? "This person switched WhatsApp messages off." : "No account for this number." };
 }
 
 // The HTTP request. ONE place to adapt if AiSensy wants other field names / a different button shape.
@@ -124,4 +131,4 @@ function planDaily(doc, cfg, kind, now) {
   return { ok: true, doc: { ...d, ...(isOtp ? { otp: used + 1 } : { sent: used + 1 }), updatedAt: now } };
 }
 
-module.exports = { KINDS, DEFAULT_CAMPAIGN, VAR_COUNT, CATEGORY, NEEDS_OPT_IN, DEFAULT_API_URL, DEFAULT_DAILY_LIMIT, DEFAULT_DAILY_OTP_LIMIT, SOURCE, SEND_TIMEOUT_MS, cleanMobile, isIndianMobile, dayKey, cleanParam, normalizeConfig, otpActive, optInVerdict, buildRequest, redact, judgeReply, sendAiSensy, planDaily };
+module.exports = { KINDS, DEFAULT_CAMPAIGN, VAR_COUNT, CATEGORY, NEEDS_OPT_IN, DEFAULT_API_URL, DEFAULT_DAILY_LIMIT, DEFAULT_DAILY_OTP_LIMIT, SOURCE, SEND_TIMEOUT_MS, cleanMobile, isIndianMobile, dayKey, cleanParam, normalizeConfig, otpActive, waOptedOut, optInVerdict, buildRequest, redact, judgeReply, sendAiSensy, planDaily };

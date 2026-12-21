@@ -1,3 +1,4 @@
+// NOT MOUNTED ANY MORE (owner 2026-12-21: "I don't want the opinion of the user ... I want everyone to opt in to WhatsApp by default"). Kept in the repo, unused; to ask people again, mount it in App() and change functions/aisensy.js waOptedOut.
 // ONE-TIME WHATSAPP OPT-IN PROMPT (owner 2026-12-18: "build it"). Asked ONCE of every logged-in customer / driver who has not agreed and has not been asked yet; nothing is pre-ticked, "Not now" is a real answer.
 // Saved on the person's own profile with a patch (never a whole-document write): Yes = whatsappOptIn true + whatsappOptInAt; Not now (or Android Back) = whatsappOptIn false + whatsappOptInAskedAt, so it never returns.
 // The server only reads whatsappOptIn === true (functions/aisensy.js optInVerdict), exactly as for the sign-up box and the profile switch (src/WhatsappOptIn.jsx), so no server change is needed.

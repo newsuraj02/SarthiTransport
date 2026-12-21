@@ -6,7 +6,7 @@
 //   cd scripts && npm install
 //   node exportAppUsersForAiSensy.js /path/to/serviceAccountKey.json [outputFolder]
 //
-// CONSENT: only people who ticked the WhatsApp box in the app (whatsappOptIn === true) are written to the import files. Everybody else is only COUNTED in REPORT.txt.
+// CONSENT (owner 2026-12-21: default YES): everybody is written to the import files EXCEPT people who switched WhatsApp off in the app (whatsappOptOutAt, see functions/aisensy.js waOptedOut). Those are only COUNTED in REPORT.txt.
 // Importing people who did not agree to WhatsApp messages into AiSensy, and then sending them marketing templates, breaks WhatsApp's rules and can lower your quality rating.
 const fs = require("fs");
 const path = require("path");

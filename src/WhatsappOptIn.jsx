@@ -1,6 +1,6 @@
-// WhatsApp consent box (owner 2026-12-03, AiSensy). UNTICKED by default and never required: nobody is blocked from signing up for refusing it.
-// Saved as `whatsappOptIn` (true / false) + `whatsappOptInAt` (ms, or null) on the customer's / driver's own profile. The server (functions/aisensy.js `optInVerdict`) sends booking-confirmed, new-load and
-// booking-confirmed / new-load WhatsApp messages ONLY to profiles with whatsappOptIn === true; the login OTP is the person's own request and needs no stored consent.
+// WhatsApp consent box (owner 2026-12-03, AiSensy; owner 2026-12-21: TICKED BY DEFAULT -- "I want everyone to opt in by default"). Never required: nobody is blocked from signing up for unticking it, and an untick is respected.
+// Saved as `whatsappOptIn` (true / false) + `whatsappOptInAt` + `whatsappOptOutAt` (ms, or null) on the customer's / driver's own profile. The server (functions/aisensy.js `optInVerdict`) sends booking-confirmed, new-load and
+// booking-confirmed / new-load WhatsApp messages to EVERY profile except those that switched it off (whatsappOptOutAt); the login OTP is the person's own request and needs no stored consent.
 // One component + one text table, shared by the customer sign-up, the driver sign-up and both profile screens, so the wording cannot drift.
 import React from "react";
 // (No import of the colour tokens from App.jsx: App.jsx imports THIS file, and a statically imported component must not import App back. Same values as C.paper / C.line / C.inkSoft.)
@@ -10,7 +10,10 @@ export const WA_OPT_IN_TEXT = {
   hi: "मैं अपना ट्रांसपोर्ट से WhatsApp मैसेज (बुकिंग अपडेट, नए लोड और रिमाइंडर) पाने के लिए सहमत हूँ। मैं इसे कभी भी अपनी प्रोफ़ाइल में बंद कर सकता/सकती हूँ।",
   mr: "मी अपना ट्रान्सपोर्टकडून WhatsApp मेसेज (बुकिंग अपडेट, नवीन लोड आणि रिमाइंडर) घेण्यास सहमत आहे. मी हे केव्हाही माझ्या प्रोफाइलमध्ये बंद करू शकतो/शकते.",
 };
-export const waOptInFields = (checked) => ({ whatsappOptIn: !!checked, whatsappOptInAt: checked ? Date.now() : null });
+// Ticking writes whatsappOptIn true + the time and CLEARS the opt-out; UNTICKING writes whatsappOptOutAt = now, which is what the server respects (functions/aisensy.js waOptedOut).
+export const waOptInFields = (checked) => ({ whatsappOptIn: !!checked, whatsappOptInAt: checked ? Date.now() : null, whatsappOptOutAt: checked ? null : Date.now() });
+// DEFAULT YES (owner 2026-12-21): a profile shows the box TICKED unless the person switched it off (mirror of functions/aisensy.js waOptedOut).
+export const waIsOptedIn = (p) => !(p && (p.whatsappOptOutAt || (p.whatsappOptIn === false && p.whatsappOptInAskedAt)));
 
 export default function WhatsappOptIn({ lang = "hi", checked, onChange }) {
   return (

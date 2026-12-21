@@ -32,6 +32,7 @@ import { needsListSearch, filterByQuery, matchesQuery, personSearchText, booking
 import AdminCustomerFlow from "./AdminCustomerFlow.jsx";
 import AdminHelperLog from "./AdminHelperLog.jsx";
 import AdminSwitchRole from "./AdminSwitchRole.jsx";
+import { logAdminCall, CallChip } from "./adminCallLog.jsx";
 import { buildContactRows, contactsToCsv } from "./contactsExport.js";
 import { adminFirebaseAuth, sendAdminNotification, resolveChangeLogEntry, createCsvDownloadLink, runHealthCheckNow } from "./firebaseClient";
 import { createDoc, removeDoc, removeDocFields, subscribeDoc } from "./firestoreStore";
@@ -913,6 +914,7 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
               </div>
               <div className="text-[10px] flex items-center gap-1.5" style={{ color: C.inkSoft, fontFamily: monoFont }}>{d.mobile}</div>
               <div className="text-[11px]" style={{ color: C.inkSoft, fontFamily: monoFont }}>{driverPlateText(d, lang)}</div>
+              <CallChip role="driver" mobile={d.mobile} lang={lang} />
             </div>
             {d.blacklisted ? (
               <button onClick={() => toggleBlacklist(d.mobile || d.id)} className="shrink-0 text-xs font-bold px-3 py-2 rounded-lg text-white" style={{ background: C.success }}>
@@ -931,7 +933,7 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
                 </div>
               </div>
             ) : (
-              <a href={`tel:+91${d.mobile}`} onClick={() => markUninstalledCalled(d.mobile)} className="shrink-0 p-2 rounded-full flex items-center justify-center" style={{ background: C.success }}>
+              <a href={`tel:+91${d.mobile}`} onClick={() => { markUninstalledCalled(d.mobile); logAdminCall("driver", d.mobile, d.name); }} className="shrink-0 p-2 rounded-full flex items-center justify-center" style={{ background: C.success }}>
                 <Phone size={14} color="#FFFFFF" />
               </a>
             )}
@@ -3507,13 +3509,14 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
           <div className="flex-1 min-w-0">
             <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{d.name || "—"}</div>
             <div className="text-[10px] font-bold flex items-center gap-1.5" style={{ color: C.ink, fontFamily: monoFont }}>{d.mobile}</div>
+            <CallChip role="driver" mobile={d.mobile} lang={lang} />
           </div>
           {called ? (
             <div onDoubleClick={() => unmarkDriverCalled(d.mobile)} className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: "#9AA3B0" }}>
               <Phone size={16} color="#FFFFFF" />
             </div>
           ) : (
-            <a href={`tel:+91${d.mobile}`} onClick={() => markDriverCalled(d.mobile)} className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: C.success }}>
+            <a href={`tel:+91${d.mobile}`} onClick={() => { markDriverCalled(d.mobile); logAdminCall("driver", d.mobile, d.name); }} className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: C.success }}>
               <Phone size={16} color="#FFFFFF" />
             </a>
           )}
@@ -3828,13 +3831,14 @@ function AdminCustomers({ customers, bookings, lang, deleteCustomer, toggleCusto
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{c.name || "—"}</div>
                   <div className="text-[10px] font-bold" style={{ color: C.ink, fontFamily: monoFont }}>{c.mobile}</div>
+                  <CallChip role="customer" mobile={c.mobile} lang={lang} />
                 </div>
                 {called ? (
                   <div onDoubleClick={() => unmarkCustomerCalled(c.mobile)} className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: "#9AA3B0" }}>
                     <Phone size={16} color="#FFFFFF" />
                   </div>
                 ) : (
-                  <a href={`tel:${c.mobile}`} onClick={() => markCustomerCalled(c.mobile)} className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: C.success }}>
+                  <a href={`tel:${c.mobile}`} onClick={() => { markCustomerCalled(c.mobile); logAdminCall("customer", c.mobile, c.name); }} className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: C.success }}>
                     <Phone size={16} color="#FFFFFF" />
                   </a>
                 )}

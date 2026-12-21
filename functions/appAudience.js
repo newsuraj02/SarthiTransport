@@ -6,9 +6,10 @@
 // (14 days with no sign of life): scripts/verifyInvariants.mjs ("WHATSAPP AUDIENCE SEGMENTS FOLLOW THE APP'S OWN KYC + INACTIVITY RULES") runs both copies on hundreds of random
 // drivers and fails if they ever differ. Never edit one copy alone.
 //
-// CONSENT: only people with whatsappOptIn === true are ever put on an import list (the same rule the app's own WhatsApp messages follow, functions/aisensy.js optInVerdict).
+// CONSENT (owner 2026-12-21: default YES): everybody is put on an import list EXCEPT people who switched WhatsApp off (the same rule the app's own WhatsApp messages follow, functions/aisensy.js optInVerdict / waOptedOut).
 // Everybody else is only COUNTED, so the owner can see how many people cannot be reached yet.
 const { cleanMobile, isIndianMobile } = require("./smsGateway");
+const { waOptedOut } = require("./aisensy"); // the ONE consent rule (owner 2026-12-21: default yes, an explicit "off" is respected)
 
 const DAY_MS = 86400000;
 const INACTIVE_DRIVER_DAYS = 14;   // = UNINSTALL_INACTIVE_DAYS in the app
@@ -66,7 +67,7 @@ function classifyDriver(d, now, deleted) {
   else if (bucket === "complete" && !d.online) tags.push("drv_offline_approved"); // approved, app in use, but duty is off: "go online to get loads"
   if (d.fleetOwner) tags.push("drv_transporter");
   return {
-    mobile, name: String(d.name || "").trim(), role: "driver", optedIn: d.whatsappOptIn === true, tags,
+    mobile, name: String(d.name || "").trim(), role: "driver", optedIn: !waOptedOut(d), tags,
     attrs: { kyc_state: bucket, kyc_missing: missing.join("|"), activity: inactive ? "inactive_14d" : "active", duty: d.online ? "on" : "off", fleet_owner: d.fleetOwner ? "yes" : "no", signup_date: dateOnly(timeMs(d.createdAt)) },
   };
 }
@@ -80,7 +81,7 @@ function classifyCustomer(c, stats, now, deleted) {
   if (count === 0) tags.push("cus_never_booked");
   else { tags.push("cus_booked"); if (now - lastMs >= INACTIVE_CUSTOMER_DAYS * DAY_MS) tags.push("cus_inactive_30d"); }
   return {
-    mobile, name: String(c.name || "").trim(), role: "customer", optedIn: c.whatsappOptIn === true, tags,
+    mobile, name: String(c.name || "").trim(), role: "customer", optedIn: !waOptedOut(c), tags,
     attrs: { booked_count: String(count), last_booking: dateOnly(lastMs), signup_date: dateOnly(timeMs(c.createdAt)) },
   };
 }
