@@ -977,6 +977,7 @@
   "code:scripts/serverTests/smsOtp.cjs#lastCode": "59f5d2ab4b667b37",
   "code:scripts/serverTests/smsOtp.cjs#smsConfig": "6f2d4ecdae4cdd77",
   "code:scripts/serverTests/unmatchedExpiry.cjs": "f1cadcfc94eebc20",
+  "code:scripts/serverTests/usefulDrivers.cjs": "fc817ded80d665d4",
   "code:scripts/setupAdmin.js": "04c314885dd33bf4",
   "code:scripts/setupAdmins.js": "c07c6b961359868f",
   "code:scripts/simplifyProfiles.js#admin": "d7fc24a4b0206ba5",
@@ -994,6 +995,7 @@
   "code:scripts/simplifyProfiles.js#applyUpdates": "5ce125fcf717b363",
   "code:scripts/simplifyProfiles.js#confirm": "1dfd94d1f9af6407",
   "code:scripts/updateGolden.mjs": "2e8fb7ea24a6a190",
+  "code:scripts/usefulDrivers.js": "7e2503cbbcd8acad",
   "code:scripts/verifyInvariants.mjs#imports": "e7312433673e4ccc",
   "code:scripts/verifyInvariants.mjs#readFileSync": "76a337e7eefa1c3d",
   "code:scripts/verifyInvariants.mjs#root": "9bfbe08fc234d28c",
@@ -1538,6 +1540,7 @@
   "code:src/SettingsDropdown.jsx": "4eefb1d386daa5bd",
   "code:src/VehicleModelPicker.jsx": "9bac62b2ed4bc40b",
   "code:src/WhatsappOptIn.jsx": "dffd636bfc42d102",
+  "code:src/WhatsappOptInPrompt.jsx": "17f6a8a0e8ed4290",
   "code:src/adminListSearch.js": "c9c9ef0b88c6fa43",
   "code:src/agreedFareRules.js": "ac542e41e29a5ac4",
   "code:src/appBadge.js": "6bd5522bc4f7d0ca",
@@ -1770,7 +1773,6 @@
   "code:website/build.mjs#render": "44e10fdd3d7adb5c",
   "code:website/build.mjs#urls": "57edd8415f277ec3",
   "code:website/build.mjs#sm": "7e6429b49ea9acd0",
-  "code:website/content.mjs": "867cd6c8b526ad05",
-  "code:src/WhatsappOptInPrompt.jsx": "17f6a8a0e8ed4290"
+  "code:website/content.mjs": "867cd6c8b526ad05"
  }
 }
