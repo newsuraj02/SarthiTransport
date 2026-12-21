@@ -23,7 +23,7 @@ t("transporter with vehicles = complete when fleet setup done", (() => { const p
 t("blocked driver is on no list", A.classifyDriver(D({ blacklisted: true }), NOW) === null);
 t("deleted number is on no list", A.classifyDriver(D(), NOW, new Set(["9100000001"])) === null);
 t("invalid mobile is on no list", A.classifyDriver(D({ mobile: "12345" }), NOW) === null);
-t("default yes: everybody is in unless they switched it off", A.classifyDriver(D({ whatsappOptIn: false }), NOW).optedIn === true && A.classifyDriver(D({ whatsappOptIn: undefined }), NOW).optedIn === true && A.classifyDriver(D(), NOW).optedIn === true && A.classifyDriver(D({ whatsappOptOutAt: 5 }), NOW).optedIn === false && A.classifyDriver(D({ whatsappOptIn: false, whatsappOptInAskedAt: 5 }), NOW).optedIn === false);
+t("default yes: everybody is in unless they switched it off (a stored false counts as off)", A.classifyDriver(D({ whatsappOptIn: undefined }), NOW).optedIn === true && A.classifyDriver(D(), NOW).optedIn === true && A.classifyDriver(D({ whatsappOptIn: false }), NOW).optedIn === false && A.classifyDriver(D({ whatsappOptOutAt: 5 }), NOW).optedIn === false && A.classifyDriver(D({ whatsappOptIn: false, whatsappOptInAskedAt: 5 }), NOW).optedIn === false);
 
 const C = (o) => ({ mobile: "9800000001", name: "Asha", whatsappOptIn: true, createdAt: NOW - 50 * DAY, ...o });
 t("customer with no booking = cus_never_booked", has(A.classifyCustomer(C(), { count: 0, lastMs: 0 }, NOW), "cus_never_booked"));

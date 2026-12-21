@@ -63,12 +63,13 @@ const otpActive = (cfg) => !!(cfg && cfg.templates.otp.enabled && cfg.otpTestedA
 
 // Is this message allowed to go out to this person?  `profile` = their customers/{m} or drivers/{m} document (or null).
 // DEFAULT YES (owner 2026-12-21: "set everyone to default WhatsApp opt-in directly ... I want everyone to opt in by default"; REPLACES the 2026-12-03 rule "only whatsappOptIn === true"):
-// every person who has an account is messaged UNLESS they switched it off. "Switched off" = `whatsappOptOutAt` is set (the box / profile switch writes it when someone UNTICKS it),
-// or they answered NO to the one-time prompt (whatsappOptIn === false AND whatsappOptInAskedAt). A legacy `whatsappOptIn: false` with neither marker (the unticked sign-up default
-// of 2026-12-03 .. 2026-12-21) is NOT a refusal and is messaged. A number with no profile at all (an Admin-booked customer) gets nothing.
+// every person who has an account is messaged UNLESS they switched it off. "Switched off" = a stored `whatsappOptIn: false` (the box / profile switch writes it when someone UNTICKS it,
+// with `whatsappOptOutAt`; the one-time prompt's NO did too) or a set `whatsappOptOutAt`. (Owner 2026-12-21, second round: "leave the ones who opted out manually" -- so a stored FALSE
+// is respected, including the unticked sign-up default of 2026-12-03 .. 2026-12-21, which cannot be told from a manual untick; those people are messaged again once they tick the box.)
+// A profile with NO WhatsApp field at all (everyone who signed up before the box existed) is messaged. A number with no profile at all (an Admin-booked customer) gets nothing.
 // NOTE: this is a business decision the owner took against the advice given (WhatsApp Business policy and India's DPDP Act expect an opt-in the person gave): if Meta / AiSensy
 // restrict the number, EVERY WhatsApp message stops, the login OTP included.
-const waOptedOut = (p) => !!(p && (p.whatsappOptOutAt || (p.whatsappOptIn === false && p.whatsappOptInAskedAt)));
+const waOptedOut = (p) => !!(p && (p.whatsappOptOutAt || p.whatsappOptIn === false));
 function optInVerdict(kind, profile) {
   if (!NEEDS_OPT_IN[kind]) return { ok: true };
   if (profile && !waOptedOut(profile)) return { ok: true };

@@ -126,7 +126,7 @@ const DAY = 25 * 3600 * 1000;
   // DEFAULT YES (owner 2026-12-21): everybody with an account is messaged unless they switched it off
   { const wk = require(path.join(__dirname, "../../functions/aisensy.js")); const v = (k, p) => wk.optInVerdict(k, p).ok;
     ok("default yes: a profile with no WhatsApp field at all is messaged", v("newLoad", { name: "x" }) && v("bookingConfirmed", {}));
-    ok("default yes: the old unticked sign-up default (whatsappOptIn false, no marker) is NOT a refusal", v("newLoad", { whatsappOptIn: false }) && v("newLoad", { whatsappOptIn: false, whatsappOptInAt: null }));
+    ok("a stored whatsappOptIn false is respected as a manual opt-out (the old unticked default cannot be told apart)", !v("newLoad", { whatsappOptIn: false }) && !v("newLoad", { whatsappOptIn: false, whatsappOptInAt: null }) && v("newLoad", { whatsappOptIn: true }));
     ok("an explicit OFF is respected (whatsappOptOutAt, or NO to the prompt)", !v("newLoad", { whatsappOptOutAt: 5 }) && !v("bookingConfirmed", { whatsappOptIn: false, whatsappOptInAskedAt: 5 }) && wk.optInVerdict("newLoad", { whatsappOptOutAt: 5 }).reason === "no_opt_in");
     ok("ticking again clears the OFF (whatsappOptOutAt null)", v("newLoad", { whatsappOptIn: true, whatsappOptOutAt: null }));
     ok("a number with no account gets nothing; the OTP kind never needs consent", !v("newLoad", null) && !v("bookingConfirmed", undefined) && v("otp", null)); }

@@ -13,7 +13,7 @@ export const WA_OPT_IN_TEXT = {
 // Ticking writes whatsappOptIn true + the time and CLEARS the opt-out; UNTICKING writes whatsappOptOutAt = now, which is what the server respects (functions/aisensy.js waOptedOut).
 export const waOptInFields = (checked) => ({ whatsappOptIn: !!checked, whatsappOptInAt: checked ? Date.now() : null, whatsappOptOutAt: checked ? null : Date.now() });
 // DEFAULT YES (owner 2026-12-21): a profile shows the box TICKED unless the person switched it off (mirror of functions/aisensy.js waOptedOut).
-export const waIsOptedIn = (p) => !(p && (p.whatsappOptOutAt || (p.whatsappOptIn === false && p.whatsappOptInAskedAt)));
+export const waIsOptedIn = (p) => !(p && (p.whatsappOptOutAt || p.whatsappOptIn === false));
 
 export default function WhatsappOptIn({ lang = "hi", checked, onChange }) {
   return (
