@@ -1630,8 +1630,6 @@ Object.assign(exports, smsFns);
 Object.assign(exports, require("./aisensyFunctions")({ db, FieldValue, lookupMobileRoles, mobileHasRoleAccount }));
 // AGREED FARE (owner 2026-12-12): setAgreedFare / reportWrongFare -- see functions/agreedFare.js. The pickup OTP is refused until the fare is agreed (verifyPickupOtp + fleetTripAction below).
 Object.assign(exports, require("./agreedFare").register({ db, callerPhoneFromAuth, onCall, HttpsError, onDocumentUpdated }));
-// N8N DATA FEED (owner 2026-12-22): ONE read-only HTTPS function for the owner's n8n -- reports + the "already messaged" mark, token = secret N8N_FEED_TOKEN. See functions/n8nFeed.js and n8n/README.md.
-Object.assign(exports, require("./n8nFeed").register({ db, FieldValue, onRequest }));
 // BIDDING (owner 2026-12-15): submitBid / withdrawBid / acceptBid -- see functions/bidding.js. A customer booking made in bidding mode carries `bidding: true`; drivers send a fare (a bid), the customer picks one,
 // the server assigns that driver and fixes the fare in the same write, then tells the winner with ONE quiet tray notification (owner 2026-12-15: NO ring, NO full screen on acceptance).
 async function notifyBidWinner(driverMobile, load, bookingId) {
