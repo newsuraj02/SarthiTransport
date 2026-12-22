@@ -1733,8 +1733,15 @@ const checks = [
     const phoneBar = htmls.every((f) => { const h = readFileSync(f, "utf8"); return h.includes('class="sticky"') && h.includes('class="call-ic" href="tel:' + W.SITE.phone + '"'); });
     const legalOk = LEGAL_COPIES.every((f) => existsSync(f) && readFileSync(f, "utf8") === read("public/" + f.split(/[\\/]/).pop())) && W.SITE.privacy === W.SITE.base + "/privacy" && W.SITE.terms === W.SITE.base + "/terms" && W.SITE.deleteData === W.SITE.base + "/delete-data";
     const descOk = htmls.every((f) => { const m = readFileSync(f, "utf8").match(/<meta name="description" content="([^"]*)"/); return m && m[1].length <= (f.includes(join("dist", "hi")) ? 175 : 165); });
-    if (process.env.INV_DEBUG) console.error("   website parts:", { catsOk, radiiOk, textRadii, linksOk: !!linksOk, playOk, mediator, pagesOk, socialOk, separate, noClientJs, sj, kgOk, phoneBar, legalOk, descOk });
-    return catsOk && radiiOk && textRadii && linksOk && pagesOk && socialOk && separate && noClientJs && sj && kgOk && phoneBar && legalOk && descOk && read("CLAUDE.md").includes("WEBSITE www.apnatransportapp.in");
+    // "BOOK NOW" (owner 2026-12-22): a plain link to the app's own web version on every customer-facing page (header + phone bar), never on a driver page, never mixed up with a Play link
+    const bookOk = W.SITE.book === "https://sarthi-transport-74865.web.app/" && JSON.parse(read("firebase.json")).hosting.site === "sarthi-transport-74865" && htmls.every((f) => {
+      const h = readFileSync(f, "utf8"); const links = [...h.matchAll(/<a [^>]*data-book="1"[^>]*>/g)].map((m) => m[0]);
+      const driverPage = (h.match(/class="btn sm gp"[^>]*data-play="(\w+)"/) || [])[1] === "driver";
+      const isHome = f === join(dist, "index.html") || f === join(dist, "hi", "index.html");
+      return links.every((a) => a.includes('href="' + W.SITE.book + '"') && !a.includes("data-play")) && (driverPage ? links.length === 0 : links.length >= (isHome ? 3 : 2) && h.includes('class="btn book stk-bk"'));
+    });
+    if (process.env.INV_DEBUG) console.error("   website parts:", { catsOk, radiiOk, textRadii, linksOk: !!linksOk, playOk, mediator, pagesOk, socialOk, separate, noClientJs, sj, kgOk, phoneBar, legalOk, descOk, bookOk });
+    return catsOk && radiiOk && textRadii && linksOk && pagesOk && socialOk && separate && noClientJs && sj && kgOk && phoneBar && legalOk && descOk && bookOk && read("CLAUDE.md").includes("WEBSITE www.apnatransportapp.in");
   }],
 ];
 

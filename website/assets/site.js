@@ -45,14 +45,14 @@
       !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = "2.0"; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, d, "script", "https://connect.facebook.net/en_US/fbevents.js");
       window.fbq("init", px); window.fbq("track", "PageView");
     }
-    // every Play button / Call link tap is an event
+    // every Play button / Call link / Book now tap is an event
     d.addEventListener("click", function (ev) {
-      var a = ev.target && ev.target.closest ? ev.target.closest("a[data-play],a[data-call]") : null;
+      var a = ev.target && ev.target.closest ? ev.target.closest("a[data-play],a[data-call],a[data-book]") : null;
       if (!a) return;
-      var play = a.hasAttribute("data-play");
-      var name = play ? "play_click" : "call_click";
-      if (window.gtag) window.gtag("event", name, { link_type: play ? a.getAttribute("data-play") : "phone" });
-      if (window.fbq) window.fbq("trackCustom", play ? "PlayClick" : "CallClick");
+      var play = a.hasAttribute("data-play"), book = a.hasAttribute("data-book");
+      var name = book ? "book_click" : play ? "play_click" : "call_click";
+      if (window.gtag) window.gtag("event", name, { link_type: book ? "web_app" : play ? a.getAttribute("data-play") : "phone" });
+      if (window.fbq) window.fbq("trackCustom", book ? "BookClick" : play ? "PlayClick" : "CallClick");
     }, true);
   }
 

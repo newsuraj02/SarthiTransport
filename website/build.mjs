@@ -63,7 +63,7 @@ P({
     <p class="kicker">${t("Goods transport app · Pune", "माल ढुलाई ऐप · पुणे")}</p>
     <h1>${t("Calling driver after driver for a tempo?", "टेम्पो के लिए फ़ोन पे फ़ोन?")} <mark class="plate">${t("Let them quote. You choose.", "ड्राइवर भाड़ा भेजें, आप चुनें।")}</mark></h1>
     <p class="lead">${t("Post your load in Pune. Nearby drivers send their fares, you pick one and pay the driver directly. No commission. Free for customers and drivers.", "पुणे में अपना माल डालें। पास के ड्राइवर अपना भाड़ा भेजते हैं, आप एक चुनें और भुगतान सीधे ड्राइवर को करें। कोई कमीशन नहीं। ग्राहक और ड्राइवर दोनों के लिए मुफ़्त।")}</p>
-    <p class="cta-row">${playBtn(t, "general", "hero")} <a class="btn ghost" href="${u("/how-it-works")}">${t("See how it works", "कैसे काम करता है")}</a></p>
+    <p class="cta-row">${bookBtn(t, "hero")} ${playBtn(t, "general", "hero")} <a class="btn ghost" href="${u("/how-it-works")}">${t("See how it works", "कैसे काम करता है")}</a></p>
     <p class="callnote">${t("Can't book? Call us:", "बुक नहीं हो रहा? फ़ोन करें:")} <a href="tel:${SITE.phone}" data-call="1">${SITE.phoneShow}</a></p>
   </div>
   <div class="hero-art">${HERO_ART}</div>
@@ -144,6 +144,10 @@ function playBtn(t, kind, where) {
   const label = kind === "driver" ? t("Get the app on Google Play", "Google Play से ऐप पाएँ") : t("Get it on Google Play", "Google Play पर पाएँ");
   return `<a class="play ${where}" href="${href}" rel="noopener" data-play="${kind}">${PLAY_ICON}<span><small>${t("Free download", "मुफ़्त डाउनलोड")}</small>${label}</span></a>`;
 }
+// "Book now" (owner 2026-12-22): a plain link to the app's own web version, for customers only (never on a driver page).
+function bookBtn(t, where) {
+  return `<a class="btn book b-${where}" href="${SITE.book}" rel="noopener" data-book="1">${t("Book now", "अभी बुक करें")}</a>`;
+}
 function ctaBlock(t, u, kind) {
   const head = kind === "driver" ? [t("Get loads near you", "अपने पास के लोड पाएँ"), t("Free. No commission.", "मुफ़्त। कोई कमीशन नहीं।")]
     : kind === "customer" ? [t("Need a vehicle today?", "आज गाड़ी चाहिए?"), t("Free for customers. Pay the driver directly.", "ग्राहकों के लिए मुफ़्त। भुगतान सीधे ड्राइवर को।")]
@@ -198,7 +202,7 @@ ${cards([
   ])}
 <h2>${t("Keep ready", "तैयार रखें")}</h2>
 <ul class="tick"><li>${t("A phone number that receives SMS.", "SMS पा सकने वाला फ़ोन नंबर।")}</li><li>${t("Exact pickup and drop places (an area, landmark or street, not just a city).", "पिकअप और ड्रॉप की सही जगह (इलाका, लैंडमार्क या सड़क, सिर्फ़ शहर नहीं)।")}</li><li>${t("Approximate weight and size of the goods.", "माल का अंदाज़न वज़न और आकार।")}</li><li>${t("Someone at pickup to give the OTP.", "पिकअप पर OTP देने वाला कोई व्यक्ति।")}</li></ul>
-<p><a class="btn" href="${u("/vehicles")}">${t("Choose the right vehicle", "सही गाड़ी चुनें")}</a> <a class="btn ghost" href="${u("/fare-and-payment")}">${t("Fare and payment", "किराया और भुगतान")}</a></p>
+<p>${bookBtn(t, "inline")} <a class="btn ghost" href="${u("/vehicles")}">${t("Choose the right vehicle", "सही गाड़ी चुनें")}</a> <a class="btn ghost" href="${u("/fare-and-payment")}">${t("Fare and payment", "किराया और भुगतान")}</a></p>
 </section>`,
 });
 
@@ -459,7 +463,7 @@ ${ld.map(jsonLd).join("\n")}
 <header class="top"><div class="wrap bar">
   <a class="brand" href="${u("/")}"><img src="/assets/logo-192.png" width="36" height="36" alt=""><span>Apna Transport</span></a>
   <nav class="nav" aria-label="${t("Main", "मुख्य")}">${nav}</nav>
-  <div class="bar-r"><a class="lang" href="${urlFor(pg.path === "/404" ? "/" : pg.path, other)}" hreflang="${other}" lang="${other}">${hi ? "English" : "हिन्दी"}</a><a class="btn sm gp" href="${kindHref}" rel="noopener" data-play="${kind}">${t("Get the app", "ऐप पाएँ")}</a></div>
+  <div class="bar-r"><a class="lang" href="${urlFor(pg.path === "/404" ? "/" : pg.path, other)}" hreflang="${other}" lang="${other}">${hi ? "English" : "हिन्दी"}</a>${kind === "driver" ? "" : `<a class="btn sm bk" href="${SITE.book}" rel="noopener" data-book="1">${t("Book now", "अभी बुक करें")}</a>`}<a class="btn sm gp" href="${kindHref}" rel="noopener" data-play="${kind}">${t("Get the app", "ऐप पाएँ")}</a></div>
   <details class="menu"><summary aria-label="${t("Menu", "मेन्यू")}">☰</summary><div class="menu-in">${nav}</div></details>
 </div></header>
 <main id="main">${pg.path !== "/" ? `<nav class="crumbs" aria-label="breadcrumb"><a href="${u("/")}">${t("Home", "होम")}</a> › <span>${pg.crumb[hi ? 1 : 0]}</span></nav>` : ""}${body}</main>
@@ -470,7 +474,7 @@ ${pg.path === "/404" ? "" : ctaBlock(t, u, kind)}
   <div><strong>${t("Partners", "पार्टनर")}</strong><a href="${u("/drivers")}">${t("For drivers", "ड्राइवरों के लिए")}</a><a href="${u("/transporters")}">${t("For transporters", "ट्रांसपोर्टरों के लिए")}</a><a href="${u("/how-it-works")}">${t("How it works", "कैसे काम करता है")}</a></div>
   <div><strong>${t("Company", "कंपनी")}</strong><a href="${u("/about")}">${t("About", "हमारे बारे में")}</a><a href="${u("/safety")}">${t("Safety", "सुरक्षा")}</a><a href="${u("/faq")}">${t("FAQ", "सवाल-जवाब")}</a><a href="${u("/contact")}">${t("Contact", "संपर्क")}</a><a href="${SITE.privacy}" rel="noopener">${t("Privacy Policy", "प्राइवेसी पॉलिसी")}</a><a href="${SITE.terms}" rel="noopener">${t("Terms of Use", "उपयोग की शर्तें")}</a><a href="${SITE.deleteData}" rel="noopener">${t("Delete your data", "डेटा हटाएँ")}</a></div>
 </div><div class="wrap copy">© ${new Date().getFullYear()} Apna Transport · <a href="tel:${SITE.phone}">${SITE.phoneShow}</a> · <a href="mailto:${SITE.email}">${SITE.email}</a></div></footer>
-${pg.path === "/404" ? "" : `<div class="sticky" role="region" aria-label="${t("Get the app", "ऐप पाएँ")}"><a class="play stk" href="${kindHref}" rel="noopener" data-play="${kind}">${PLAY_ICON}<span>${t("Get the app · Free", "ऐप पाएँ · मुफ़्त")}</span></a><a class="call-ic" href="tel:${SITE.phone}" data-call="1" aria-label="${t("Call to book", "बुक करने के लिए फ़ोन करें")}">${t("Call", "फ़ोन")}</a><a class="wa-ic" href="${SITE.wa}" rel="noopener" aria-label="WhatsApp">WhatsApp</a></div>`}
+${pg.path === "/404" ? "" : `<div class="sticky" role="region" aria-label="${t("Get the app", "ऐप पाएँ")}">${kind === "driver" ? "" : `<a class="btn book stk-bk" href="${SITE.book}" rel="noopener" data-book="1">${t("Book now", "अभी बुक करें")}</a>`}<a class="play stk" href="${kindHref}" rel="noopener" data-play="${kind}">${PLAY_ICON}<span>${kind === "driver" ? t("Get the app · Free", "ऐप पाएँ · मुफ़्त") : t("Get the app", "ऐप पाएँ")}</span></a><a class="call-ic" href="tel:${SITE.phone}" data-call="1" aria-label="${t("Call to book", "बुक करने के लिए फ़ोन करें")}">${t("Call", "फ़ोन")}</a><a class="wa-ic" href="${SITE.wa}" rel="noopener" aria-label="WhatsApp">WhatsApp</a></div>`}
 </body></html>`;
 }
 

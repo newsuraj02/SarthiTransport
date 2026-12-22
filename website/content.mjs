@@ -7,6 +7,8 @@ export const SITE = {
   play: "https://play.google.com/store/apps/details?id=com.apnatransport.app&referrer=utm_source%3Dwebsite%26utm_medium%3Dorganic%26utm_campaign%3Dapnatransport_com",
   playCustomer: "https://play.google.com/store/apps/details?id=com.apnatransport.app&referrer=utm_source%3Dwebsite%26utm_medium%3Dorganic%26utm_campaign%3Dwebsite_customer",
   playDriver: "https://play.google.com/store/apps/details?id=com.apnatransport.app&referrer=utm_source%3Dwebsite%26utm_medium%3Dorganic%26utm_campaign%3Dwebsite_driver",
+  // Owner 2026-12-22: the "Book now" button opens the app's own web version, so a customer can book straight from the website (N124). It is the app's site, NOT the website's own hosting site.
+  book: "https://sarthi-transport-74865.web.app/",
   phone: "+917972399892",
   phoneShow: "+91 79723 99892",
   wa: "https://wa.me/919185220988",

@@ -1489,3 +1489,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-21 -- WhatsApp opt-in default yes, second round: a stored whatsappOptIn false is respected as a manual opt-out (owner 2026-12-21: leave the ones who opted out manually)
 - changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/aisensy.js#waOptedOut, code:scripts/serverTests/aisensy.cjs#DAY, code:scripts/serverTests/appAudience.cjs, code:scripts/verifyInvariants.mjs#checks, code:src/WhatsappOptIn.jsx
+
+## 2026-12-22 -- Website: Book now button (N124) -- website files + one new invariant part; no app, ring, fare or category block changed
+- changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:website/assets/site.css, code:website/assets/site.js, code:website/build.mjs#other, code:website/content.mjs
+- added (1): code:website/build.mjs#bookBtn
