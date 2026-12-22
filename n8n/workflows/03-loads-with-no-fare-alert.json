@@ -1,0 +1,139 @@
+{
+  "name": "Apna Transport - 3 Loads with no fare alert",
+  "nodes": [
+    {
+      "id": "node1",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "node2",
+      "name": "Feed: waiting loads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://asia-south1-sarthi-transport-74865.cloudfunctions.net/n8nFeed",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "report",
+              "value": "waiting"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Apna Transport feed token"
+        }
+      }
+    },
+    {
+      "id": "node3",
+      "name": "New waiting loads only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const r = $input.first().json;\nif (!r || r.ok !== true || !r.count) return [];\nconst sd = $getWorkflowStaticData(\"global\");\nconst told = sd.told || {};\nconst now = Date.now();\nfor (const k of Object.keys(told)) if (now - told[k] > 24 * 3600000) delete told[k]; // forget after a day\nconst fresh = r.list.filter((x) => !told[x.id]);\nif (!fresh.length) { sd.told = told; return []; }\nfor (const x of fresh) told[x.id] = now;\nsd.told = told;\nconst lines = fresh.map((x) => \"- \" + x.id.slice(0, 8) + \": \" + x.ageMin + \" min\" + (x.categoryKg ? \", \" + x.categoryKg + \" kg\" : \"\") + (x.advance ? \", Advance\" : \"\") + (x.roundTrip ? \", Round trip\" : \"\"));\nreturn [{ json: { text: fresh.length + \" load(s) still have NO fare after \" + r.minutes + \"+ minutes:\\n\" + lines.join(\"\\n\") + \"\\n\\nOpen Admin -> Bookings (Customer activity / Book for a customer -> Ring) to help them.\" } }];"
+      }
+    },
+    {
+      "id": "node4",
+      "name": "Alert the owner (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "name": "Apna Transport Telegram bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Feed: waiting loads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feed: waiting loads": {
+      "main": [
+        [
+          {
+            "node": "New waiting loads only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New waiting loads only": {
+      "main": [
+        [
+          {
+            "node": "Alert the owner (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "pinData": {},
+  "meta": {
+    "note": "Apna Transport - generated 2026-12-22. UNTESTED inside n8n: import, attach the credentials named in n8n/README.md, run it by hand once before activating."
+  }
+}

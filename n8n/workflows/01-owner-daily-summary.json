@@ -1,0 +1,139 @@
+{
+  "name": "Apna Transport - 1 Owner daily summary",
+  "nodes": [
+    {
+      "id": "node1",
+      "name": "Every morning 9:05",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "5 9 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "node2",
+      "name": "Feed: summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://asia-south1-sarthi-transport-74865.cloudfunctions.net/n8nFeed",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "report",
+              "value": "summary"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "Apna Transport feed token"
+        }
+      }
+    },
+    {
+      "id": "node3",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $input.first().json;\nif (!s || s.ok !== true) return [{ json: { text: \"Apna Transport daily summary: the app's data feed did not answer. Check the n8nFeed function and the feed token.\" } }];\nconst d = s.drivers, c = s.customers, b = s.bookings, w = s.whatsapp.today, sc = s.scan.newestRun;\nconst day = String(s.day || \"\");\nconst lines = [\n  \"Apna Transport - \" + day.slice(6, 8) + \"/\" + day.slice(4, 6) + \"/\" + day.slice(0, 4),\n  \"\",\n  \"DRIVERS \" + d.total + \": KYC done \" + d.kycComplete + \" | waiting for your approval \" + d.kycPending + \" | KYC incomplete \" + d.kycIncomplete,\n  \"Silent 14+ days \" + d.inactive14d + \" | approved but duty off \" + d.offDutyApproved + \" | transporters \" + d.transporters + \" | blocked \" + d.blocked,\n  \"CUSTOMERS \" + c.total + \": never booked \" + c.neverBooked + \" | booked \" + c.booked + \" | no booking for 30+ days \" + c.inactive30d,\n  \"BOOKINGS last 24 h: \" + b.last24h + \" \" + JSON.stringify(b.byStatus),\n  \"Waiting for a first fare: \" + b.waitingForFirstFare,\n  \"WHATSAPP today: sent \" + w.sent + \", login OTP \" + w.otp + \", skipped (limit) \" + w.skipped,\n  \"APP SCAN: \" + (sc ? sc.status + \", \" + sc.ageHours + \" h ago - \" + sc.summary : \"no result found\"),\n];\nreturn [{ json: { text: lines.join(\"\\n\") } }];"
+      }
+    },
+    {
+      "id": "node4",
+      "name": "Send to the owner (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "chatId": "REPLACE_WITH_YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "name": "Apna Transport Telegram bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every morning 9:05": {
+      "main": [
+        [
+          {
+            "node": "Feed: summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Feed: summary": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Send to the owner (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "pinData": {},
+  "meta": {
+    "note": "Apna Transport - generated 2026-12-22. UNTESTED inside n8n: import, attach the credentials named in n8n/README.md, run it by hand once before activating."
+  }
+}

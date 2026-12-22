@@ -1489,3 +1489,16 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-21 -- WhatsApp opt-in default yes, second round: a stored whatsappOptIn false is respected as a manual opt-out (owner 2026-12-21: leave the ones who opted out manually)
 - changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/aisensy.js#waOptedOut, code:scripts/serverTests/aisensy.cjs#DAY, code:scripts/serverTests/appAudience.cjs, code:scripts/verifyInvariants.mjs#checks, code:src/WhatsappOptIn.jsx
+
+## 2026-12-22 -- N8N data feed (new functions/n8nFeed.js + one registration line in functions/index.js) and four n8n workflow files; owner 2026-12-22. No frozen block changed.
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/index.js#other, code:scripts/verifyInvariants.mjs#checks
+- added (27): code:functions/n8nFeed.js#crypto, code:functions/n8nFeed.js#other, code:functions/n8nFeed.js#aisensy, code:functions/n8nFeed.js#HARD_LIMIT, code:functions/n8nFeed.js#DEFAULT_LIMIT, code:functions/n8nFeed.js#DAILY_CAP, code:functions/n8nFeed.js#MAX_MARK, code:functions/n8nFeed.js#DEFAULT_COOLDOWN_DAYS, code:functions/n8nFeed.js#NO_QUOTE_MIN, code:functions/n8nFeed.js#MAX_NO_QUOTE_LIST, code:functions/n8nFeed.js#ALLOWED_TAGS, code:functions/n8nFeed.js#timeMs, code:functions/n8nFeed.js#tokenOk, code:functions/n8nFeed.js#cleanCampaign, code:functions/n8nFeed.js#cleanTag, code:functions/n8nFeed.js#clampInt, code:functions/n8nFeed.js#heartbeatRuns, code:functions/n8nFeed.js#scanSummary, code:functions/n8nFeed.js#whatsappSummary, code:functions/n8nFeed.js#loadsWithoutQuote, code:functions/n8nFeed.js#buildSummary, code:functions/n8nFeed.js#pickSegment, code:functions/n8nFeed.js#cleanMarkList, code:functions/n8nFeed.js#register, code:functions/n8nFeed.js#exportsList, code:scripts/serverTests/n8nFeed.cjs, code:scripts/serverTests/n8nWorkflows.cjs
+
+## 2026-12-22 -- verifyInvariants: n8n invariant narrowed (a plain Set .add is not a database write); no rule changed.
+- changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-22 -- verifyInvariants: n8n invariant narrowed again (a hash .update is not a database write); no rule changed.
+- changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-22 -- n8n/ folder (README + four workflow files) now tracked by the lock; owner 2026-12-22. No frozen block changed.
+- added (5): code:n8n/README.md, code:n8n/workflows/01-owner-daily-summary.json, code:n8n/workflows/02-third-party-watchdog.json, code:n8n/workflows/03-loads-with-no-fare-alert.json, code:n8n/workflows/04-driver-kyc-reminder-aisensy.json
