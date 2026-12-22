@@ -163,7 +163,7 @@
   "code:.github/workflows/check-16kb.yml": "aad711246a4158e2",
   "code:.github/workflows/verify.yml": "32112873df9a59fa",
   "code:.gitignore": "85eb3c01be479796",
-  "code:CLAUDE.md": "252632b7643cee06",
+  "code:CLAUDE.md": "c82c02533ee4b1cf",
   "code:DEPLOYMENT.md": "a767c307990b6406",
   "code:PLAY_STORE_LISTING.md": "90c972f484541e2e",
   "code:README.md": "b4c70b817af73015",
@@ -345,7 +345,7 @@
   "code:capacitor.admin.config.ts": "f0a37c46e2497cc8",
   "code:capacitor.config.ts": "90638e0b1d9c2962",
   "code:docs/SMS_ACTIVATION.md": "cd28bf7327733676",
-  "code:docs/SYSTEM_CONTRACTS.md": "8bac371a547fd889",
+  "code:docs/SYSTEM_CONTRACTS.md": "dd0a28eee9cba13a",
   "code:docs/WHATSAPP_ACTIVATION.md": "d77e44d24bc4ad52",
   "code:firebase.json": "900e217b868337c1",
   "code:firebase.website.json": "2b50e875193c125f",
@@ -1016,7 +1016,7 @@
   "code:scripts/verifyInvariants.mjs#photo": "59f138fe9edd92a3",
   "code:scripts/verifyInvariants.mjs#fullDriver": "605a3e5eeea82853",
   "code:scripts/verifyInvariants.mjs#VM_ALL_LABELS": "0252744b92ef8156",
-  "code:scripts/verifyInvariants.mjs#checks": "81fc5cd42b9269c1",
+  "code:scripts/verifyInvariants.mjs#checks": "c75e37b7651ce4b3",
   "code:scripts/verifyInvariants.mjs#failed": "75a04c1b55cc94b4",
   "code:scripts/verifyInvariants.mjs#other": "d97a2b8f6d95712c",
   "code:scripts/whyNoDriver.js": "0ef5652e7ff7e211",
@@ -1578,7 +1578,7 @@
   "code:src/customerFlow.js#calledAdmin": "6933d4f798ccfcc6",
   "code:src/customerFlow.js#bookingPrefillFromTries": "57023d27478e539f",
   "code:src/customerFlow.js#createFlowRecorder": "192b3f3195c5bea1",
-  "code:src/entryLink.js": "c2498d9032f3bd9b",
+  "code:src/entryLink.js": "acc124b6c5f8933d",
   "code:src/fareNote.js": "20f2697002ae1623",
   "code:src/firebaseClient.js#imports": "79c049b0aceb7730",
   "code:src/firebaseClient.js#firebaseConfig": "220ffef71e8f3a8a",
@@ -1679,7 +1679,7 @@
   "code:src/index.css": "316ea92fb372e755",
   "code:src/inputRules.js": "c85fce8bd2002943",
   "code:src/loginEpoch.js": "492d9ac1e5ddf9ae",
-  "code:src/main.jsx": "42f2986bafbe68ac",
+  "code:src/main.jsx": "67b4cc9e9a27a279",
   "code:src/nativeSpeech.js": "4862885c20a8135c",
   "code:src/phoneOtp.js#imports": "1eca11a335f9db22",
   "code:src/phoneOtp.js#OTP_RESEND_SECONDS": "8c7e26f81336fe0d",
@@ -1778,6 +1778,6 @@
   "code:website/build.mjs#render": "44e10fdd3d7adb5c",
   "code:website/build.mjs#urls": "57edd8415f277ec3",
   "code:website/build.mjs#sm": "7e6429b49ea9acd0",
-  "code:website/content.mjs": "eaf16f812854cc2a"
+  "code:website/content.mjs": "3f38aad6f6b3b311"
  }
 }

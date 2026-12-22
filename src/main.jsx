@@ -10,12 +10,12 @@ import { signOut } from "firebase/auth";
 import { customerFirebaseAuth, driverFirebaseAuth } from "./firebaseClient";
 
 // DEEP LINKS (owner 2026-11-13): https://<site>/customer and /driver. An ANDROID BROWSER (the app is not what opened the link) is sent straight to the Play Store with the role + source in the
-// Play "referrer", which the app reads on its first launch. The installed app (Capacitor WebView / its Chrome wrapper), iPhones and desktops carry on into the app itself, where the link locks the role.
+// Play "referrer", which the app reads on its first launch. EXCEPTION (owner 2026-12-22): /book is the website's "Book now" entry -- it locks to the customer screens but STAYS in the browser (entry.web). The installed app (Capacitor WebView / its Chrome wrapper), iPhones and desktops carry on into the app itself, where the link locks the role.
 let sentToPlayStore = false;
 try {
   const entry = parseEntryLink(window.location.pathname, window.location.search);
   const inApp = Capacitor.isNativePlatform() || document.referrer.startsWith("android-app://com.apnatransport.app");
-  if (entry && !inApp && /android/i.test(navigator.userAgent)) { sentToPlayStore = true; window.location.replace(playStoreUrlFor(entry)); }
+  if (entry && !entry.web && !inApp && /android/i.test(navigator.userAgent)) { sentToPlayStore = true; window.location.replace(playStoreUrlFor(entry)); }
 } catch { /* never block the app over a redirect */ }
 
 // LOGIN ONCE, LOGOUT ONLY BY HAND (owner 2026-11-24): the signed-in session lives in this browser's / WebView's IndexedDB. Ask for persistent storage so the system does not evict it

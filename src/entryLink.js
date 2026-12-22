@@ -15,8 +15,14 @@ export function roleFromPath(pathname) {
   return m ? m[1].toLowerCase() : null;
 }
 
-// -> { role } or null when the URL is not an entry link.
+// "/book" (owner 2026-12-22, the website's "Book now" button): a CUSTOMER entry that stays in the BROWSER -- it locks the visitor to the customer screens like /customer does, but an Android browser is
+// NOT sent to the Play Store (that is the whole point: book straight from the website).
+export const WEB_BOOK_PATH = "/book";
+export function isWebBookPath(pathname) { return /^\/book(\/|$)/i.test(String(pathname || "")); }
+
+// -> { role } (/customer, /driver), { role: "customer", web: true } (/book) or null when the URL is not an entry link.
 export function parseEntryLink(pathname) {
+  if (isWebBookPath(pathname)) return { role: "customer", web: true };
   const role = roleFromPath(pathname);
   return role ? { role } : null;
 }

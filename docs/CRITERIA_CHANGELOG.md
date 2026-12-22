@@ -1493,3 +1493,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-22 -- Website: Book now button (N124) -- website files + one new invariant part; no app, ring, fare or category block changed
 - changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:website/assets/site.css, code:website/assets/site.js, code:website/build.mjs#other, code:website/content.mjs
 - added (1): code:website/build.mjs#bookBtn
+
+## 2026-12-22 -- Website Book now goes direct to the customer screens: new /book entry path (entryLink.js, main.jsx stays in the browser); no ring, fare, category or booking-UI block changed
+- changed (6): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/entryLink.js, code:src/main.jsx, code:website/content.mjs
