@@ -93,6 +93,19 @@ async function main() {
   console.log(`   customer was told "no driver" . ${q.toldNoDriver}`);
   console.log(`\n5. EXPIRED WITH NO DRIVER (deleted after 1 hour, so not countable): rough upper bound ${f.expiredEstimate}  = tries that ended "request sent" (${f.bookedSessions}) minus requests still stored (${q.total}).`);
   console.log("   An Admin delete or a wipe also lowers the stored number, so read this as a ceiling, not a count.");
+
+  // DIAGNOSTICS (no names, no numbers): is the data this report reads complete? A tiny Customer-activity count next to many sign-ups means the tracking is not capturing, or someone deleted it.
+  const dateOf = (v) => (v ? new Date(tsMs(v)).toLocaleDateString("en-IN") : "-");
+  const range = (list, key) => { const t = list.map((x) => tsMs(x[key])).filter((x) => x > 0).sort((a, b) => a - b); return t.length ? `${dateOf(t[0])} to ${dateOf(t[t.length - 1])}` : "none"; };
+  const customersWithFlow = new Set(sessions.map((x) => String(x.mobile || String(x.id || "").split("_")[0]))).size;
+  console.log("\nDIAGNOSTICS (is the data complete?)");
+  console.log(`   customers ever .................. ${customers.length}   (created ${range(customers, "createdAt")}; ${customers.filter((c) => !tsMs(c.createdAt)).length} without a created date)`);
+  console.log(`   Customer-activity tries ever .... ${sessions.length}   from ${customersWithFlow} customers   (started ${range(sessions, "startedAt")})`);
+  console.log(`   bookings ever stored ............ ${bookings.length}   (created ${range(bookings, "createdAt")}; ${bookings.filter((b) => !tsMs(b.createdAt)).length} without a created date)`);
+  const st = {}; bookings.forEach((b) => { st[b.status || "?"] = (st[b.status || "?"] || 0) + 1; });
+  console.log(`   bookings by status .............. ${Object.entries(st).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}`);
+  const last = sessions.slice().sort((a, b) => tsMs(b.startedAt) - tsMs(a.startedAt))[0];
+  if (last) console.log(`   newest try's field names ........ ${Object.keys(last).filter((k) => k !== "events").join(", ")}`);
 }
 
 module.exports = { funnel };

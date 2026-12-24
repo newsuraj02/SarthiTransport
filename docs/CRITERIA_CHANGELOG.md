@@ -1508,3 +1508,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-24 -- Read-only funnel script scripts/funnel30Days.js (owner 2026-12-24: measure the 30-day customer funnel); no app / rules / functions change
 - added (1): code:scripts/funnel30Days.js
+
+## 2026-12-24 -- funnel30Days.js: diagnostics section (read-only script)
+- changed (1): code:scripts/funnel30Days.js
