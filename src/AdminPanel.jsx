@@ -914,7 +914,7 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
               </div>
               <div className="text-[10px] flex items-center gap-1.5" style={{ color: C.inkSoft, fontFamily: monoFont }}>{d.mobile}</div>
               <div className="text-[11px]" style={{ color: C.inkSoft, fontFamily: monoFont }}>{driverPlateText(d, lang)}</div>
-              <CallChip role="driver" mobile={d.mobile} lang={lang} />
+              <CallChip role="driver" mobile={d.mobile} name={d.name} lang={lang} />
             </div>
             {d.blacklisted ? (
               <button onClick={() => toggleBlacklist(d.mobile || d.id)} className="shrink-0 text-xs font-bold px-3 py-2 rounded-lg text-white" style={{ background: C.success }}>
@@ -3509,7 +3509,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
           <div className="flex-1 min-w-0">
             <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{d.name || "—"}</div>
             <div className="text-[10px] font-bold flex items-center gap-1.5" style={{ color: C.ink, fontFamily: monoFont }}>{d.mobile}</div>
-            <CallChip role="driver" mobile={d.mobile} lang={lang} />
+            <CallChip role="driver" mobile={d.mobile} name={d.name} lang={lang} />
           </div>
           {called ? (
             <div onDoubleClick={() => unmarkDriverCalled(d.mobile)} className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: "#9AA3B0" }}>
@@ -3831,7 +3831,7 @@ function AdminCustomers({ customers, bookings, lang, deleteCustomer, toggleCusto
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{c.name || "—"}</div>
                   <div className="text-[10px] font-bold" style={{ color: C.ink, fontFamily: monoFont }}>{c.mobile}</div>
-                  <CallChip role="customer" mobile={c.mobile} lang={lang} />
+                  <CallChip role="customer" mobile={c.mobile} name={c.name} lang={lang} />
                 </div>
                 {called ? (
                   <div onDoubleClick={() => unmarkCustomerCalled(c.mobile)} className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: "#9AA3B0" }}>
