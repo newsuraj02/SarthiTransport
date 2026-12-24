@@ -62,6 +62,7 @@ import { useBackHandler, runBackHandlers } from "./backButton.js";
 import { useNativeSpeech, startNativeListening, stopNativeListening } from "./nativeSpeech.js";
 import { useAppBadge, badgeTotal } from "./appBadge.js";
 import CountPill from "./CountPill.jsx";
+import { formatKgNumber } from "./kgFormat.js"; // weights read "1,700 kg" (owner 2026-12-23)
 import WhatsappOptIn, { waOptInFields, waIsOptedIn } from "./WhatsappOptIn.jsx";
 
 // Custom native plugin (android/app + android-admin/app:
@@ -3640,7 +3641,7 @@ export function kycProblemText(problem, lang) {
   if (!problem) return "";
   if (problem.kind === "rejected") return lang === "en" ? "KYC was rejected - needs to resubmit" : lang === "mr" ? "KYC नाकारले - पुन्हा सबमिट करावे" : "KYC रिजेक्ट हुआ - दोबारा भरना है";
   if (problem.kind === "vehicleName") return lang === "en" ? `Vehicle name "${problem.name}" is not a valid vehicle - must pick from the list` : lang === "mr" ? `गाडीचे नाव "${problem.name}" योग्य नाही - यादीतून निवडावे` : `गाड़ी का नाम "${problem.name}" सही नहीं है - सूची से चुनना होगा`;
-  if (problem.kind === "weight") return lang === "en" ? `Vehicle weight ${problem.kg} kg is not possible` : lang === "mr" ? `गाडीचे वजन ${problem.kg} किग्रॅ शक्य नाही` : `गाड़ी का वज़न ${problem.kg} किग्रा संभव नहीं`;
+  if (problem.kind === "weight") return lang === "en" ? `Vehicle weight ${formatKgNumber(problem.kg)} kg is not possible` : lang === "mr" ? `गाडीचे वजन ${formatKgNumber(problem.kg)} किग्रॅ शक्य नाही` : `गाड़ी का वज़न ${formatKgNumber(problem.kg)} किग्रा संभव नहीं`;
   const names = (problem.missing || []).map((k) => kycFieldLabel(k, lang)).join(", ");
   return lang === "en" ? `Form incomplete - missing: ${names}` : lang === "mr" ? `फॉर्म अपूर्ण - राहिलेले: ${names}` : `फॉर्म अधूरा - बाकी: ${names}`;
 }
@@ -4198,9 +4199,10 @@ function customerListCategoryDims(index) {
   return { length: formatDimFeet(specs.map((x) => x.length)), width: formatDimFeet(specs.map((x) => x.width)), height: formatDimFeet(specs.map((x) => x.height)) };
 }
 export function customerListCategoryLabel(index, lang) {
-  const last = CUSTOMER_LIST_CATEGORY_KG[CUSTOMER_LIST_CATEGORY_KG.length - 1];
+  const last = formatKgNumber(CUSTOMER_LIST_CATEGORY_KG[CUSTOMER_LIST_CATEGORY_KG.length - 1]); // owner 2026-12-23: "1,700 kg", not "1700 kg"
   if (index >= CUSTOMER_LIST_CATEGORY_KG.length) return lang === "en" ? `Above ${last} kg` : lang === "mr" ? `${last} किग्रा पेक्षा जास्त` : `${last} किग्रा से ऊपर`;
-  return lang === "en" ? `${CUSTOMER_LIST_CATEGORY_KG[index]} kg` : `${CUSTOMER_LIST_CATEGORY_KG[index]} किग्रा`;
+  const kgText = formatKgNumber(CUSTOMER_LIST_CATEGORY_KG[index]);
+  return lang === "en" ? `${kgText} kg` : `${kgText} किग्रा`;
 }
 // ONE VEHICLE-WEIGHT CATEGORY SYSTEM EVERYWHERE (owner 2026-11-05: "match the vehicle weight categories everywhere consistently"). The customer list's categories
 // (CUSTOMER_LIST_CATEGORY_KG + the names above) are THE categories; every screen that names a vehicle's / booking's weight class -- the customer's ride screen, the
@@ -7675,7 +7677,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
   }, [returnTrip]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (selectedCategory == null) return;
-    ftrack("vehicle", `${customerListCategoryName(selectedCategory, "en")} · ${customerListCategoryLimitKg(selectedCategory)} kg`, { stage: "vehicle", categoryKg: customerListCategoryLimitKg(selectedCategory) });
+    ftrack("vehicle", `${customerListCategoryName(selectedCategory, "en")} · ${formatKgNumber(customerListCategoryLimitKg(selectedCategory))} kg`, { stage: "vehicle", categoryKg: customerListCategoryLimitKg(selectedCategory) });
   }, [selectedCategory]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (pickupSelected && pickup.trim()) ftrack("pickup", pickup, { stage: "pickup", pickup }); }, [pickupSelected, pickupCoords?.lat, pickupCoords?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (dropSelected && drop.trim()) ftrack("drop", drop, { stage: "drop", drop }); }, [dropSelected, dropCoords?.lat, dropCoords?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -7814,7 +7816,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                     )}
                     <div className="flex-1 min-w-0">
                       <div data-category-title className={`${isPicked ? "text-xl font-black" : "text-base font-extrabold"} leading-snug`} style={{ color: C.ink }}>{customerListCategoryName(grp.index, lang)}</div>
-                      <div data-category-weight className="mt-1 inline-block rounded-md px-2 py-0.5 text-xs font-bold leading-snug" style={{ color: C.inkSoft, background: "#EEF2F8" }}>⚖ {customerListCategoryLabel(grp.index, lang)}</div>
+                      <div data-category-weight className="mt-1 inline-block rounded-md px-2.5 py-1 text-xs font-extrabold leading-snug" style={{ color: "#FFFFFF", background: "#0052CC" }}>⚖ {customerListCategoryLabel(grp.index, lang)}</div>
                     </div>
                     </div>
                     <div className="mt-2 pt-1.5 flex items-center justify-between gap-3" style={{ borderTop: `1px dashed ${C.line}` }}>
@@ -7949,7 +7951,7 @@ export function formatKgLabel(kg, lang) {
   const n = Number(kg);
   if (!n || n <= 0) return null;
   if (n >= FARE_TIER_MAX_KG_UNCAPPED) return customerListCategoryLabel(CUSTOMER_LIST_CATEGORY_KG.length, lang);
-  return `${Math.round(n)} ${lang === "en" ? "kg" : "किग्रा"}`;
+  return `${formatKgNumber(Math.round(n))} ${lang === "en" ? "kg" : "किग्रा"}`; // 1,700 kg (owner 2026-12-23)
 }
 
 // Customer's "vehicle booked" panel (owner request 2026-10-13): one card
@@ -9835,7 +9837,7 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
                           {idx === 1 && <div className="text-xs font-bold text-center pt-1" style={{ color: C.inkSoft }}>{lang === "en" ? "Or use another vehicle" : lang === "mr" ? "किंवा दुसरी गाडी वापरा" : "या दूसरी गाड़ी से"}</div>}
                           <button type="button" data-fleet-accept-vehicle={pv.fleetVehicleId} data-fleet-best={best ? "1" : undefined} disabled={responding} onClick={() => respondToBroadcast(b.id, true, { fleetVehicle: pv })}
                             className="w-full rounded-lg px-3 py-2.5 text-left" style={best ? { background: C.metallicGreen, color: "#fff", opacity: responding ? 0.5 : 1 } : { background: C.paper, color: C.metallicGreen, border: `1.5px solid ${C.metallicGreen}`, opacity: responding ? 0.5 : 1 }}>
-                            <div className="text-base font-black break-words">{best ? "✓ " : ""}{p.vehicleNumber || pv.vehicleSpec.type} · {vehicleCategoryText(pv.vehicleSpec.capacityKg, lang) || `${pv.vehicleSpec.capacityKg} kg`}</div>
+                            <div className="text-base font-black break-words">{best ? "✓ " : ""}{p.vehicleNumber || pv.vehicleSpec.type} · {vehicleCategoryText(pv.vehicleSpec.capacityKg, lang) || `${formatKgNumber(pv.vehicleSpec.capacityKg)} kg`}</div>
                             {p.driverName && <div className="text-xs font-semibold" style={{ opacity: 0.9 }}>{lang === "en" ? "Driver" : lang === "mr" ? "ड्रायव्हर" : "ड्राइवर"}: {p.driverName}</div>}
                           </button>
                         </React.Fragment>

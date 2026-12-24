@@ -2,6 +2,7 @@
 //   node website/build.mjs
 // No framework, no client JavaScript: every page is plain HTML + one small stylesheet, so it loads fast and Google can read all of it.
 import fs from "node:fs";
+import { formatKgNumber } from "../src/kgFormat.js"; // weights read "1,700 kg" (owner 2026-12-23), the same code as the app
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SITE, CATEGORIES, FAQ } from "./content.mjs";
@@ -43,13 +44,13 @@ const ICON = {
 const cards = (items) => `<div class="grid${items.length === 4 ? " g4" : ""}">${items.map(([h, d, ic, tone]) => `<div class="card">${ic ? `<div class="ic ${tone || ""}">${ICON[ic]}</div>` : ""}<h3>${h}</h3><p>${d}</p></div>`).join("")}</div>`;
 const faqHtml = (list, lang) => list.map((f) => `<details><summary>${f.q[lang === "hi" ? 1 : 0]}</summary><p>${f.a[lang === "hi" ? 1 : 0]}</p></details>`).join("");
 
-// "above 32000" must read "above 32000 kg" (owner 2026-12-17); the DATA stays "above 32000" (an invariant compares it with the app).
-const kgText = (c, hi) => (c.kg.startsWith("above") ? (hi ? "32000 kg से ऊपर" : "above 32000 kg") : `${c.kg} kg`);
+// "above 32000" must read "above 32,000 kg" (owner 2026-12-17; commas 2026-12-23); the DATA stays "above 32000" (an invariant compares it with the app).
+const kgText = (c, hi) => (c.kg.startsWith("above") ? (hi ? "32,000 kg से ऊपर" : "above 32,000 kg") : `${formatKgNumber(c.kg)} kg`);
 // Small / Medium / Heavy groups of the 17 categories (index ranges into CATEGORIES, light -> heavy).
 const CAT_GROUPS = [
-  { from: 0, to: 7, en: "Small vehicles", hi: "छोटी गाड़ियाँ", rEn: "up to 2500 kg", rHi: "2500 kg तक" },
-  { from: 7, to: 10, en: "Medium vehicles", hi: "मध्यम गाड़ियाँ", rEn: "4000 to 10000 kg", rHi: "4000 से 10000 kg" },
-  { from: 10, to: 17, en: "Heavy vehicles", hi: "भारी गाड़ियाँ", rEn: "12000 kg and above", rHi: "12000 kg और ऊपर" },
+  { from: 0, to: 7, en: "Small vehicles", hi: "छोटी गाड़ियाँ", rEn: "up to 2,500 kg", rHi: "2,500 kg तक" },
+  { from: 7, to: 10, en: "Medium vehicles", hi: "मध्यम गाड़ियाँ", rEn: "4,000 to 10,000 kg", rHi: "4,000 से 10,000 kg" },
+  { from: 10, to: 17, en: "Heavy vehicles", hi: "भारी गाड़ियाँ", rEn: "12,000 kg and above", rHi: "12,000 kg और ऊपर" },
 ];
 const HERO_ART = `<img class="scene" src="/assets/hero-trucks.jpg" width="612" height="409" alt="Yellow goods trucks driving in a convoy on an open highway" fetchpriority="high" decoding="async">`;
 // ---- HOME
@@ -336,7 +337,7 @@ P({
 <h2>${t("1. Weight", "1. वज़न")}</h2>
 <p>${t("Add up everything, including packing. Pick the category whose maximum load is above it.", "पैकिंग समेत सब जोड़ें। ऐसी श्रेणी चुनें जिसका अधिकतम लोड उससे ज़्यादा हो।")}</p>
 <div class="tablewrap"><table><thead><tr><th>${t("Load up to", "लोड तक")}</th><th>${t("Category", "श्रेणी")}</th></tr></thead><tbody>
-${CATEGORIES.filter((c) => c.kg !== "above 32000").map((c) => `<tr><td>${c.kg} kg</td><th scope="row">${lang === "hi" ? c.hi : c.en}</th></tr>`).join("")}
+${CATEGORIES.filter((c) => c.kg !== "above 32000").map((c) => `<tr><td>${formatKgNumber(c.kg)} kg</td><th scope="row">${lang === "hi" ? c.hi : c.en}</th></tr>`).join("")}
 </tbody></table></div>
 <h2>${t("2. Size and shape", "2. आकार")}</h2>
 <p>${t("Light but bulky goods (foam, furniture) need more length or height than their weight suggests. Check the body sizes on the Vehicles page.", "हल्का पर भारी-भरकम माल (फोम, फर्नीचर) को वज़न से ज़्यादा लंबाई या ऊँचाई चाहिए। गाड़ियाँ पेज पर बॉडी साइज़ देखें।")}</p>

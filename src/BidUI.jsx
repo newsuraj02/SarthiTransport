@@ -7,6 +7,7 @@ import { Loader2, Truck, Clock3 } from "lucide-react";
 import { C, fmt, vehicleCategoryText } from "./App.jsx";
 import { firestoreReady, subscribeWhere } from "./firestoreStore";
 import { submitBidCall, withdrawBidCall, acceptBidCall, autoBookNowCall } from "./firebaseClient";
+import { formatKgNumber } from "./kgFormat.js";
 import { cleanFareInput, isFareInputValid } from "./agreedFareRules.js";
 import { openBidsFor, bidReasonText } from "./biddingRules.js";
 
@@ -53,7 +54,7 @@ export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = 
                 return (
                   <button key={pv.fleetVehicleId} type="button" data-bid-vehicle={pv.fleetVehicleId} onClick={() => setVehicleId(pv.fleetVehicleId)} className="w-full rounded-lg px-2.5 py-1.5 text-left"
                     style={on ? { background: C.metallicGreen, color: "#fff" } : { background: C.paper, color: C.ink, border: `1.5px solid ${C.line}` }}>
-                    <div className="text-xs font-black break-words">{on ? "✓ " : ""}{p.vehicleNumber || pv.vehicleSpec.type} · {vehicleCategoryText(pv.vehicleSpec.capacityKg, lang) || `${pv.vehicleSpec.capacityKg} kg`}{p.driverName ? ` · ${p.driverName}` : ""}</div>
+                    <div className="text-xs font-black break-words">{on ? "✓ " : ""}{p.vehicleNumber || pv.vehicleSpec.type} · {vehicleCategoryText(pv.vehicleSpec.capacityKg, lang) || `${formatKgNumber(pv.vehicleSpec.capacityKg)} kg`}{p.driverName ? ` · ${p.driverName}` : ""}</div>
                   </button>
                 );
               })}
@@ -176,7 +177,7 @@ export function BidsPanel({ booking: b, lang }) {
               <div className="min-w-0 flex-1">
                 <div className="text-base font-black break-words" style={{ color: C.ink }}>{x.driverName || L(lang, "Driver", "ड्राइवर", "ड्रायव्हर")}</div>
                 <div className="text-xs font-semibold break-words flex items-center gap-1" style={{ color: C.inkSoft }}>
-                  <Truck size={12} />{[x.vehicleNumber, x.vehicleCapacityKg ? (vehicleCategoryText(x.vehicleCapacityKg, lang) || `${x.vehicleCapacityKg} kg`) : x.vehicle].filter(Boolean).join(" · ")}
+                  <Truck size={12} />{[x.vehicleNumber, x.vehicleCapacityKg ? (vehicleCategoryText(x.vehicleCapacityKg, lang) || `${formatKgNumber(x.vehicleCapacityKg)} kg`) : x.vehicle].filter(Boolean).join(" · ")}
                 </div>
                 {x.etaMin != null && <div data-bid-eta className="text-xs font-bold mt-0.5" style={{ color: C.navy }}>⏱ {L(lang, `${x.etaMin} min away`, `${x.etaMin} मिनट दूर`, `${x.etaMin} मिनिटे दूर`)}</div>}
               </div>

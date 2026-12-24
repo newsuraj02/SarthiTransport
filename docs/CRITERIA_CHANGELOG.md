@@ -1496,3 +1496,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-22 -- Website Book now goes direct to the customer screens: new /book entry path (entryLink.js, main.jsx stays in the browser); no ring, fare, category or booking-UI block changed
 - changed (6): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/entryLink.js, code:src/main.jsx, code:website/content.mjs
+
+## 2026-12-24 -- Weights read 1,700 kg (formatKgNumber) through the app and website, and the vehicle-list weight chip is a blue box: owner-requested change to the frozen category label text / customer vehicle list; category table, fares, ring and rules unchanged
+- changed (23): app:customerListCategoryLabel, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#other, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#kycProblemText, code:src/App.jsx#customerListCategoryLabel, code:src/App.jsx#CustomerBooking, code:src/App.jsx#formatKgLabel, code:src/App.jsx#DriverHome, code:src/BidUI.jsx#imports, code:src/BidUI.jsx#BidBox, code:src/BidUI.jsx#BidsPanel, code:src/FleetOwner.jsx#imports, code:src/FleetOwner.jsx#FleetSetup, code:src/FleetOwner.jsx#FleetAssignSheet, code:src/FleetOwner.jsx#AdminFleetVehicles, code:src/VehicleModelPicker.jsx, code:website/build.mjs#imports, code:website/build.mjs#kgText, code:website/build.mjs#CAT_GROUPS, code:website/build.mjs#other
+- added (1): code:src/kgFormat.js

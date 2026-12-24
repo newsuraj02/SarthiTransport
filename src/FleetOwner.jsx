@@ -10,6 +10,7 @@ import { prefetchFleetLink } from "./firebaseClient";
 import { buildFleetDispatchText, whatsappLink } from "./fleetDispatch.js";
 import { cleanNameInput, isValidPersonName, digitsOnly, cleanVehicleNumberInput, isValidVehicleNumber, vehicleNumberHint } from "./inputRules.js";
 import VehicleModelPicker from "./VehicleModelPicker.jsx";
+import { formatKgNumber } from "./kgFormat.js";
 import { ListSearchBox, noMatchText } from "./AdminSearchableList.jsx";
 import { needsListSearch, filterByQuery } from "./adminListSearch.js";
 import { groupTransporters } from "./transporters.js";
@@ -159,7 +160,7 @@ export function FleetSetup({ owner, vehicles, privateById, lang, mode = "setup",
               <div key={x.id} className="rounded-xl p-3" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-sm font-extrabold break-words min-w-0" style={{ color: C.ink }}>{p.vehicleNumber || x.vehicleName} · {vehicleCategoryText(x.capacityKg, lang) || `${x.capacityKg} kg`}</div>
+                    <div className="text-sm font-extrabold break-words min-w-0" style={{ color: C.ink }}>{p.vehicleNumber || x.vehicleName} · {vehicleCategoryText(x.capacityKg, lang) || `${formatKgNumber(x.capacityKg)} kg`}</div>
                     <div className="text-xs break-words min-w-0" style={{ color: C.inkSoft }}>{[x.categoryIndex == null ? x.vehicleName : "", p.driverName, p.driverMobile].filter(Boolean).join(" · ")}</div>
                   </div>
                   <span className="text-[10px] font-extrabold px-2 py-1 rounded-full shrink-0" style={{ background: "#fff", border: `1px solid ${color}`, color }}>{label}</span>
@@ -201,7 +202,7 @@ export function FleetAssignSheet({ booking, vehicles, privateById, lang, onPick,
             const p = (privateById || {})[v.fleetVehicleId] || {};
             return (
               <button key={v.fleetVehicleId} data-fleet-pick={v.fleetVehicleId} onClick={() => onPick(v)} className="w-full text-left rounded-xl p-3" style={{ background: C.bg, border: `1.5px solid ${C.line}` }}>
-                <div className="text-sm font-extrabold" style={{ color: C.ink }}>{p.vehicleNumber || v.vehicleSpec.type} · {vehicleCategoryText(v.vehicleSpec.capacityKg, lang) || `${v.vehicleSpec.capacityKg} kg`}</div>
+                <div className="text-sm font-extrabold" style={{ color: C.ink }}>{p.vehicleNumber || v.vehicleSpec.type} · {vehicleCategoryText(v.vehicleSpec.capacityKg, lang) || `${formatKgNumber(v.vehicleSpec.capacityKg)} kg`}</div>
                 <div className="text-xs" style={{ color: C.inkSoft }}>{v.vehicleSpec.type}{p.driverName ? ` · ${T(lang, "Driver", "ड्राइवर", "ड्रायव्हर")}: ${p.driverName}` : ""}</div>
               </button>
             );
@@ -293,7 +294,7 @@ export function AdminFleetVehicles({ fleetVehicles, fleetPrivate, drivers, lang,
                   return (
                     <div key={x.id} data-fleet-vehicle className="rounded-lg p-3" style={{ background: C.bg, border: `1px solid ${C.line}` }}>
                       <div className="text-[10px] font-extrabold uppercase" style={{ color: C.inkSoft }}>{T(lang, "Vehicle details", "गाड़ी की जानकारी", "गाडीची माहिती")}</div>
-                      <div className="text-sm font-extrabold" style={{ color: C.ink }}>{p.vehicleNumber || x.vehicleName} · {vehicleCategoryText(x.capacityKg, lang) || `${x.capacityKg} kg`} · <span style={{ color: x.kyc === "Approved" ? C.success : x.kyc === "Rejected" ? C.safety : C.marigoldDeep }}>{x.kyc}</span></div>
+                      <div className="text-sm font-extrabold" style={{ color: C.ink }}>{p.vehicleNumber || x.vehicleName} · {vehicleCategoryText(x.capacityKg, lang) || `${formatKgNumber(x.capacityKg)} kg`} · <span style={{ color: x.kyc === "Approved" ? C.success : x.kyc === "Rejected" ? C.safety : C.marigoldDeep }}>{x.kyc}</span></div>
                       <div className="text-[10px] font-extrabold uppercase mt-2" style={{ color: C.inkSoft }}>{T(lang, "Driver details", "ड्राइवर की जानकारी", "ड्रायव्हरची माहिती")}</div>
                       <div className="flex items-center gap-2">
                         <div className="min-w-0 flex-1">
