@@ -1790,6 +1790,7 @@
   "code:website/build.mjs#render": "44e10fdd3d7adb5c",
   "code:website/build.mjs#urls": "57edd8415f277ec3",
   "code:website/build.mjs#sm": "7e6429b49ea9acd0",
-  "code:website/content.mjs": "3f38aad6f6b3b311"
+  "code:website/content.mjs": "3f38aad6f6b3b311",
+  "code:scripts/funnel30Days.js": "d39623e396b86735"
  }
 }

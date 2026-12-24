@@ -1505,3 +1505,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 - changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminFleet, code:src/AdminPanel.jsx#AdminDriverList, code:src/AdminPanel.jsx#AdminCustomers, code:src/adminCallLogic.js
 - added (12): code:src/adminCallLog.jsx#imports, code:src/adminCallLog.jsx#rows, code:src/adminCallLog.jsx#unsubscribe, code:src/adminCallLog.jsx#listeners, code:src/adminCallLog.jsx#ensureSubscription, code:src/adminCallLog.jsx#useAdminCallLog, code:src/adminCallLog.jsx#logAdminCall, code:src/adminCallLog.jsx#saveAdminCallNote, code:src/adminCallLog.jsx#NOTE_T, code:src/adminCallLog.jsx#CallNote, code:src/adminCallLog.jsx#CallChip, code:src/adminCallLog.jsx#CallChipLine
 - removed (1): code:src/adminCallLog.jsx
+
+## 2026-12-24 -- Read-only funnel script scripts/funnel30Days.js (owner 2026-12-24: measure the 30-day customer funnel); no app / rules / functions change
+- added (1): code:scripts/funnel30Days.js
