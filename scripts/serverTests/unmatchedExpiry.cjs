@@ -1,8 +1,9 @@
-// Runs the REAL `deleteUnmatchedBookings` (functions/index.js) against a tiny fake Firestore -- no Firebase, no network (owner 2026-11-25: a booking nobody took within
-// 1 hour is deleted for good). Every line must say "ok"; the exit code is 1 otherwise. verifyInvariants.mjs runs this file.
+// Runs the REAL `expireUnmatchedBookings` (functions/index.js) against a tiny fake Firestore -- no Firebase, no network (owner 2026-12-24: a booking nobody took within
+// 1 hour is marked Cancelled and KEPT -- rides are never deleted; before that, 2026-11-25, it was deleted). Every line must say "ok"; the exit code is 1 otherwise. verifyInvariants.mjs runs this file.
 const Module = require("module");
 const path = require("path");
 const store = {};
+const deletes = []; // every delete the code under test attempts (must stay empty)
 const col = (n) => (store[n] ||= new Map());
 const STAMP = { __ts: true };
 const makeQuery = (name, filters = []) => ({
@@ -11,7 +12,7 @@ const makeQuery = (name, filters = []) => ({
 });
 const fakeDb = {
   collection: (name) => ({ ...makeQuery(name), doc: (id) => ({ id, __col: name, async get() { const d = col(name).get(id); return { exists: !!d, id, data: () => d }; }, async set(d) { col(name).set(id, d); }, async update(p) { col(name).set(id, { ...col(name).get(id), ...p }); }, async delete() { col(name).delete(id); } }) }),
-  batch: () => { const ops = []; return { delete(ref) { ops.push(ref); }, set() {}, update() {}, async commit() { ops.forEach((r) => col(r.__col).delete(r.id)); } }; },
+  batch: () => { const ops = []; return { delete(ref) { ops.push(["d", ref]); }, set() {}, update(ref, p) { ops.push(["u", ref, p]); }, async commit() { ops.forEach(([k, r, p]) => { if (k === "d") deletes.push(r); else col(r.__col).set(r.id, { ...col(r.__col).get(r.id), ...p }); }); } }; },
 };
 const real = Module._load;
 Module._load = function (req, parent, isMain) {
@@ -30,39 +31,38 @@ const ok = (n, c) => { if (!c) bad++; console.log(`${c ? "ok  " : "FAIL"}  ${n}`
 const ts = (msAgo) => ({ toMillis: () => Date.now() - msAgo });
 const MIN = 60 * 1000;
 (async () => {
-  ok("the scheduled function exists", typeof fns.deleteUnmatchedBookings === "function");
+  ok("the scheduled function exists, and the old deleting one is gone", typeof fns.expireUnmatchedBookings === "function" && fns.deleteUnmatchedBookings === undefined && fns.adminDeleteBookings === undefined);
   const B = col("bookings");
-  B.set("cur-old", { status: "AwaitingDriver", createdAt: ts(61 * MIN), customerName: "A" });                                  // Current, 61 min -> deleted
-  B.set("cur-new", { status: "AwaitingDriver", createdAt: ts(59 * MIN) });                                                      // 59 min -> kept
-  B.set("adv-old", { status: "AwaitingDriver", createdAt: ts(3 * 60 * MIN), scheduledFor: "2026-11-27 08:00" });                // Advance, 3 h -> deleted
-  B.set("ret-old", { status: "AwaitingDriver", createdAt: ts(2 * 60 * MIN), returnTrip: true });                                // Current Return -> deleted
-  B.set("advret-old", { status: "AwaitingDriver", createdAt: ts(90 * MIN), returnTrip: true, scheduledFor: "2026-11-28 08:00" }); // Advance Return -> deleted
-  B.set("accepted", { status: "Ongoing", createdAt: ts(5 * 60 * MIN), driverName: "Ravi", driverMobile: "9000000001" });       // somebody took it -> kept
+  B.set("cur-old", { status: "AwaitingDriver", createdAt: ts(61 * MIN), customerName: "A" });                                  // Current, 61 min -> Cancelled
+  B.set("cur-new", { status: "AwaitingDriver", createdAt: ts(59 * MIN) });                                                      // 59 min -> untouched
+  B.set("adv-old", { status: "AwaitingDriver", createdAt: ts(3 * 60 * MIN), scheduledFor: "2026-11-27 08:00" });                // Advance, 3 h -> Cancelled
+  B.set("ret-old", { status: "AwaitingDriver", createdAt: ts(2 * 60 * MIN), returnTrip: true });                                // Current Return -> Cancelled
+  B.set("advret-old", { status: "AwaitingDriver", createdAt: ts(90 * MIN), returnTrip: true, scheduledFor: "2026-11-28 08:00" }); // Advance Return -> Cancelled
+  B.set("accepted", { status: "Ongoing", createdAt: ts(5 * 60 * MIN), driverName: "Ravi", driverMobile: "9000000001" });       // somebody took it -> untouched
   B.set("accepted-adv", { status: "Ongoing", createdAt: ts(9 * 60 * MIN), scheduledFor: "2026-11-27 08:00", driverMobile: "9000000002" });
   B.set("done", { status: "Completed", createdAt: ts(30 * 60 * MIN) });
   B.set("cancelled", { status: "Cancelled", createdAt: ts(30 * 60 * MIN) });
-  B.set("no-time", { status: "AwaitingDriver" });                                                                              // age unknown -> kept
-  B.set("legacy-accepted-at", { status: "AwaitingDriver", acceptedAt: ts(75 * MIN) });                                         // acceptedAt only -> deleted
-  B.set("offer-waiting", { status: "AwaitingDriver", createdAt: ts(5 * 60 * MIN), pendingDriverName: "Sunil" });                // a driver's offer is waiting -> kept
-  B.set("fleet-taken", { status: "AwaitingDriver", createdAt: ts(5 * 60 * MIN), fleetVehicleId: "FV1" });                      // fleet vehicle on it -> kept
+  B.set("no-time", { status: "AwaitingDriver" });                                                                              // age unknown -> untouched
+  B.set("legacy-accepted-at", { status: "AwaitingDriver", acceptedAt: ts(75 * MIN) });                                         // acceptedAt only -> Cancelled
+  B.set("offer-waiting", { status: "AwaitingDriver", createdAt: ts(5 * 60 * MIN), pendingDriverName: "Sunil" });                // a driver's offer is waiting -> untouched
+  B.set("fleet-taken", { status: "AwaitingDriver", createdAt: ts(5 * 60 * MIN), fleetVehicleId: "FV1" });                      // fleet vehicle on it -> untouched
+  B.set("quoted-old", { status: "AwaitingDriver", createdAt: ts(2 * 60 * MIN), bidding: true, bidCount: 2, firstBidAt: 1 });    // quotes but no pick -> Cancelled, quotes kept
   col("ringDeliveries").set("cur-old_9000000003", { bookingId: "cur-old", driverMobile: "9000000003" });
-  col("ringDeliveries").set("cur-new_9000000003", { bookingId: "cur-new", driverMobile: "9000000003" });
-  await fns.deleteUnmatchedBookings();
-  const gone = (id) => !B.has(id), kept = (id) => B.has(id);
-  ok("Current, over 1 hour with nobody -> deleted", gone("cur-old"));
-  ok("Advance, over 1 hour with nobody -> deleted", gone("adv-old"));
-  ok("Current Return, over 1 hour with nobody -> deleted", gone("ret-old"));
-  ok("Advance Return, over 1 hour with nobody -> deleted", gone("advret-old"));
-  ok("an old open booking that only has acceptedAt (its creation time) -> deleted", gone("legacy-accepted-at"));
-  ok("59 minutes old -> kept", kept("cur-new"));
-  ok("a trip a driver accepted (Current and Advance) is NEVER touched", kept("accepted") && kept("accepted-adv"));
-  ok("Completed / Cancelled history is never touched", kept("done") && kept("cancelled"));
-  ok("no timestamp = age unknown -> kept", kept("no-time"));
-  ok("a driver's offer waiting, or a fleet vehicle on it -> kept", kept("offer-waiting") && kept("fleet-taken"));
-  ok("the deleted booking's ring leftovers go with it, the others stay", !col("ringDeliveries").has("cur-old_9000000003") && col("ringDeliveries").has("cur-new_9000000003"));
-  const left = [...B.keys()].sort().join(",");
-  ok("exactly the expected bookings are left", left === ["accepted", "accepted-adv", "cancelled", "cur-new", "done", "fleet-taken", "no-time", "offer-waiting"].sort().join(","));
-  await fns.deleteUnmatchedBookings(); // a second run changes nothing
-  ok("a second run deletes nothing more", [...B.keys()].sort().join(",") === left);
+  col("bookingBids").set("quoted-old__9000000004", { bookingId: "quoted-old", driverMobile: "9000000004", fare: 900 });
+  const before = B.size, snapshot = JSON.stringify([...B.entries()].filter(([id]) => ["cur-new", "accepted", "accepted-adv", "done", "cancelled", "no-time", "offer-waiting", "fleet-taken"].includes(id)));
+  await fns.expireUnmatchedBookings();
+  const cancelledNow = (id) => B.get(id) && B.get(id).status === "Cancelled" && B.get(id).cancelReason === "expired_no_driver" && B.get(id).cancelledBy === "system-expiry" && B.get(id).expiredAt > 0 && B.get(id).cancelledAt === STAMP;
+  ok("Current, over 1 hour with nobody -> Cancelled (reason expired_no_driver)", cancelledNow("cur-old"));
+  ok("Advance, over 1 hour with nobody -> Cancelled", cancelledNow("adv-old"));
+  ok("Current Return, over 1 hour with nobody -> Cancelled", cancelledNow("ret-old"));
+  ok("Advance Return, over 1 hour with nobody -> Cancelled", cancelledNow("advret-old"));
+  ok("an old open booking that only has acceptedAt (its creation time) -> Cancelled", cancelledNow("legacy-accepted-at"));
+  ok("an old request that got quotes but no pick -> Cancelled, its quotes stay", cancelledNow("quoted-old") && col("bookingBids").has("quoted-old__9000000004"));
+  ok("NOTHING IS DELETED: every booking is still there and no delete was attempted", B.size === before && deletes.length === 0);
+  ok("the ring leftovers stay with their booking", col("ringDeliveries").has("cur-old_9000000003"));
+  ok("59 minutes old, a driver's accepted trip (Current and Advance), Completed / Cancelled history, no timestamp, a waiting offer, a fleet vehicle -> all untouched", JSON.stringify([...B.entries()].filter(([id]) => ["cur-new", "accepted", "accepted-adv", "done", "cancelled", "no-time", "offer-waiting", "fleet-taken"].includes(id))) === snapshot);
+  const again = JSON.stringify([...B.entries()]);
+  await fns.expireUnmatchedBookings(); // a second run changes nothing
+  ok("a second run changes nothing more", JSON.stringify([...B.entries()]) === again && deletes.length === 0);
   process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

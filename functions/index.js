@@ -3,8 +3,7 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const crypto = require("crypto");
 const { ringWeightText, formatScheduledFor } = require("./ringText");
-const { isUnmatchedExpired } = require("./unmatchedExpiry");
-const { deleteBookingsCascade } = require("./rideDelete");
+const { isUnmatchedExpired, expiryPatch } = require("./unmatchedExpiry");
 const { evaluateNewLoadDriver, RING_EXTRA_CATEGORIES } = require("./tripLock");
 const { planSixteenWheelerRepair, RIGHT_CAPACITY_KG } = require("./vehicleSpecRepair");
 const { planVehiclePhotoCleanup } = require("./vehiclePhotoCleanup");
@@ -566,33 +565,27 @@ async function escalateOneBooking(bookingId, load, tierIndex) {
   await Promise.all(sends.map((send) => send()));
 }
 
-// UNMATCHED BOOKINGS EXPIRE AFTER ONE HOUR (owner 2026-11-25): a Current / Advance booking (Return included) that nobody has taken within 1 hour of being
-// requested is deleted PERMANENTLY -- the one shared `bookings` document, so it disappears from the customer's, every driver's and Admin's screens at once.
-// The rule is `functions/unmatchedExpiry.js` (only `AwaitingDriver` with nobody on it, age known and >= 1 h); a trip somebody accepted is never touched. The ring's
-// own leftovers (`ringDeliveries`) go with it. Runs every 5 minutes; the first run also clears every old open request that is already over an hour old.
-exports.deleteUnmatchedBookings = onSchedule(
+// UNMATCHED BOOKINGS EXPIRE AFTER ONE HOUR -- CANCELLED, NEVER DELETED (owner 2026-12-24: "I want to remove the deletion of rides entirely"; before that, owner 2026-11-25, they were deleted):
+// a Current / Advance booking (Return included) that nobody has taken within 1 hour of being requested is marked Cancelled (`cancelReason: "expired_no_driver"`, `cancelledBy: "system-expiry"`),
+// so it leaves the customer's waiting screen, every driver's list, the ring and Admin's live groups at once but STAYS in `bookings` (Ride History, counts, the funnel). Its quotes and ring receipts
+// stay with it. The rule is `functions/unmatchedExpiry.js` (only `AwaitingDriver` with nobody on it, age known and >= 1 h); a trip somebody accepted is never touched. Runs every 5 minutes;
+// the first run after deploy also cancels every old open request that is already over an hour old. NOTHING in the system deletes a ride any more (firestore.rules refuse it too).
+exports.expireUnmatchedBookings = onSchedule(
   { schedule: "every 5 minutes", timeZone: "Asia/Kolkata", region: "asia-south1" },
   async () => {
     const snap = await db.collection("bookings").where("status", "==", "AwaitingDriver").get();
     if (snap.empty) return;
     const now = Date.now();
-    const expired = snap.docs.filter((d) => isUnmatchedExpired(d.data(), now)).slice(0, 300);
-    let deleted = 0;
-    for (const d of expired) {
-      try {
-        const rings = await db.collection("ringDeliveries").where("bookingId", "==", d.id).get();
-        const bids = await db.collection("bookingBids").where("bookingId", "==", d.id).get(); // BIDDING (owner 2026-12-15): the bids of a deleted request go with it
-        const batch = db.batch();
-        batch.delete(d.ref);
-        rings.docs.forEach((r) => batch.delete(r.ref));
-        bids.docs.forEach((r) => batch.delete(r.ref));
-        await batch.commit();
-        deleted += 1;
-      } catch (e) {
-        console.error("[deleteUnmatchedBookings]", d.id, e.message);
-      }
+    const expired = snap.docs.filter((d) => isUnmatchedExpired(d.data(), now)).slice(0, 400);
+    if (!expired.length) return;
+    try {
+      const batch = db.batch();
+      expired.forEach((d) => batch.update(d.ref, { ...expiryPatch(now), cancelledAt: FieldValue.serverTimestamp() }));
+      await batch.commit();
+      console.log(`[expireUnmatchedBookings] cancelled ${expired.length} booking(s) nobody took within 1 hour`);
+    } catch (e) {
+      console.error("[expireUnmatchedBookings]", e.message);
     }
-    if (deleted) console.log(`[deleteUnmatchedBookings] deleted ${deleted} booking(s) nobody took within 1 hour`);
   }
 );
 
@@ -1799,13 +1792,18 @@ exports.adminDeleteAccount = onCall({ region: "asia-south1", timeoutSeconds: 300
     const profileRef = db.collection(col).doc(mobile);
     const profile = await profileRef.get();
     const bookings = await db.collection("bookings").where(role === "driver" ? "driverMobile" : "customerMobile", "==", mobile).get();
-    let ridesDeleted = 0;
+    let ridesCancelled = 0;
     if (bookings.docs.some((x) => !["Completed", "Cancelled"].includes(String(x.data().status || "")))) {
       if (force !== true) return { ok: false, reason: "trip-running" };
-      // FORCE (owner 2026-11-25, fraud accounts: "be brutal"): Admin confirmed, so every ride of this person -- running, open, Advance, finished -- is deleted WITH what hangs off it
-      // (functions/rideDelete.js) before the account goes.
-      const r = await deleteBookingsCascade({ db, bucket: getStorage().bucket(), mode: "ids", ids: bookings.docs.map((x) => x.id) });
-      ridesDeleted = r.deleted;
+      // FORCE (owner 2026-11-25, fraud accounts: "be brutal"; CHANGED 2026-12-24 "remove the deletion of rides entirely"): Admin confirmed, so every UNFINISHED ride of this person (open, running,
+      // Advance) is CANCELLED -- kept in the records, never deleted -- before the account goes. Finished rides are untouched.
+      const open = bookings.docs.filter((x) => !["Completed", "Cancelled"].includes(String(x.data().status || "")));
+      for (let i = 0; i < open.length; i += 400) {
+        const batch = db.batch();
+        open.slice(i, i + 400).forEach((x) => batch.update(x.ref, { status: "Cancelled", cancelledAt: FieldValue.serverTimestamp(), cancelledBy: "admin-account-delete", cancelReason: "The account was deleted by Admin." }));
+        await batch.commit();
+      }
+      ridesCancelled = open.length;
     }
     let loginUser = null;
     try { loginUser = await getAuth().getUserByEmail(pinAuthEmail(mobile, role)); } catch (e) { if (e.code !== "auth/user-not-found") throw e; }
@@ -1834,30 +1832,13 @@ exports.adminDeleteAccount = onCall({ region: "asia-south1", timeoutSeconds: 300
       fv.docs.forEach((x) => { gone.push(x.ref); gone.push(db.collection("fleetVehiclePrivate").doc(x.id)); });
     }
     for (const ref of gone) { try { await ref.delete(); } catch (e) { console.error("[adminDeleteAccount] cleanup:", e.message); } }
-    return { ok: true, role, hadLogin: !!loginUser, removed: gone.length, ridesDeleted };
+    return { ok: true, role, hadLogin: !!loginUser, removed: gone.length, ridesCancelled };
   } catch (e) {
     console.error("[adminDeleteAccount] failed:", e.message);
     return { ok: false, reason: "error", message: String(e.message || "").slice(0, 200) };
   }
 });
 
-// DELETE RIDES EVERYWHERE (owner 2026-11-25): Admin-only. Deletes rides together with everything attached to them (pickup OTP, extras, ring receipts, uploaded bills, and -- when
-// every ride is wiped -- the "Booked" customer-activity tries) so nothing is left behind in Earnings / history / Storage. Logic and modes: functions/rideDelete.js.
-exports.adminDeleteBookings = onCall({ region: "asia-south1", timeoutSeconds: 540, memory: "512MiB" }, async (request) => {
-  if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
-  const { mode, ids } = request.data || {};
-  if (mode !== "all" && mode !== "finished" && mode !== "ids") throw new HttpsError("invalid-argument", "mode must be 'all', 'finished' or 'ids'.");
-  if (mode === "ids" && (!Array.isArray(ids) || !ids.length)) throw new HttpsError("invalid-argument", "mode 'ids' needs a list of booking ids.");
-  if (ids != null && (!Array.isArray(ids) || ids.length > 5000 || ids.some((x) => typeof x !== "string" || !x || x.length > 200))) throw new HttpsError("invalid-argument", "ids must be a list of booking ids.");
-  try {
-    const result = await deleteBookingsCascade({ db, bucket: getStorage().bucket(), mode, ids: ids || null });
-    console.log(`[adminDeleteBookings] mode=${mode}`, JSON.stringify(result));
-    return { ok: true, ...result };
-  } catch (e) {
-    console.error("[adminDeleteBookings] failed:", e.message);
-    return { ok: false, reason: "error", message: String(e.message || "").slice(0, 200) };
-  }
-});
 
 // ADMIN BOOKS ON BEHALF OF A CUSTOMER (owner 2026-11-12): Admin phones a driver; if the driver agrees, Admin presses Book. The trip is created ALREADY ASSIGNED to that
 // driver (status Ongoing, driver + vehicle filled in, pickup OTP made -- what the driver's own Accept would produce), so nobody else is rung and the ring code is not

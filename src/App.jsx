@@ -55,7 +55,7 @@ import { BidBox, BidWaiting, BidLostToast, BidsPanel } from "./BidUI.jsx";
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { RATE_TOOLS_ACTIVE } from "./rateTools.js";
 const NO_SAVED_RATES = []; // stable empty list handed to every fare consumer while the rate tools are in the background
-import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, sendTestRing, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress, adminDeleteBookings } from "./firebaseClient";
+import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, sendTestRing, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress } from "./firebaseClient";
 import { registerPlugin, Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { useBackHandler, runBackHandlers } from "./backButton.js";
@@ -12792,44 +12792,10 @@ export default function App() {
   // Trip history is just every booking that's been assigned to a driver —
   // no separate collection to keep in sync.
   const tripLog = bookings.filter((b) => b.driverName);
-  // Permanently deletes every finished (Completed/Cancelled) booking from
-  // Firestore -- explicit admin request to reclaim storage. Deliberately
-  // scoped to terminal statuses only: a booking still Ongoing/
-  // AwaitingDriver is a live trip, not history, and is never
-  // touched by this regardless of age. Since tripLog/DriverHistory/every
-  // customer's and driver's own Ride History tab all read this same
-  // bookings collection (see the comment above -- no separate history
-  // store), this clears all of them at once, not just AdminFinance's own
-  // Reports table.
-  // DELETE EVERY RIDE, ALL STATUSES (owner 2026-11-25: "delete every ride from the Booking list permanently"): unlike deleteAllRideHistory this also removes open requests and trips
-  // that are running right now. Admin's Danger Zone "Option 3" asks for the typed words DELETE EVERYTHING first; firestore.rules already let Admin delete any booking.
-  // DELETING A RIDE REMOVES IT EVERYWHERE (owner 2026-11-25): all three Danger Zone options go through the server (adminDeleteBookings -> functions/rideDelete.js), which deletes each ride
-  // together with its pickup OTP, extras, ring receipts and uploaded bills (and, for "every ride", the Booked customer-activity tries). Only when that function is not deployed yet
-  // (hosting before functions) does it fall back to deleting the booking documents from here; any other failure is thrown so the screen shows "try again".
-  const deleteRidesEverywhere = async (mode, ids, fallbackIds) => {
-    const res = await adminDeleteBookings({ mode, ...(ids ? { ids } : {}) });
-    if (res && res.ok) return;
-    // BRUTAL (owner 2026-11-25: "it didn't work ... be brutal about deletion"): whatever stopped the server (not deployed yet, a timeout, anything), the ride documents themselves are
-    // still deleted from here, so a ride can never refuse to go; the leftovers it would have cleaned (OTP, extras, receipts, bills) are orphans nothing reads. Only when this fails too
-    // is the real reason thrown, so the screen can show it.
-    try { await bulkDeleteDocs("bookings", fallbackIds); }
-    catch (e) { throw new Error(`${(res && (res.message || res.reason)) || "server"} / ${(e && e.message) || "delete failed"}`); }
-  };
-  const deleteRideIds = (ids) => deleteRidesEverywhere("ids", ids, ids);
-  const deleteEveryRide = () => deleteRidesEverywhere("all", null, bookings.map((b) => b.id));
-  const deleteAllRideHistory = () => {
-    const ids = bookings.filter((b) => b.status === "Completed" || b.status === "Cancelled").map((b) => b.id);
-    return deleteRidesEverywhere("finished", null, ids);
-  };
-  // Admin's "select what to delete" (owner 2026-11-11): only the picked ids, and only if they are still finished rides -- a live trip is never deleted, even if its id is passed in.
+  // RIDES ARE NEVER DELETED (owner 2026-12-24: "I want to remove the deletion of rides entirely"): the Admin Danger Zone, the per-ride Delete buttons, the `adminDeleteBookings` callable and
+  // the 1-hour auto-delete are gone; a request nobody takes within an hour is marked Cancelled (expireUnmatchedBookings), and firestore.rules refuse every booking delete.
   // Customer activity "Delete" (owner 2026-11-13): removes the given customerFlow sessions (tries) -- Admin only (firestore.rules: customerFlow delete = isAdmin).
   const deleteCustomerFlowSessions = (ids) => bulkDeleteDocs("customerFlow", (ids || []).filter(Boolean));
-  const deleteSelectedRides = (ids) => {
-    const finished = new Set(bookings.filter((b) => b.status === "Completed" || b.status === "Cancelled").map((b) => b.id));
-    const picked = (ids || []).filter((id) => finished.has(id));
-    if (!picked.length) return Promise.resolve();
-    return deleteRidesEverywhere("finished", picked, picked);
-  };
 
   // Money taps are guarded against a double tap (deep-clean 2026-11-02): the wallet/status the button reads only refreshes after
   // the Firestore round trip, so two quick taps used to take the bonus out twice (two withdrawals) or credit a recharge twice.
@@ -13244,17 +13210,12 @@ export default function App() {
   // callable removes the login, the profile and the activity (functions/index.js adminDeleteAccount); deleting only the profile document let the person's still-valid login
   // re-create a blank profile on the next open. A running trip refuses the delete.
   const deleteAccountFor = async (mobile, role) => {
-    let res = await adminDeleteAccount(mobile, role, true); // force: Admin already confirmed, so the person's unfinished rides are deleted too (owner 2026-11-25)
-    if (res?.reason === "trip-running") {
-      // a server that does not know "force" yet (functions not redeployed): delete this person's rides from here, then ask again
-      const mine = bookings.filter((b) => b.customerMobile === mobile || b.driverMobile === mobile).map((b) => b.id);
-      try { await bulkDeleteDocs("bookings", mine); res = await adminDeleteAccount(mobile, role, true); } catch (e) { console.error("[deleteAccountFor] rides", e); }
-    }
+    const res = await adminDeleteAccount(mobile, role, true); // force: Admin already confirmed, so the person's unfinished rides are CANCELLED (kept, never deleted; owner 2026-12-24)
     // loaded on demand: only Admin ever reaches this, and the customer / driver bundle must not carry Admin code
     const { showSwitchToast } = await import("./AdminSwitchRole.jsx");
     const who = role === "driver" ? { en: "Driver", hi: "ड्राइवर", mr: "ड्रायव्हर" } : { en: "Customer", hi: "कस्टमर", mr: "कस्टमर" };
     if (res?.ok) {
-      showSwitchToast(lang === "en" ? `${who.en} ${mobile} deleted everywhere (login + profile${res.ridesDeleted ? ` + ${res.ridesDeleted} ride(s)` : ""}).` : lang === "mr" ? `${who.mr} ${mobile} पूर्णपणे हटवला (लॉगिन + प्रोफाइल).` : `${who.hi} ${mobile} पूरी तरह हटा दिया गया (लॉगिन + प्रोफ़ाइल)।`, true);
+      showSwitchToast(lang === "en" ? `${who.en} ${mobile} deleted everywhere (login + profile${res.ridesCancelled ? ` + ${res.ridesCancelled} unfinished ride(s) cancelled` : ""}).` : lang === "mr" ? `${who.mr} ${mobile} पूर्णपणे हटवला (लॉगिन + प्रोफाइल).` : `${who.hi} ${mobile} पूरी तरह हटा दिया गया (लॉगिन + प्रोफ़ाइल)।`, true);
     } else if (res?.reason === "trip-running") {
       showSwitchToast(lang === "en" ? `Not deleted: ${mobile} has a trip running. Finish or cancel it first.` : lang === "mr" ? `हटवले नाही: ${mobile} ची ट्रिप सुरू आहे. आधी ती पूर्ण किंवा रद्द करा.` : `हटाया नहीं गया: ${mobile} की ट्रिप चल रही है। पहले उसे पूरा या रद्द करें।`, false);
     } else if (res?.reason === "not-found") {
@@ -13578,7 +13539,7 @@ export default function App() {
         {role === "admin" && adminAuth && (!isNativeApp || adminUnlocked) && (
           <div className="flex-1 overflow-y-auto">
             <Suspense fallback={<AdminLoadingFallback />}>
-              <AdminPanel deleteEveryRide={deleteEveryRide} fareRoutes={fareRoutes} deleteRideIds={deleteRideIds} flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} drivers={drivers} customers={allCustomers} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} bookings={bookings} tripLog={tripLog} deleteAllRideHistory={deleteAllRideHistory} deleteSelectedRides={deleteSelectedRides} toggleBlacklist={toggleBlacklist} deleteDriver={deleteDriver} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock}
+              <AdminPanel fareRoutes={fareRoutes} flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} drivers={drivers} customers={allCustomers} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} bookings={bookings} tripLog={tripLog} toggleBlacklist={toggleBlacklist} deleteDriver={deleteDriver} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock}
                 commissionPct={commissionPct} setCommissionPct={setCommissionPct} minWallet={minWallet} setMinWallet={setMinWallet}
                 returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} routeAverages={routeAverages}
                 dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre}

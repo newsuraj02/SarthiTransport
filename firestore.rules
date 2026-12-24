@@ -244,7 +244,9 @@ service cloud.firestore {
         || (resource.data.get('driverMobile', null) != null && isOwnPhone(resource.data.driverMobile)
             && !(resource.data.get('fareFlow', null) == 'agree' && resource.data.get('fareAgreedAt', null) == null
                  && request.resource.data.diff(resource.data).affectedKeys().hasAny(['loadingStartedAt', 'fare', 'agreedFare', 'fareAgreedAt', 'fareEnteredBy'])));
-      allow delete: if isAdmin();
+      // RIDES ARE NEVER DELETED (owner 2026-12-24: "I want to remove the deletion of rides entirely"): nobody -- not Admin, not a customer or driver -- may delete a booking from a client. An unmatched
+      // request is marked Cancelled by the server instead (expireUnmatchedBookings). The Admin SDK (owner scripts, the server) is not governed by these rules.
+      allow delete: if false;
     }
 
     // BIDDING (owner 2026-12-15): one document per driver per booking, written ONLY by the server (callables submitBid / withdrawBid / acceptBid, Admin SDK). Readable by the booking's own customer, by

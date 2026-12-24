@@ -38,7 +38,7 @@ export const furthestTry = (tries) => {
 
 // WHERE THE CUSTOMER IS (owner 2026-12-16: "place a tag to the customer where it reached like Entered Pickup, Entered Drop, Selected vehicle, Booked, Searching for Driver, OTP Screen, Ride Start ... do not keep the very basic Booked only").
 // Before the booking it is the furthest step of the try; once booked it is read from the real booking (`booking` = the booking that try turned into, or null).
-export const JOURNEY_BOOKING_EXPIRY_MS = 70 * 60 * 1000; // an unmatched request is deleted after 1 hour (deleteUnmatchedBookings), so a booked try with no booking left and this old had no driver
+export const JOURNEY_BOOKING_EXPIRY_MS = 70 * 60 * 1000; // OLD data only: before 2026-12-24 an unmatched request was deleted after 1 hour, so a booked try with no booking left and this old had no driver; since then it is Cancelled (expired_no_driver) and kept
 export function journeyStage(session, booking, now = Date.now()) {
   if (!session) return { key: "opened" };
   const booked = !!(session.booked || session.stage === "booked");
@@ -46,7 +46,7 @@ export function journeyStage(session, booking, now = Date.now()) {
   if (!booking) return { key: now - (Number(session.lastAt) || 0) > JOURNEY_BOOKING_EXPIRY_MS ? "expired" : "booked" };
   const st = String(booking.status || "");
   if (st === "Completed") return { key: "completed" };
-  if (st === "Cancelled") return { key: "cancelled" };
+  if (st === "Cancelled") return { key: booking.cancelReason === "expired_no_driver" ? "expired" : "cancelled" }; // an untaken request is now CANCELLED with this reason (never deleted, owner 2026-12-24)
   if (st === "Ongoing") {
     if (booking.loadingStartedAt) return { key: "ride_started" };
     if (booking.fareFlow === "agree" && !booking.fareAgreedAt) return { key: "agreeing_fare" };

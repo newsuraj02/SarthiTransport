@@ -1547,48 +1547,7 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
 // top-level tab. Same isToday/isFutureAdvance-based derivations and the
 // same RouteLine-based row rendering as before, just given a permanent
 // home instead of a tap-to-drill-down page.
-// DELETE RIDES RIGHT FROM THE BOOKINGS LISTS (owner 2026-11-25: "cant even delete the todays ride or advance ride at all ... be brutal"): a ride of ANY status -- today's, Advance, open, running --
-// can be deleted from where it is listed. ONE ride at a time (owner 2026-11-25: "just keep the delete individual button only" -- the per-list "Delete all N" buttons were removed); two taps (a confirm step), then the server removes the ride together
-// with what hangs off it (functions/rideDelete.js, mode "ids"); a failure shows its real reason.
-function DeleteRideControls({ ids, onDelete, lang }) {
-  const [step, setStep] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  if (!onDelete || !ids.length) return null;
-  const n = ids.length;
-  const go = async () => {
-    setBusy(true); setErr("");
-    try { await onDelete(ids); setStep(0); }
-    catch (e) { console.error("[deleteRides]", e); setErr(String((e && e.message) || e).slice(0, 160)); }
-    finally { setBusy(false); }
-  };
-  return (
-    <div data-delete-ride-controls="one" className="mt-1.5">
-      {step === 0 ? (
-        <button type="button" data-delete-ride-start onClick={() => setStep(1)} className="px-2.5 py-1 text-[11px] rounded-lg font-bold" style={{ color: C.safety, border: `1.5px solid ${C.safety}`, background: "#FFF1F1" }}>
-          {(lang === "en" ? "Delete this ride" : lang === "mr" ? "ही राइड डिलीट करा" : "यह राइड डिलीट करें")}
-        </button>
-      ) : (
-        <div className="rounded-lg p-2" style={{ border: `1.5px solid ${C.safety}`, background: "#FFF1F1" }}>
-          <p className="text-[11px] font-bold mb-1.5" style={{ color: C.safety }}>
-            {lang === "en" ? `Permanently delete ${n === 1 ? "this ride" : `${n} rides`} from everywhere (customer, driver, Admin, earnings)? It cannot be undone.`
-              : lang === "mr" ? `${n === 1 ? "ही राइड" : `${n} राइड`} सगळीकडून (ग्राहक, ड्रायव्हर, अ‍ॅडमिन, कमाई) कायमची डिलीट करायची? परत येणार नाही.`
-              : `${n === 1 ? "यह राइड" : `${n} राइड`} हर जगह से (ग्राहक, ड्राइवर, एडमिन, कमाई) हमेशा के लिए डिलीट करें? वापस नहीं आएगी।`}
-          </p>
-          {err && <p data-delete-ride-error className="text-[11px] font-bold mb-1.5" style={{ color: C.safety }}>{err}</p>}
-          <div className="flex gap-2">
-            <button type="button" disabled={busy} onClick={() => { setStep(0); setErr(""); }} className="flex-1 rounded-lg py-1.5 text-xs font-bold" style={{ background: C.bg, color: C.inkSoft, border: `1px solid ${C.line}` }}>{lang === "en" ? "No" : "नहीं"}</button>
-            <button type="button" data-delete-ride-confirm disabled={busy} onClick={go} className="flex-1 rounded-lg py-1.5 text-xs font-bold text-white" style={{ background: C.safety }}>
-              {busy ? (lang === "en" ? "Deleting…" : "डिलीट हो रहा है…") : (lang === "en" ? "Yes, delete" : lang === "mr" ? "हो, डिलीट करा" : "हाँ, डिलीट करें")}
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function AdminBookings({ flowSessions, deleteCustomerFlowSessions, bookings, tripLog, lang, drivers, fleetVehicles, fleetPrivate, fareTiers, adminRouteFares, dieselPricePerLitre, returnPct, deleteRideIds }) {
+function AdminBookings({ flowSessions, deleteCustomerFlowSessions, bookings, tripLog, lang, drivers, fleetVehicles, fleetPrivate, fareTiers, adminRouteFares, dieselPricePerLitre, returnPct }) {
   const [bookForCustomer, setBookForCustomer] = useState(null); // the prefill (from Customer activity) of the open "Book for this customer" sheet, or null
   const [customerActivityOpen, setCustomerActivityOpen] = useState(false);
   const [openLiveGroup, setOpenLiveGroup] = useState(null); // the ONE live group (Current / Current Return / Advance / Advance Return) whose list is open (owner 2026-11-23); null = all closed
@@ -1747,7 +1706,7 @@ function AdminBookings({ flowSessions, deleteCustomerFlowSessions, bookings, tri
               ) : (
                 <>
                   {s.note && <p data-ride-list-note className="text-[11px] font-semibold mb-2" style={{ color: C.inkSoft }}>{s.note}</p>}
-                  <SearchableList items={s.items} renderItem={(it) => (<div key={it.id}>{s.renderItem(it)}<DeleteRideControls ids={[it.id]} onDelete={deleteRideIds} lang={lang} /></div>)} textOf={bookingSearchText} lang={lang} />
+                  <SearchableList items={s.items} renderItem={(it) => (<div key={it.id}>{s.renderItem(it)}</div>)} textOf={bookingSearchText} lang={lang} />
                 </>
               )}
             </div>
@@ -4318,7 +4277,7 @@ function AdminSettings({ drivers, customers, bookings = [], latestVersionCode, s
   );
 }
 
-function AdminFinance({ commissionPct, setCommissionPct, bonusPct, setBonusPct, minWallet, setMinWallet, tripLog, bookings, deleteAllRideHistory, deleteEveryRide, deleteSelectedRides, expenses, expenseCategories, addExpense, addExpenseCategory, lang }) {
+function AdminFinance({ commissionPct, setCommissionPct, bonusPct, setBonusPct, minWallet, setMinWallet, tripLog, bookings, expenses, expenseCategories, addExpense, addExpenseCategory, lang }) {
   // Commission/Bonus/Min-wallet System Settings form -- moved here from
   // AdminSettings (see that component's own comment) with its own
   // independent draft/dirty/Save, same fields/validation/setters as
@@ -4353,86 +4312,6 @@ function AdminFinance({ commissionPct, setCommissionPct, bonusPct, setBonusPct, 
     const a = document.createElement("a");
     a.href = url; a.download = "commission-report.csv"; a.click();
     URL.revokeObjectURL(url);
-  };
-
-  // Permanently deletes every finished (Completed/Cancelled) booking from
-  // Firestore -- explicit admin request to reclaim storage. Typed
-  // confirmation ("DELETE", not just a tap) since this is irreversible and
-  // affects far more than this screen -- see deleteAllRideHistory's own
-  // comment in App.jsx: every customer's and driver's own Ride History tab
-  // reads this same collection, so this clears those too, not just here.
-  const CONFIRM_WORD = "DELETE";
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [confirmText, setConfirmText] = useState("");
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
-  const [justDeleted, setJustDeleted] = useState(0);
-  const deletableCount = (bookings || []).filter((b) => b.status === "Completed" || b.status === "Cancelled").length;
-  // OPTION 3 (owner 2026-11-25): EVERY ride of every status, including open requests and trips running right now. Its own typed words, so Option 2's DELETE can never trigger it.
-  const EVERY_WORD = "DELETE EVERYTHING";
-  const [everyOpen, setEveryOpen] = useState(false);
-  const [everyText, setEveryText] = useState("");
-  const [everyBusy, setEveryBusy] = useState(false);
-  const [everyError, setEveryError] = useState("");
-  const [everyDone, setEveryDone] = useState(0);
-  const everyTotal = (bookings || []).length;
-  const everyRunning = (bookings || []).filter((b) => b.status === "Ongoing").length;
-  const everyOpenReq = (bookings || []).filter((b) => b.status === "AwaitingDriver").length;
-  const runDeleteEvery = async () => {
-    setEveryBusy(true); setEveryError("");
-    try { await deleteEveryRide(); setEveryDone(everyTotal); setEveryOpen(false); setEveryText(""); }
-    catch (e) { console.error("[deleteEveryRide]", e); setEveryError((lang === "en" ? "Couldn't delete everything — please try again." : lang === "mr" ? "सर्व डिलीट होऊ शकले नाही — पुन्हा प्रयत्न करा." : "सब डिलीट नहीं हो सका — फिर कोशिश करें.") + " " + String((e && e.message) || "").slice(0, 160)); }
-    finally { setEveryBusy(false); }
-  };
-  const runDelete = async () => {
-    setDeleting(true);
-    setDeleteError("");
-    try {
-      await deleteAllRideHistory();
-      setJustDeleted(deletableCount);
-      setConfirmingDelete(false);
-      setConfirmText("");
-    } catch (e) {
-      console.error("[deleteAllRideHistory]", e);
-      setDeleteError((lang === "en" ? "Couldn't delete — please try again." : lang === "mr" ? "डिलीट होऊ शकले नाही — पुन्हा प्रयत्न करा." : "डिलीट नहीं हो सका — दोबारा कोशिश करें।") + " " + String((e && e.message) || "").slice(0, 160));
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  // OPTION 1 of the Danger Zone (owner 2026-11-11: "two options: 1st select what you want to erase or delete, 2nd delete the whole ride history"):
-  // pick finished rides one by one (or everything the Status / date filters show) and delete only those. Same blast radius as "delete all" for the rides picked
-  // (they vanish from every customer's and driver's Ride History too), so it needs the same typed DELETE. Only Completed / Cancelled rides are ever listed.
-  const [pickMode, setPickMode] = useState(false);
-  const [pickStatus, setPickStatus] = useState("all");
-  const [pickFrom, setPickFrom] = useState("");
-  const [pickTo, setPickTo] = useState("");
-  const [pickQuery, setPickQuery] = useState(""); // search bar (owner 2026-11-23): only when there are more than 20 finished rides; part of the filters, so only rides that match AND are ticked are deleted
-  const [picked, setPicked] = useState({});
-  const [pickConfirmText, setPickConfirmText] = useState("");
-  const [pickDeleting, setPickDeleting] = useState(false);
-  const [pickError, setPickError] = useState("");
-  const [pickJustDeleted, setPickJustDeleted] = useState(0);
-  const rideMs = (b) => { const c = b && b.createdAt; if (c && c.toMillis) return c.toMillis(); if (c && c.seconds) return c.seconds * 1000; return Number(c) || 0; };
-  const finishedRides = (bookings || []).filter((b) => b.status === "Completed" || b.status === "Cancelled").slice().sort((a, b) => rideMs(b) - rideMs(a));
-  const pickBar = needsListSearch(finishedRides.length);
-  const shownRides = finishedRides.filter((b) => (!pickBar || matchesQuery(pickQuery, bookingSearchText(b))) && (pickStatus === "all" || b.status === pickStatus) && (!pickFrom || (rideMs(b) && localDateKey(new Date(rideMs(b))) >= pickFrom)) && (!pickTo || (rideMs(b) && localDateKey(new Date(rideMs(b))) <= pickTo)));
-  const pickedIds = shownRides.filter((b) => picked[b.id]).map((b) => b.id);
-  const closePick = () => { setPickMode(false); setPicked({}); setPickConfirmText(""); setPickError(""); setPickStatus("all"); setPickFrom(""); setPickTo(""); setPickQuery(""); };
-  const runPickDelete = async () => {
-    if (pickedIds.length === 0) return;
-    setPickDeleting(true);
-    setPickError("");
-    try {
-      await deleteSelectedRides(pickedIds);
-      setPickJustDeleted(pickedIds.length);
-      closePick();
-    } catch (e) {
-      console.error("[deleteSelectedRides]", e);
-      setPickError(lang === "en" ? "Couldn't delete — please try again." : lang === "mr" ? "डिलीट होऊ शकले नाही — पुन्हा प्रयत्न करा." : "डिलीट नहीं हो सका — दोबारा कोशिश करें।");
-    } finally {
-      setPickDeleting(false);
-    }
   };
 
   return (
@@ -4525,169 +4404,6 @@ function AdminFinance({ commissionPct, setCommissionPct, bonusPct, setBonusPct, 
 
     <AdminExpenses expenses={expenses} expenseCategories={expenseCategories} addExpense={addExpense} addExpenseCategory={addExpenseCategory} lang={lang} />
 
-    {/* Separate card, deliberately set apart from the report above --
-        this is the one irreversible action on this whole screen. Typed
-        confirmation (CONFIRM_WORD) rather than a tap-to-confirm, since
-        the blast radius here is bigger than a single record: it also
-        clears Ride History for every customer and driver, not just this
-        table. */}
-    <div className="rounded-xl p-4 shadow-sm" style={{ background: C.paper, border: `1.5px solid ${C.safety}` }}>
-      <div className="text-sm font-bold mb-1 flex items-center gap-1.5" style={{ color: C.safety }}>
-        <AlertTriangle size={16} /> {lang === "en" ? "Danger Zone" : lang === "mr" ? "धोकादायक विभाग" : "खतरनाक क्षेत्र"}
-      </div>
-      <p className="text-[11px] font-semibold mb-3" style={{ color: C.inkSoft }}>
-        {lang === "en"
-          ? "Permanently deletes every finished (Completed/Cancelled) ride from the database, to free up storage. This also clears Ride History in every customer's and driver's own app — not just this report. Active/ongoing rides are never touched. This cannot be undone."
-          : lang === "mr"
-          ? "स्टोरेज मोकळी करण्यासाठी प्रत्येक पूर्ण झालेली (Completed/Cancelled) राइड डेटाबेसमधून कायमची डिलीट करते. यामुळे प्रत्येक कस्टमर आणि ड्रायव्हरच्या स्वतःच्या अ‍ॅपमधील Ride History देखील मिटेल — फक्त हा रिपोर्ट नाही. सुरू असलेल्या राइड्सना कधीही धक्का लागणार नाही. हे पूर्ववत करता येणार नाही."
-          : "स्टोरेज खाली करने के लिए हर पूरी हो चुकी (Completed/Cancelled) राइड को डेटाबेस से स्थायी रूप से डिलीट करता है। इससे हर कस्टमर और ड्राइवर के अपने ऐप में Ride History भी मिट जाएगी — सिर्फ यह रिपोर्ट नहीं। चल रही राइड्स को कभी नहीं छुआ जाएगा। इसे वापस नहीं किया जा सकता।"}
-      </p>
-      {justDeleted > 0 && (
-        <p className="text-xs font-bold mb-2" style={{ color: C.success }}>
-          {lang === "en" ? `Deleted ${justDeleted} ride record(s).` : lang === "mr" ? `${justDeleted} राइड रेकॉर्ड डिलीट केले.` : `${justDeleted} राइड रिकॉर्ड डिलीट किए गए।`}
-        </p>
-      )}
-      {pickJustDeleted > 0 && (
-        <p data-pick-deleted className="text-xs font-bold mb-2" style={{ color: C.success }}>
-          {lang === "en" ? `Deleted ${pickJustDeleted} selected ride record(s).` : lang === "mr" ? `निवडलेले ${pickJustDeleted} राइड रेकॉर्ड डिलीट केले.` : `चुने हुए ${pickJustDeleted} राइड रिकॉर्ड डिलीट किए गए।`}
-        </p>
-      )}
-      {!confirmingDelete && !pickMode && (
-        <button data-danger-option-select onClick={() => { setPickMode(true); setPickJustDeleted(0); setJustDeleted(0); }} disabled={deletableCount === 0}
-          className="w-full rounded-lg py-3 text-sm font-bold mb-2" style={{ background: C.paper, border: `1.5px solid ${deletableCount ? C.safety : C.line}`, color: deletableCount ? C.safety : C.inkSoft }}>
-          {lang === "en" ? "Option 1 · Select what to delete" : lang === "mr" ? "पर्याय 1 · काय डिलीट करायचे ते निवडा" : "विकल्प 1 · चुनें क्या डिलीट करना है"}
-        </button>
-      )}
-      {pickMode && (
-        <div data-danger-select-panel className="space-y-2 mb-2">
-          <div className="text-xs font-bold" style={{ color: C.safety }}>
-            {lang === "en" ? "Tick the rides to delete. Only finished (Completed / Cancelled) rides are listed." : lang === "mr" ? "डिलीट करायच्या राइड्सवर टिक करा. फक्त पूर्ण झालेल्या (Completed / Cancelled) राइड्स दिसतात." : "जिन राइड्स को डिलीट करना है उन पर टिक करें। सिर्फ़ पूरी हो चुकी (Completed / Cancelled) राइड्स दिखती हैं।"}
-          </div>
-          <div className="flex gap-1.5 flex-wrap">
-            {[["all", lang === "en" ? "All" : lang === "mr" ? "सर्व" : "सभी"], ["Completed", lang === "en" ? "Completed" : lang === "mr" ? "पूर्ण" : "पूरी हुई"], ["Cancelled", lang === "en" ? "Cancelled" : lang === "mr" ? "रद्द" : "रद्द"]].map(([k, label]) => (
-              <button key={k} type="button" data-pick-status={k} onClick={() => setPickStatus(k)} className="rounded-full px-3 py-1 text-[11px] font-bold"
-                style={{ background: pickStatus === k ? C.navy : C.bg, color: pickStatus === k ? "#FFFFFF" : C.inkSoft, border: `1px solid ${pickStatus === k ? C.navy : C.line}` }}>{label}</button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="text-[10px] font-bold" style={{ color: C.inkSoft }}>{lang === "en" ? "From date" : lang === "mr" ? "या तारखेपासून" : "इस तारीख से"}
-              <input type="date" data-pick-from value={pickFrom} max={pickTo || undefined} onChange={(e) => setPickFrom(e.target.value)} className="w-full rounded-lg px-2 py-1.5 text-xs font-semibold" style={{ border: `1.5px solid ${C.line}`, color: C.ink }} /></label>
-            <label className="text-[10px] font-bold" style={{ color: C.inkSoft }}>{lang === "en" ? "To date" : lang === "mr" ? "या तारखेपर्यंत" : "इस तारीख तक"}
-              <input type="date" data-pick-to value={pickTo} min={pickFrom || undefined} onChange={(e) => setPickTo(e.target.value)} className="w-full rounded-lg px-2 py-1.5 text-xs font-semibold" style={{ border: `1.5px solid ${C.line}`, color: C.ink }} /></label>
-          </div>
-          {pickBar && <ListSearchBox value={pickQuery} onChange={setPickQuery} lang={lang} shown={shownRides.length} total={finishedRides.length}
-            placeholder={lang === "en" ? "Search by customer, driver, pickup or drop..." : lang === "mr" ? "ग्राहक, ड्रायव्हर, पिकअप किंवा ड्रॉपने शोधा..." : "ग्राहक, ड्राइवर, पिकअप या ड्रॉप से खोजें..."} />}
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-[11px] font-bold" style={{ color: C.ink }}>{lang === "en" ? `${pickedIds.length} of ${shownRides.length} selected` : lang === "mr" ? `${shownRides.length} पैकी ${pickedIds.length} निवडले` : `${shownRides.length} में से ${pickedIds.length} चुने`}</div>
-            <div className="flex gap-1.5">
-              <button type="button" data-pick-all onClick={() => setPicked((p) => { const n = { ...p }; shownRides.forEach((b) => { n[b.id] = true; }); return n; })} className="rounded-lg px-2.5 py-1 text-[11px] font-bold" style={{ background: C.bg, color: C.ink, border: `1px solid ${C.line}` }}>{lang === "en" ? "Select all shown" : lang === "mr" ? "दिसणारे सर्व निवडा" : "दिख रहे सभी चुनें"}</button>
-              <button type="button" data-pick-none onClick={() => setPicked({})} className="rounded-lg px-2.5 py-1 text-[11px] font-bold" style={{ background: C.bg, color: C.inkSoft, border: `1px solid ${C.line}` }}>{lang === "en" ? "Clear" : lang === "mr" ? "काढा" : "हटाएँ"}</button>
-            </div>
-          </div>
-          <div className="rounded-lg overflow-y-auto" style={{ maxHeight: 288, border: `1px solid ${C.line}` }}>
-            {shownRides.length === 0 && <div className="p-3 text-xs font-semibold" style={{ color: C.inkSoft }}>{lang === "en" ? "No finished rides match these filters." : lang === "mr" ? "या फिल्टरशी जुळणारी कोणतीही पूर्ण राइड नाही." : "इन फ़िल्टर से कोई पूरी हुई राइड नहीं मिली।"}</div>}
-            {shownRides.map((b) => (
-              <label key={b.id} data-pick-row className="flex items-start gap-2 px-3 py-2 cursor-pointer" style={{ borderBottom: `1px solid ${C.line}`, background: picked[b.id] ? "#FEF2F2" : C.paper }}>
-                <input type="checkbox" data-pick-box checked={!!picked[b.id]} onChange={(e) => setPicked((p) => ({ ...p, [b.id]: e.target.checked }))} className="mt-0.5 shrink-0" style={{ width: 18, height: 18, accentColor: C.safety }} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{b.pickup} → {b.drop}</span>
-                  <span className="block text-[11px] font-semibold" style={{ color: C.inkSoft }}>{rideMs(b) ? localDateKey(new Date(rideMs(b))) : "—"} · {b.status === "Cancelled" ? (lang === "en" ? "Cancelled" : lang === "mr" ? "रद्द" : "रद्द") : (lang === "en" ? "Completed" : lang === "mr" ? "पूर्ण" : "पूरी हुई")}{b.customerName ? ` · ${b.customerName}` : ""}{b.driverName ? ` · ${b.driverName}` : ""}</span>
-                </span>
-                <span className="text-xs font-bold shrink-0" style={{ fontFamily: monoFont, color: C.ink }}>{b.fare != null ? fmt(b.fare) : ""}</span>
-              </label>
-            ))}
-          </div>
-          {pickedIds.length > 0 && (
-            <>
-              <p className="text-xs font-bold" style={{ color: C.safety }}>
-                {lang === "en" ? `This will permanently delete ${pickedIds.length} selected ride record(s). Type DELETE below to confirm.` : lang === "mr" ? `यामुळे निवडलेले ${pickedIds.length} राइड रेकॉर्ड कायमचे डिलीट होतील. पुष्टीसाठी खाली DELETE टाका.` : `इससे चुने हुए ${pickedIds.length} राइड रिकॉर्ड स्थायी रूप से डिलीट हो जाएंगे। पुष्टि के लिए नीचे DELETE टाइप करें।`}
-              </p>
-              <input data-pick-confirm value={pickConfirmText} onChange={(e) => setPickConfirmText(e.target.value)} placeholder={CONFIRM_WORD}
-                className="w-full rounded-lg px-3 py-2.5 text-sm font-bold outline-none" style={{ border: `1.5px solid ${C.safety}`, color: C.ink }} />
-            </>
-          )}
-          {pickError && <p className="text-xs font-bold" style={{ color: C.safety }}>{pickError}</p>}
-          <div className="flex gap-2">
-            <button type="button" onClick={closePick} disabled={pickDeleting} className="flex-1 rounded-lg py-2.5 text-sm font-bold" style={{ background: C.bg, color: C.inkSoft, border: `1px solid ${C.line}` }}>
-              {lang === "en" ? "Cancel" : lang === "mr" ? "रद्द करा" : "रद्द करें"}
-            </button>
-            <button type="button" data-pick-delete onClick={runPickDelete} disabled={pickedIds.length === 0 || pickConfirmText !== CONFIRM_WORD || pickDeleting}
-              className="flex-1 rounded-lg py-2.5 text-sm font-bold" style={{ background: pickedIds.length > 0 && pickConfirmText === CONFIRM_WORD ? C.safety : "#E2E8F0", color: pickedIds.length > 0 && pickConfirmText === CONFIRM_WORD ? "#FFFFFF" : C.inkSoft }}>
-              {pickDeleting ? (lang === "en" ? "Deleting…" : lang === "mr" ? "डिलीट होत आहे…" : "डिलीट हो रहा है…") : (lang === "en" ? `Delete selected (${pickedIds.length})` : lang === "mr" ? `निवडलेले डिलीट करा (${pickedIds.length})` : `चुने हुए डिलीट करें (${pickedIds.length})`)}
-            </button>
-          </div>
-        </div>
-      )}
-      {!confirmingDelete && !pickMode ? (
-        <button data-danger-option-all onClick={() => { setConfirmingDelete(true); setJustDeleted(0); setPickJustDeleted(0); }} disabled={deletableCount === 0}
-          className="w-full rounded-lg py-3 text-sm font-bold" style={{ background: deletableCount ? C.safety : "#E2E8F0", color: deletableCount ? "#FFFFFF" : C.inkSoft }}>
-          {lang === "en" ? `Option 2 · Delete whole ride history (${deletableCount})` : lang === "mr" ? `पर्याय 2 · संपूर्ण राइड हिस्टरी डिलीट करा (${deletableCount})` : `विकल्प 2 · पूरी राइड हिस्ट्री डिलीट करें (${deletableCount})`}
-        </button>
-      ) : pickMode ? null : (
-        <div className="space-y-2">
-          <p className="text-xs font-bold" style={{ color: C.safety }}>
-            {lang === "en"
-              ? `This will permanently delete ${deletableCount} ride record(s) right now. Type DELETE below to confirm.`
-              : lang === "mr"
-              ? `यामुळे आत्ताच ${deletableCount} राइड रेकॉर्ड कायमचे डिलीट होतील. पुष्टीसाठी खाली DELETE टाका.`
-              : `इससे अभी ${deletableCount} राइड रिकॉर्ड स्थायी रूप से डिलीट हो जाएंगे। पुष्टि के लिए नीचे DELETE टाइप करें।`}
-          </p>
-          <input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder={CONFIRM_WORD}
-            className="w-full rounded-lg px-3 py-2.5 text-sm font-bold outline-none" style={{ border: `1.5px solid ${C.safety}`, color: C.ink }} />
-          {deleteError && <p className="text-xs font-bold" style={{ color: C.safety }}>{deleteError}</p>}
-          <div className="flex gap-2">
-            <button onClick={() => { setConfirmingDelete(false); setConfirmText(""); setDeleteError(""); }} disabled={deleting}
-              className="flex-1 rounded-lg py-2.5 text-sm font-bold" style={{ background: C.bg, color: C.inkSoft, border: `1px solid ${C.line}` }}>
-              {lang === "en" ? "Cancel" : lang === "mr" ? "रद्द करा" : "रद्द करें"}
-            </button>
-            <button onClick={runDelete} disabled={confirmText !== CONFIRM_WORD || deleting}
-              className="flex-1 rounded-lg py-2.5 text-sm font-bold" style={{ background: confirmText === CONFIRM_WORD ? C.safety : "#E2E8F0", color: confirmText === CONFIRM_WORD ? "#FFFFFF" : C.inkSoft }}>
-              {deleting ? (lang === "en" ? "Deleting…" : lang === "mr" ? "डिलीट होत आहे…" : "डिलीट हो रहा है…") : (lang === "en" ? "Permanently Delete" : lang === "mr" ? "कायमचे डिलीट करा" : "स्थायी रूप से डिलीट करें")}
-            </button>
-          </div>
-        </div>
-      )}
-      {/* OPTION 3 -- every ride, every status (owner 2026-11-25) */}
-      <div data-danger-option-every className="mt-3 rounded-lg p-3" style={{ border: `2px solid ${C.safety}`, background: "#FFF1F1" }}>
-        {everyDone > 0 && (
-          <p className="text-xs font-bold mb-2" style={{ color: C.success }}>
-            {lang === "en" ? `Deleted ${everyDone} ride record(s), every status.` : lang === "mr" ? `${everyDone} राइड रेकॉर्ड डिलीट केले, सर्व स्थिती.` : `${everyDone} राइड रिकॉर्ड डिलीट किए, हर स्थिति के।`}
-          </p>
-        )}
-        {!everyOpen ? (
-          <button data-danger-every-start onClick={() => { setEveryOpen(true); setEveryDone(0); setEveryError(""); }} disabled={everyTotal === 0}
-            className="w-full rounded-lg py-3 text-sm font-bold" style={{ background: everyTotal ? C.safety : "#E2E8F0", color: everyTotal ? "#FFFFFF" : C.inkSoft }}>
-            {lang === "en" ? `Option 3 · Delete EVERY ride, all statuses (${everyTotal})` : lang === "mr" ? `पर्याय 3 · प्रत्येक राइड डिलीट करा, सर्व स्थिती (${everyTotal})` : `विकल्प 3 · हर राइड डिलीट करें, सभी स्थिति (${everyTotal})`}
-          </button>
-        ) : (
-          <div className="space-y-2">
-            <p className="text-xs font-extrabold" style={{ color: C.safety }}>
-              {lang === "en"
-                ? `This permanently deletes ALL ${everyTotal} ride record(s): ${everyRunning} trip(s) running RIGHT NOW (customer and driver lose them mid-journey), ${everyOpenReq} open request(s), and every Completed / Cancelled ride. Trip history, invoices, earnings and commission numbers all go to zero. Wallet balances stay. It cannot be undone.`
-                : lang === "mr"
-                ? `यामुळे सर्व ${everyTotal} राइड रेकॉर्ड कायमचे डिलीट होतात: आत्ता चालू असलेल्या ${everyRunning} ट्रिप (ग्राहक आणि ड्रायव्हर प्रवासातच गमावतात), ${everyOpenReq} खुल्या रिक्वेस्ट आणि प्रत्येक Completed / Cancelled राइड. ट्रिप हिस्टरी, इन्व्हॉइस, कमाई आणि कमिशन शून्य होते. वॉलेट शिल्लक तशीच राहते. हे परत येत नाही.`
-                : `इससे सभी ${everyTotal} राइड रिकॉर्ड स्थायी रूप से डिलीट हो जाते हैं: अभी चल रही ${everyRunning} ट्रिप (ग्राहक और ड्राइवर रास्ते में ही खो देते हैं), ${everyOpenReq} खुली रिक्वेस्ट और हर Completed / Cancelled राइड। ट्रिप हिस्ट्री, इनवॉइस, कमाई और कमीशन के आँकड़े शून्य हो जाते हैं। वॉलेट बैलेंस वैसा ही रहता है। इसे वापस नहीं लाया जा सकता।`}
-            </p>
-            <p className="text-xs font-bold" style={{ color: C.ink }}>
-              {lang === "en" ? `Type ${EVERY_WORD} below to confirm.` : lang === "mr" ? `पुष्टीसाठी खाली ${EVERY_WORD} टाका.` : `पुष्टि के लिए नीचे ${EVERY_WORD} लिखें।`}
-            </p>
-            <input data-danger-every-input value={everyText} onChange={(e) => setEveryText(e.target.value)} placeholder={EVERY_WORD}
-              className="w-full rounded-lg px-3 py-2.5 text-sm font-bold outline-none" style={{ border: `1.5px solid ${C.safety}`, color: C.ink }} />
-            {everyError && <p className="text-xs font-bold" style={{ color: C.safety }}>{everyError}</p>}
-            <div className="flex gap-2">
-              <button onClick={() => { setEveryOpen(false); setEveryText(""); setEveryError(""); }} disabled={everyBusy}
-                className="flex-1 rounded-lg py-2.5 text-sm font-bold" style={{ background: C.bg, color: C.inkSoft, border: `1px solid ${C.line}` }}>
-                {lang === "en" ? "Cancel" : lang === "mr" ? "रद्द करा" : "रद्द करें"}
-              </button>
-              <button data-danger-every-run onClick={runDeleteEvery} disabled={everyText !== EVERY_WORD || everyBusy}
-                className="flex-1 rounded-lg py-2.5 text-sm font-bold" style={{ background: everyText === EVERY_WORD ? C.safety : "#E2E8F0", color: everyText === EVERY_WORD ? "#FFFFFF" : C.inkSoft }}>
-                {everyBusy ? (lang === "en" ? "Deleting…" : lang === "mr" ? "डिलीट होत आहे…" : "डिलीट हो रहा है…") : (lang === "en" ? "Delete everything" : lang === "mr" ? "सर्व डिलीट करा" : "सब डिलीट करें")}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
     </div>
   );
 }
@@ -4938,7 +4654,7 @@ function AdminExpenses({ expenses, expenseCategories, addExpense, addExpenseCate
   );
 }
 
-export function AdminPanel({ fareRoutes, routeAverages, deleteEveryRide, deleteRideIds, toggleCustomerBlock, flowSessions, deleteCustomerFlowSessions, drivers, customers, updateDriverKyc, updateDriverVehicleSpec, bookings, tripLog, deleteAllRideHistory, deleteSelectedRides, toggleBlacklist, deleteDriver, deleteCustomer, commissionPct, setCommissionPct, minWallet, setMinWallet, returnPct, setReturnPct, marketAdjustPct, setMarketAdjustPct, agreedFareMode, setAgreedFareMode, bonusPct, setBonusPct, latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, fareTiers, lang, onLogout, withdrawals, approveWithdrawal, rechargeRequests, approveRecharge, rejectRecharge, vehicleTypes, addVehicleType, expenses, expenseCategories, addExpense, addExpenseCategory, adminNotifications, deleteAdminNotification, bugs, setBugStatus, addBug, routeFares, adminRouteFares, adminRouteFaresError, systemHealth, dieselPricePerLitre, setDieselPricePerLitre, fleetVehicles, fleetPrivate, setFleetKyc }) {
+export function AdminPanel({ fareRoutes, routeAverages, toggleCustomerBlock, flowSessions, deleteCustomerFlowSessions, drivers, customers, updateDriverKyc, updateDriverVehicleSpec, bookings, tripLog, toggleBlacklist, deleteDriver, deleteCustomer, commissionPct, setCommissionPct, minWallet, setMinWallet, returnPct, setReturnPct, marketAdjustPct, setMarketAdjustPct, agreedFareMode, setAgreedFareMode, bonusPct, setBonusPct, latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, fareTiers, lang, onLogout, withdrawals, approveWithdrawal, rechargeRequests, approveRecharge, rejectRecharge, vehicleTypes, addVehicleType, expenses, expenseCategories, addExpense, addExpenseCategory, adminNotifications, deleteAdminNotification, bugs, setBugStatus, addBug, routeFares, adminRouteFares, adminRouteFaresError, systemHealth, dieselPricePerLitre, setDieselPricePerLitre, fleetVehicles, fleetPrivate, setFleetKyc }) {
   const [tab, setTab] = useState("fleet");
   useBackHandler(tab !== "fleet", () => setTab("fleet"), 0); // Android Back from any Admin tab = the Live Dashboard
   // Launcher-icon number (owner 2026-11-25): pending withdrawal / recharge requests + drivers waiting for KYC approval + live bookings. Needs the native badge plugin.
@@ -4976,7 +4692,7 @@ export function AdminPanel({ fareRoutes, routeAverages, deleteEveryRide, deleteR
         ))}
       </div>
       {tab === "fleet" && <AdminFleet drivers={drivers} customers={customers} bookings={bookings} tripLog={tripLog} expenses={expenses} minWallet={minWallet} lang={lang} onNavigate={setTab} onLogout={onLogout} toggleBlacklist={toggleBlacklist} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} vehicleTypes={vehicleTypes} addVehicleType={addVehicleType} bugs={bugs} systemHealth={systemHealth} />}
-      {tab === "bookings" && <AdminBookings flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} bookings={bookings} tripLog={tripLog} lang={lang} drivers={drivers} fleetVehicles={fleetVehicles} fleetPrivate={fleetPrivate} fareTiers={fareTiers} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} returnPct={returnPct} deleteRideIds={deleteRideIds} />}
+      {tab === "bookings" && <AdminBookings flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} bookings={bookings} tripLog={tripLog} lang={lang} drivers={drivers} fleetVehicles={fleetVehicles} fleetPrivate={fleetPrivate} fareTiers={fareTiers} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} returnPct={returnPct} />}
       {tab === "drivers" && (showTransporters
         ? (<div data-transporters-screen className="p-4">
             <button onClick={() => setShowTransporters(false)} aria-label={lang === "en" ? "Back" : lang === "mr" ? "मागे" : "वापस"} className="flex items-center gap-1 mb-1 p-3 rounded-full shadow-sm" style={{ background: C.marigold, color: "#000000", border: `1.5px solid ${C.marigoldDeep}` }}>
@@ -4989,7 +4705,7 @@ export function AdminPanel({ fareRoutes, routeAverages, deleteEveryRide, deleteR
               <Truck size={16} /> {lang === "en" ? "All Transporters" : lang === "mr" ? "सर्व ट्रान्सपोर्टर" : "सभी ट्रांसपोर्टर"} ({groupTransporters(fleetVehicles).length})
             </button>} />)}
       {tab === "customers" && <AdminCustomers customers={customers} bookings={bookings} lang={lang} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock} />}
-      {tab === "finance" && <><AdminMoneyRequests withdrawals={withdrawals} approveWithdrawal={approveWithdrawal} rechargeRequests={rechargeRequests} approveRecharge={approveRecharge} rejectRecharge={rejectRecharge} lang={lang} /><AdminFinance commissionPct={commissionPct} setCommissionPct={setCommissionPct} bonusPct={bonusPct} setBonusPct={setBonusPct} minWallet={minWallet} setMinWallet={setMinWallet} tripLog={tripLog} bookings={bookings} deleteAllRideHistory={deleteAllRideHistory} deleteSelectedRides={deleteSelectedRides} deleteEveryRide={deleteEveryRide} expenses={expenses} expenseCategories={expenseCategories} addExpense={addExpense} addExpenseCategory={addExpenseCategory} lang={lang} /></>}
+      {tab === "finance" && <><AdminMoneyRequests withdrawals={withdrawals} approveWithdrawal={approveWithdrawal} rechargeRequests={rechargeRequests} approveRecharge={approveRecharge} rejectRecharge={rejectRecharge} lang={lang} /><AdminFinance commissionPct={commissionPct} setCommissionPct={setCommissionPct} bonusPct={bonusPct} setBonusPct={setBonusPct} minWallet={minWallet} setMinWallet={setMinWallet} tripLog={tripLog} bookings={bookings} expenses={expenses} expenseCategories={expenseCategories} addExpense={addExpense} addExpenseCategory={addExpenseCategory} lang={lang} /></>}
       {tab === "rates" && <AdminRatesDiesel fareRoutes={fareRoutes} routeAverages={routeAverages} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} routeFares={routeFares} adminRouteFares={adminRouteFares} adminRouteFaresError={adminRouteFaresError} fareTiers={fareTiers} drivers={drivers} returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} lang={lang} dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre} />}
       {tab === "changelog" && <AdminBugTracker bugs={bugs} setBugStatus={setBugStatus} addBug={addBug} lang={lang} />}
       {tab === "notify" && <AdminNotify drivers={drivers} customers={customers} adminNotifications={adminNotifications} deleteAdminNotification={deleteAdminNotification} lang={lang} />}

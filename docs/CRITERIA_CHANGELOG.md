@@ -1511,3 +1511,8 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-24 -- funnel30Days.js: diagnostics section (read-only script)
 - changed (1): code:scripts/funnel30Days.js
+
+## 2026-12-24 -- No ride is ever deleted (owner 2026-12-24): expireUnmatchedBookings cancels instead of deleting, adminDeleteBookings + rideDelete.js + Danger Zone + per-ride Delete removed, adminDeleteAccount cancels unfinished rides, firestore.rules bookings delete = false
+- changed (18): fn:adminDeleteAccount, file:firestore.rules, file:src/firebaseClient.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:firestore.rules, code:functions/index.js#other, code:functions/index.js#fn:adminDeleteAccount, code:functions/unmatchedExpiry.js, code:scripts/serverTests/unmatchedExpiry.cjs, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminBookings, code:src/AdminPanel.jsx#AdminFinance, code:src/AdminPanel.jsx#AdminPanel, code:src/App.jsx#imports, code:src/App.jsx#App, code:src/customerFlow.js#JOURNEY_BOOKING_EXPIRY_MS, code:src/customerFlow.js#journeyStage
+- added (3): fn:expireUnmatchedBookings, code:functions/index.js#fn:expireUnmatchedBookings, code:scripts/rulesTest/noRideDelete.mjs
+- removed (8): fn:deleteUnmatchedBookings, fn:adminDeleteBookings, code:functions/index.js#fn:deleteUnmatchedBookings, code:functions/index.js#fn:adminDeleteBookings, code:functions/rideDelete.js, code:scripts/serverTests/rideDelete.cjs, code:src/AdminPanel.jsx#DeleteRideControls, code:src/firebaseClient.js#adminDeleteBookings

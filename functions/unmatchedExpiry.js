@@ -1,5 +1,5 @@
 /**
- * UNMATCHED BOOKINGS EXPIRE AFTER ONE HOUR (owner 2026-11-25: "if a certain Current and Advance booking (Return included) has not received a ride for 1 hour,
+ * UNMATCHED BOOKINGS EXPIRE AFTER ONE HOUR -- THEY ARE NOW CANCELLED, NOT DELETED (owner 2026-12-24); the rule below is unchanged. Original ask (owner 2026-11-25: "if a certain Current and Advance booking (Return included) has not received a ride for 1 hour,
  * then that trip is deleted permanently throughout the app (Admin, Driver and Customer)").
  *
  * "Has not received a ride" = still `AwaitingDriver` with nobody on it (no driver assigned, no driver's offer waiting). Current, Current Return, Advance and
@@ -29,4 +29,12 @@ function isUnmatchedExpired(b, nowMs = Date.now()) {
   return nowMs - created >= UNMATCHED_EXPIRY_MS;
 }
 
-module.exports = { UNMATCHED_EXPIRY_MS, isUnmatchedExpired, bookingCreatedMs };
+// WHAT HAPPENS TO AN EXPIRED REQUEST (owner 2026-12-24: "remove the deletion of rides entirely"; REPLACES the 2026-11-25 permanent delete): it is NOT deleted, it is marked Cancelled with
+// this reason, so it leaves every live screen (customer waiting screen, driver load list, ring, Admin live groups) but stays in the records, the counts and Ride History.
+// `cancelledAt` is stamped by the caller with the server clock. Nothing is deleted: the request's quotes (bookingBids) and ring receipts stay with it.
+const EXPIRED_CANCEL_REASON = "expired_no_driver";
+function expiryPatch(nowMs = Date.now()) {
+  return { status: "Cancelled", cancelledBy: "system-expiry", cancelReason: EXPIRED_CANCEL_REASON, expiredAt: nowMs };
+}
+
+module.exports = { UNMATCHED_EXPIRY_MS, isUnmatchedExpired, bookingCreatedMs, expiryPatch, EXPIRED_CANCEL_REASON };
