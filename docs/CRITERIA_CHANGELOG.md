@@ -1531,3 +1531,8 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-25 -- Terms, Privacy and delete-data text brought in line with the app (no commission, bidding fares, OTP, rides kept); owner 2026-12-25 Apply legal draft. Static pages only
 - changed (9): code:CLAUDE.md, code:docs/LEGAL_WORDING_DRAFT.md, code:docs/SYSTEM_CONTRACTS.md, code:meta-pages/delete-data.html, code:meta-pages/terms.html, code:public/delete-data.html, code:public/privacy.html, code:public/terms.html, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-25 -- Admin call note box removed (owner 2026-12-25)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/adminCallLogic.js
+- added (1): code:src/adminCallLog.jsx
+- removed (12): code:src/adminCallLog.jsx#imports, code:src/adminCallLog.jsx#rows, code:src/adminCallLog.jsx#unsubscribe, code:src/adminCallLog.jsx#listeners, code:src/adminCallLog.jsx#ensureSubscription, code:src/adminCallLog.jsx#useAdminCallLog, code:src/adminCallLog.jsx#logAdminCall, code:src/adminCallLog.jsx#saveAdminCallNote, code:src/adminCallLog.jsx#NOTE_T, code:src/adminCallLog.jsx#CallNote, code:src/adminCallLog.jsx#CallChip, code:src/adminCallLog.jsx#CallChipLine

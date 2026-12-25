@@ -27,20 +27,6 @@ export function nextCallEntry(prev, { role, mobile, name }, now = Date.now()) {
   };
 }
 
-// ADMIN NOTE (owner 2026-12-24: "add a note box to type in the remarks for each"): free text Admin types after a call ("will open the app tomorrow", "phone off").
-// Kept on the SAME adminCallLog entry (field `note` + `noteAt`), so a call tap (nextCallEntry) never erases it. At most NOTE_MAX characters; empty text clears the note.
-export const NOTE_MAX = 300;
-export const cleanNote = (text) => String(text == null ? "" : text).replace(/\s+/g, " ").trim().slice(0, NOTE_MAX);
-export function noteEntry({ role, mobile, name }, text, now = Date.now()) {
-  return {
-    role: role === "customer" ? "customer" : "driver",
-    mobile: String(mobile || "").replace(/\D/g, "").slice(-10),
-    name: String(name || "").slice(0, 60),
-    note: cleanNote(text),
-    noteAt: now,
-  };
-}
-
 // What a row should say about a stored entry. null = never called.
 export function callStatus(entry, now = Date.now()) {
   if (!entry || !(Number(entry.lastCallAt) > 0)) return null;

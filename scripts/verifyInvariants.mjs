@@ -846,14 +846,9 @@ const checks = [
     const store = lg.includes('subscribeCollection("adminCallLog"') && lg.includes('mergeDoc("adminCallLog", id, entry).catch(') && lg.includes("try {") && lg.includes('console.error("[adminCallLog]", e)');
     const rr = rules.slice(rules.indexOf("match /adminCallLog/{id} {")); const blkR = rr.slice(0, rr.indexOf("\n    }") + 6);
     const ruleOk = /allow read, create, update, delete: if isAdmin\(\);/.test(blkR) && !blkR.includes("isSignedIn");
-    // ADMIN NOTE (owner 2026-12-24, "add a note box to type in the remarks for each"): one remark per person on the SAME adminCallLog entry; a call tap never erases it; cleaned + capped; empty clears.
-    const nE = L.noteEntry(who, "  will open   the app\n tomorrow  ", t0);
-    const long = L.cleanNote("x".repeat(500)), clear = L.noteEntry(who, "   ", t0);
-    const noteLogic = L.NOTE_MAX === 300 && nE.note === "will open the app tomorrow" && nE.noteAt === t0 && nE.mobile === "9876543210" && nE.role === "driver" && long.length === 300 && clear.note === "" && L.cleanNote(null) === ""
-      && !("note" in L.nextCallEntry({ ...e1, note: "keep me" }, who, t0 + H)) && L.callStatus({ note: "only a note", role: "driver" }, t0) === null;
-    const nUi = lg.includes("saveAdminCallNote") && lg.includes('mergeDoc("adminCallLog", id, entry)') && lg.includes("data-call-note-input") && lg.includes("data-call-note-save") && lg.includes("data-call-note-text") && lg.includes("maxLength={NOTE_MAX}")
-      && lg.includes("rows = { ...rows, [id]: { ...rows[id], id, ...entry } }") && a.includes('<CallChip role="driver" mobile={d.mobile} name={d.name} lang={lang} />') && a.includes('<CallChip role="customer" mobile={c.mobile} name={c.name} lang={lang} />');
-    return counts && cool && ids && txt && wired && store && ruleOk && noteLogic && nUi;
+    // NOTE BOX REMOVED (owner 2026-12-25: "Remove the note box from Customer and Driver"): no remark box, no note logic; a call tap still logs only the call.
+    const noNote = !/CallNote|saveAdminCallNote|noteEntry|cleanNote|NOTE_MAX|data-call-note/.test(lg + read("src/adminCallLogic.js") + a) && !("note" in L.nextCallEntry(e1, who, t0 + H));
+    return counts && cool && ids && txt && wired && store && ruleOk && noNote;
   }],
 
   ["ONE-TIME WHATSAPP OPT-IN PROMPT -- BUILT 2026-12-18, NOT MOUNTED SINCE 2026-12-21 (owner: default yes, 'I do not want the opinion of the user'; the file stays, unused): a logged-in customer / driver who has not agreed and was not asked yet gets ONE bottom sheet (src/WhatsappOptInPrompt.jsx, mounted once in App(), no frozen screen edited); nothing is pre-ticked; Yes saves whatsappOptIn true + whatsappOptInAt, Not now / Android Back saves whatsappOptIn false + whatsappOptInAskedAt so it never returns; saved by patchDoc of those fields only (never a whole-document write); the server rule is now default YES (see the WHATSAPP OPT-IN IS TICKED BY DEFAULT invariant); text in en / hi / mr; no 'no promotion' promise", () => {
