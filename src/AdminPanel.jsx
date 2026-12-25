@@ -42,7 +42,7 @@ import {
   describeAdminRateSaveError,
   syncRouteDistance, formatTripKm, fareKmText, formatKgLabel, bookingCategoryText, vehicleCategoryText, customerListCategoryOptions, vehicleTypeKeyForName, findExactAdminRoute, findFareTier, fmt, genId, geocodeAddress,
   suggestPerTonRate, tonRouteTotal, clampTonsToCapacity, routeFixedRate, categoryLoadCapacityKg,
-  getRouteScaleRatio, getAdminRouteOverride, buildRouteFareTable, categoryRouteFare, customerCategoriesForTier, customerListCategoryName, customerListCategoryLabel, customerListCategoryCount, categoryTopTier, gpsStatus, marketAdjustFactor, clampMarketAdjustPct, MARKET_ADJUST_MIN_PCT, MARKET_ADJUST_MAX_PCT, MARKET_ADJUST_STEP_PCT, greetingWord, haversineKm, installedDrivers, zoneFor,
+  getRouteScaleRatio, getAdminRouteOverride, buildRouteFareTable, categoryRouteFare, customerCategoriesForTier, customerListCategoryName, customerListCategoryLabel, customerListCategoryCount, driverCategoryIndex, categoryTopTier, gpsStatus, marketAdjustFactor, clampMarketAdjustPct, MARKET_ADJUST_MIN_PCT, MARKET_ADJUST_MAX_PCT, MARKET_ADJUST_STEP_PCT, greetingWord, haversineKm, installedDrivers, zoneFor,
   isFutureAdvance, isLikelyUninstalled, localDateKey, getDriverKycMissing,
   monoFont, normalizeRouteText, pad2, partitionDriversByInstallStatus, partitionDriversByInstallAndKyc, kycProblemText, isDriverKycComplete, driverKycBucket, driverDutyBucket,
   sanitizeForDocId, usePersistedState, uploadPhoto, KycDocThumb,
@@ -3294,6 +3294,8 @@ function AdminMoneyRequests({ withdrawals, approveWithdrawal, rechargeRequests, 
 // Merged so every action for a given driver lives on that driver's own
 // row here, instead of admin having to jump between two different
 // screens to finish reviewing one signup.
+// Pimpri-Chinchwad (PCMC) centre -- the same coordinates the app's own "पुणे महानगर" city centre uses (src/App.jsx CITIES). Only orders the Admin "Vehicle category" lists.
+const PCMC_CENTER = { lat: 18.6298, lng: 73.7997 };
 function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverVehicleSpec, updateDriverKyc, vehicleTypes, addVehicleType, minWallet, lang, topExtra = null }) {
   const [q, setQ] = useState("");
   const [expandedId, setExpandedId] = useState(null);
@@ -3354,8 +3356,10 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   // toggle at the top (GPS On/Off, KYC Complete/Incomplete, Status On Duty/Off Duty) and the list of the selected side below it.
   // Same lists as before (gpsOn/gpsOff, complete/incomplete, online/offDuty, lowWallet).
   const [boxPick, setBoxPick] = useState({ gps: "on", kyc: "incomplete", status: "on" });
-  const [openBox, setOpenBox] = useState(null); // null = the boxes screen | gps | kyc | status | wallet | all
+  const [openBox, setOpenBox] = useState(null); // null = the boxes screen | gps | kyc | status | wallet | notoken | category | all
   useBackHandler(!!openBox, () => setOpenBox(null), 10);
+  // Vehicle category screen (owner 2026-12-25): which category dropdown is open -- ONE at a time (the key is the category index, -1 = no vehicle weight).
+  const [openCat, setOpenCat] = useState(null);
   // "Called this round" tracking for every driver card's Call button (see
   // renderRow) -- same round-robin pattern as detailPages.uninstalled in
   // AdminFleet (owner request, 2026-10-25): tapping Call disables that
@@ -3418,6 +3422,17 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   // No push token (owner 2026-12-18, "implement 1 and 6"): Approved, not-blocked drivers whose profile has NO fcmToken. The ring cannot push them; since 2026-12-18 it rings them through the
   // app's own live watch instead (functions/index.js), which only works while they are logged in -- so this list is the phone-call list to get them to open the app / allow notifications.
   const noTokenSection = bySection(totalInstalled.filter((d) => d.kyc === "Approved" && !d.blacklisted && !d.fcmToken));
+  // Vehicle category (owner 2026-12-25: "category wise all the vehicles are listed in a dropdown ... arrange them in order of closest to PCMC then Pune first"): every installed driver filed under the
+  // customer-list category of the weight he entered (light -> heavy, a driver with no weight last); inside a category the NEAREST to Pimpri-Chinchwad (PCMC) comes first, so PCMC drivers lead and the
+  // rest of Pune follows; a driver with no known location is last. Distance = his LAST KNOWN location, however old (the same one the customer list and the ring use).
+  const pcmcKm = (d) => { const l = d.lastKnownLocation; return l && l.lat != null && l.lng != null ? haversineKm(PCMC_CENTER.lat, PCMC_CENTER.lng, l.lat, l.lng) : Infinity; };
+  const categoryGroups = (() => {
+    const map = new Map();
+    for (const d of totalInstalled) { const i = driverCategoryIndex(d); if (!map.has(i)) map.set(i, []); map.get(i).push(d); }
+    return [...map.entries()]
+      .map(([index, list]) => ({ index, list: [...list].sort((a, b) => (pcmcKm(a) - pcmcKm(b)) || String(a.name || "").localeCompare(String(b.name || ""))) }))
+      .sort((a, b) => (a.index === -1) - (b.index === -1) || a.index - b.index);
+  })();
   const onlineSection = bySection(totalInstalled.filter((d) => driverDutyBucket(d) === "on"));
   const offDutySection = bySection(totalInstalled.filter((d) => driverDutyBucket(d) === "off"));
   // Scoped to totalInstalled, same as the 4 sections above -- only active,
@@ -3617,6 +3632,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
       { v: "off", label: L3("Off Duty", "ऑफ ड्युटी", "ऑफ ड्यूटी"), list: offDutySection, color: C.inkSoft }] },
     { key: "wallet", title: L3("Low wallet", "कमी वॉलेट", "कम वॉलेट"), list: lowWalletSection },
     { key: "notoken", title: L3("No push token", "पुश टोकन नाही", "पुश टोकन नहीं"), list: noTokenSection, sub: L3("Approved, can't be pushed", "मंजूर, पुश जात नाही", "मंज़ूर, पुश नहीं जाता"), note: L3("These drivers have no notification token, so the ring cannot push them. Call them: ask them to open the app, log in and allow notifications.", "यांच्याकडे नोटिफिकेशन टोकन नाही, म्हणून रिंग पुश करू शकत नाही. त्यांना फोन करा: अ‍ॅप उघडून लॉगिन करायला आणि नोटिफिकेशन परवानगी द्यायला सांगा.", "इन ड्राइवरों के पास नोटिफिकेशन टोकन नहीं है, इसलिए रिंग पुश नहीं भेज सकती। इन्हें फोन करें: ऐप खोलकर लॉगिन करने और नोटिफिकेशन की अनुमति देने को कहें.") },
+    { key: "category", title: L3("Vehicle category", "वाहन श्रेणी", "गाड़ी श्रेणी"), list: totalInstalled, color: C.navy, sub: L3("Drivers by vehicle, nearest PCMC first", "वाहनानुसार ड्रायव्हर, PCMC जवळचे आधी", "गाड़ी के हिसाब से ड्राइवर, PCMC के पास वाले पहले") },
   ];
   const openDef = driverBoxes.find((b) => b.key === openBox);
   const openOpt = openDef?.opts?.find((o) => o.v === boxPick[openBox]);
@@ -3645,11 +3661,46 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
             })}
           </div>
         )}
+        {openBox === "category" ? (
+          <div data-category-screen className="space-y-2">
+            {categoryGroups.length === 0 && <p className="text-xs text-center py-10" style={{ color: C.inkSoft }}>{L3("No driver here.", "इथे कोणताही ड्रायव्हर नाही.", "यहां कोई ड्राइवर नहीं है।")}</p>}
+            {categoryGroups.map((g) => {
+              const open = openCat === g.index;
+              const title = g.index === -1 ? L3("No vehicle weight", "गाडीचे वजन नाही", "गाड़ी का वज़न नहीं") : `${customerListCategoryName(g.index, lang)} \u00b7 ${customerListCategoryLabel(g.index, lang)}`;
+              return (
+                <div key={g.index} data-category-group={g.index} className="rounded-xl overflow-hidden" style={{ border: `2px solid ${open ? C.navy : C.line}`, background: C.paper }}>
+                  <button type="button" aria-expanded={open} data-category-toggle onClick={() => setOpenCat(open ? null : g.index)} className="w-full flex items-center gap-2 px-3 py-3 text-left">
+                    <span className="flex-1 min-w-0 text-sm font-extrabold break-words" style={{ color: C.ink }}>{title}</span>
+                    <span className="shrink-0 text-xs font-extrabold px-2.5 py-1 rounded-full text-white" style={{ background: C.navy }}>{g.list.length}</span>
+                    <ChevronDown size={18} color={C.inkSoft} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
+                  </button>
+                  {open && (
+                    <div data-category-list className="px-2 pb-2">
+                      <SearchableList items={g.list} textOf={personSearchText} lang={lang} className="space-y-2"
+                        renderItem={(d, i) => {
+                          const km = pcmcKm(d);
+                          return (
+                            <div key={d.id}>
+                              <div data-pcmc-distance className="text-[10px] font-bold px-1 mb-0.5" style={{ color: C.inkSoft }}>
+                                {km === Infinity ? L3("Location not known", "लोकेशन माहीत नाही", "लोकेशन पता नहीं") : `${km < 1 ? "<1" : Math.round(km)} ${L3("km from PCMC", "किमी PCMC पासून", "किमी PCMC से")}`}
+                              </div>
+                              {renderRow(d, i)}
+                            </div>
+                          );
+                        }} />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
         <div className="space-y-2">
           {shownList.length === 0
             ? <p className="text-xs text-center py-10" style={{ color: C.inkSoft }}>{L3("No driver here.", "इथे कोणताही ड्रायव्हर नाही.", "यहां कोई ड्राइवर नहीं है।")}</p>
             : <SearchableList items={shownList} renderItem={renderRow} textOf={personSearchText} lang={lang} className="space-y-2" />}
         </div>
+        )}
       </div>
     );
   }
@@ -3676,7 +3727,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
       ) : (
         <div className="grid grid-cols-2 gap-2" data-driver-boxes>
           {driverBoxes.map((box) => (
-            <button key={box.key} type="button" onClick={() => setOpenBox(box.key)} aria-label={box.title}
+            <button key={box.key} type="button" onClick={() => { setOpenCat(null); setOpenBox(box.key); }} aria-label={box.title}
               className="rounded-xl p-3 text-left shadow-sm" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
               <div className="flex items-center justify-between gap-2 mb-2">
                 <span className="text-xs font-extrabold uppercase tracking-wide" style={{ color: C.inkSoft }}>{box.title}</span>
@@ -3693,7 +3744,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
                 </div>
               ) : (
                 <div>
-                  <div className="text-xl font-extrabold leading-none" style={{ color: C.safety }}>{box.list.length}</div>
+                  <div className="text-xl font-extrabold leading-none" style={{ color: box.color || C.safety }}>{box.list.length}</div>
                   <div className="text-[11px] font-bold mt-1 break-words" style={{ color: C.inkSoft }}>{box.sub || `${L3("Below", "यापेक्षा कमी", "से कम")} ₹${minWallet}`}</div>
                 </div>
               )}

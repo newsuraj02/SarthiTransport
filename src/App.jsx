@@ -2097,6 +2097,12 @@ export function categoryTopTier(categoryIndex, tiers) {
 }
 // Number of customer-list categories (the capacity limits + the final "above 32000 kg" one).
 export function customerListCategoryCount() { return CUSTOMER_LIST_CATEGORY_KG.length + 1; }
+// The customer-list category a driver's vehicle falls in (owner 2026-12-25, Admin -> Drivers -> "Vehicle category" tile): the SAME table as everywhere else, read from the weight the driver entered;
+// -1 = no usable vehicle weight. Display grouping only -- who is listed / rung is decided elsewhere and is unchanged.
+export function driverCategoryIndex(d) {
+  const kg = Number(d && d.vehicleSpec && d.vehicleSpec.capacityKg);
+  return kg > 0 ? customerListCategoryIndex(kg) : -1;
+}
 // Firestore document IDs can't contain "/" and have a length cap — routes
 // are short place names in practice (Set Fare is meant for city-level
 // entries like "Pune"/"Kolhapur"), but sanitize defensively anyway.
