@@ -30,6 +30,8 @@ import SettingsDropdown from "./SettingsDropdown.jsx";
 import SearchableList, { ListSearchBox, noMatchText } from "./AdminSearchableList.jsx";
 import { needsListSearch, filterByQuery, matchesQuery, personSearchText, bookingSearchText } from "./adminListSearch.js";
 import AdminCustomerFlow from "./AdminCustomerFlow.jsx";
+import AdminWaitingRequests from "./AdminWaitingRequests.jsx";
+import AdminFunnelDaily from "./AdminFunnelDaily.jsx";
 import AdminHelperLog from "./AdminHelperLog.jsx";
 import AdminSwitchRole from "./AdminSwitchRole.jsx";
 import { logAdminCall, CallChip } from "./adminCallLog.jsx";
@@ -1672,6 +1674,8 @@ function AdminBookings({ flowSessions, deleteCustomerFlowSessions, bookings, tri
 
   return (
     <div className="space-y-5">
+      {/* WAITING FOR A DRIVER (owner 2026-12-25): requests nobody has taken yet, how long they have waited and whether a fare is in -- amber after 5 min / red after 15 min with no fare; Call the customer. */}
+      <AdminWaitingRequests bookings={bookings} lang={lang} />
       {/* CUSTOMER ACTIVITY (owner 2026-11-12): every tap / step the customers make, even unfinished, in the four categories -- see src/AdminCustomerFlow.jsx. */}
       <button type="button" data-admin-customer-activity-btn onClick={() => setCustomerActivityOpen(true)} className="w-full rounded-xl py-3 text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm" style={{ background: C.paper, color: C.navy, border: `2px solid ${C.navy}` }}>
         <Eye size={16} /> {lang === "en" ? "Customer activity (every tap)" : lang === "mr" ? "ग्राहक हालचाल (प्रत्येक टॅप)" : "ग्राहक गतिविधि (हर टैप)"} · {(flowSessions || []).length}
@@ -1714,6 +1718,8 @@ function AdminBookings({ flowSessions, deleteCustomerFlowSessions, bookings, tri
         </div>
         );
       })}
+      {/* DAILY FUNNEL (owner 2026-12-25): the nightly count-only record -- closed by default, reads nothing until opened. */}
+      <AdminFunnelDaily lang={lang} />
     </div>
   );
 }
@@ -3630,7 +3636,8 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
     { key: "status", title: L3("Status", "स्टेटस", "स्टेटस"), opts: [
       { v: "on", label: L3("On Duty", "ऑन ड्युटी", "ऑन ड्यूटी"), list: onlineSection, color: C.success },
       { v: "off", label: L3("Off Duty", "ऑफ ड्युटी", "ऑफ ड्यूटी"), list: offDutySection, color: C.inkSoft }] },
-    { key: "wallet", title: L3("Low wallet", "कमी वॉलेट", "कम वॉलेट"), list: lowWalletSection },
+    // Hidden FOR NOW (owner 2026-12-25: "remove the low wallet tile for now too"): the tile is not drawn, the list and its screen stay in the code so it can come back by deleting `hidden: true`.
+    { key: "wallet", hidden: true, title: L3("Low wallet", "कमी वॉलेट", "कम वॉलेट"), list: lowWalletSection },
     { key: "notoken", title: L3("No push token", "पुश टोकन नाही", "पुश टोकन नहीं"), list: noTokenSection, sub: L3("Approved, can't be pushed", "मंजूर, पुश जात नाही", "मंज़ूर, पुश नहीं जाता"), note: L3("These drivers have no notification token, so the ring cannot push them. Call them: ask them to open the app, log in and allow notifications.", "यांच्याकडे नोटिफिकेशन टोकन नाही, म्हणून रिंग पुश करू शकत नाही. त्यांना फोन करा: अ‍ॅप उघडून लॉगिन करायला आणि नोटिफिकेशन परवानगी द्यायला सांगा.", "इन ड्राइवरों के पास नोटिफिकेशन टोकन नहीं है, इसलिए रिंग पुश नहीं भेज सकती। इन्हें फोन करें: ऐप खोलकर लॉगिन करने और नोटिफिकेशन की अनुमति देने को कहें.") },
     { key: "category", title: L3("Vehicle category", "वाहन श्रेणी", "गाड़ी श्रेणी"), list: totalInstalled, color: C.navy, sub: L3("Drivers by vehicle, nearest PCMC first", "वाहनानुसार ड्रायव्हर, PCMC जवळचे आधी", "गाड़ी के हिसाब से ड्राइवर, PCMC के पास वाले पहले") },
   ];
@@ -3679,10 +3686,16 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
                       <SearchableList items={g.list} textOf={personSearchText} lang={lang} className="space-y-2"
                         renderItem={(d, i) => {
                           const km = pcmcKm(d);
+                          // Two tags on every driver (owner 2026-12-25): where he is (straight-line km from PCMC, from his LAST KNOWN location, plus how old it is when over a day) and whether the ring can push him.
+                          const seenMs = d.lastKnownLocation && d.lastKnownLocation.updatedAt ? Date.now() - Number(d.lastKnownLocation.updatedAt) : null;
+                          const seenText = seenMs != null && seenMs >= 86400000 ? ` \u00b7 ${L3("seen", "आखिरी बार", "शेवटी")} ${Math.floor(seenMs / 86400000)} ${L3("d ago", "दिन पहले", "दिवसांपूर्वी")}` : "";
+                          const locText = km === Infinity ? L3("Location unknown", "लोकेशन पता नहीं", "लोकेशन माहीत नाही") : `${km < 1 ? "<1" : Math.round(km)} ${L3("km from PCMC", "किमी PCMC से", "किमी PCMC पासून")}${seenText}`;
+                          const hasToken = !!d.fcmToken;
                           return (
                             <div key={d.id}>
-                              <div data-pcmc-distance className="text-[10px] font-bold px-1 mb-0.5" style={{ color: C.inkSoft }}>
-                                {km === Infinity ? L3("Location not known", "लोकेशन माहीत नाही", "लोकेशन पता नहीं") : `${km < 1 ? "<1" : Math.round(km)} ${L3("km from PCMC", "किमी PCMC पासून", "किमी PCMC से")}`}
+                              <div data-driver-tags className="flex flex-wrap items-center gap-1.5 px-1 mb-1">
+                                <span data-pcmc-distance className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white flex items-center gap-0.5" style={{ background: km === Infinity ? C.safety : C.navy }}><MapPin size={9} /> {locText}</span>
+                                <span data-push-tag={hasToken ? "yes" : "no"} className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style={{ background: hasToken ? C.success : C.safety }}>{hasToken ? L3("Push token", "पुश टोकन है", "पुश टोकन आहे") : L3("No push token", "पुश टोकन नहीं", "पुश टोकन नाही")}</span>
                               </div>
                               {renderRow(d, i)}
                             </div>
@@ -3725,8 +3738,21 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
           {searchResults.map(renderRow)}
         </div>
       ) : (
+        <div className="space-y-2">
+          {/* VEHICLE CATEGORY: one full-width horizontal tile ABOVE the GPS / KYC tiles (owner 2026-12-25). */}
+          {driverBoxes.filter((box) => box.key === "category").map((box) => (
+            <button key={box.key} type="button" data-driver-category-tile onClick={() => { setOpenCat(null); setOpenBox(box.key); }} aria-label={box.title}
+              className="w-full rounded-xl p-3 shadow-sm flex items-center gap-3 text-left" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-extrabold uppercase tracking-wide" style={{ color: C.inkSoft }}>{box.title}</div>
+                <div className="text-[11px] font-bold mt-1 break-words" style={{ color: C.inkSoft }}>{box.sub}</div>
+              </div>
+              <div className="text-2xl font-extrabold leading-none shrink-0" style={{ color: box.color || C.safety }}>{box.list.length}</div>
+              <ChevronRight size={18} color={C.inkSoft} className="shrink-0" />
+            </button>
+          ))}
         <div className="grid grid-cols-2 gap-2" data-driver-boxes>
-          {driverBoxes.map((box) => (
+          {driverBoxes.filter((box) => box.key !== "category" && !box.hidden).map((box) => (
             <button key={box.key} type="button" onClick={() => { setOpenCat(null); setOpenBox(box.key); }} aria-label={box.title}
               className="rounded-xl p-3 text-left shadow-sm" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -3750,6 +3776,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
               )}
             </button>
           ))}
+        </div>
         </div>
       )}
     </div>

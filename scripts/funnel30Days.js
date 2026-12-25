@@ -14,9 +14,11 @@
 //   REQUESTS ........ bookings created in the window, and what became of each: got quotes / driver booked / completed / cancelled / still searching.
 // WHAT IT CANNOT SEE (said plainly)
 //   INSTALLS ........ not stored in Firestore. Read "Installs" (and "Users") from Google Play Console -> Statistics for the same dates. Meta / Google ad installs are in their dashboards.
-//   EXPIRED REQUESTS  an unmatched request is DELETED one hour after it is sent (with its quotes), so it leaves no record. The script estimates them as "sessions that reached
-//                     Booked" minus "bookings still in the database" -- ROUGH: an Admin delete or a wipe also lowers the second number. Treat it as an upper bound, not a count.
-//   Quotes on deleted requests are gone too, so "got quotes" only covers requests still in the database.
+//   EXPIRED REQUESTS  since 2026-12-24 an unmatched request is CANCELLED after one hour (reason expired_no_driver) and KEPT with its quotes, so from that date on it is counted exactly
+//                     ("cancelled, no driver"). Requests made BEFORE that date were deleted and leave no record: the script still estimates those as "sessions that reached Booked" minus
+//                     "bookings still in the database" -- ROUGH, an upper bound, not a count.
+//   Quotes on those old deleted requests are gone, so "got quotes" only covers requests still in the database.
+//   FROM 2026-12-25 the nightly Cloud Function funnelDailySnapshot also writes one count-only record per day (Admin -> Bookings -> Daily funnel).
 
 const path = require("path");
 
@@ -91,7 +93,7 @@ async function main() {
   console.log(`   cancelled with no driver ...... ${q.cancelledNoDriver}`);
   console.log(`   still searching right now ..... ${q.stillSearching}  (of which no quote yet: ${q.searchingNoQuotes})`);
   console.log(`   customer was told "no driver" . ${q.toldNoDriver}`);
-  console.log(`\n5. EXPIRED WITH NO DRIVER (deleted after 1 hour, so not countable): rough upper bound ${f.expiredEstimate}  = tries that ended "request sent" (${f.bookedSessions}) minus requests still stored (${q.total}).`);
+  console.log(`\n5. EXPIRED WITH NO DRIVER BEFORE 24 DEC 2026 (those were deleted after 1 hour, so not countable; later ones show above as cancelled, no driver): rough upper bound ${f.expiredEstimate}  = tries that ended "request sent" (${f.bookedSessions}) minus requests still stored (${q.total}).`);
   console.log("   An Admin delete or a wipe also lowers the stored number, so read this as a ceiling, not a count.");
 
   // DIAGNOSTICS (no names, no numbers): is the data this report reads complete? A tiny Customer-activity count next to many sign-ups means the tracking is not capturing, or someone deleted it.

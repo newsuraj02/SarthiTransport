@@ -4,6 +4,7 @@ const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const crypto = require("crypto");
 const { ringWeightText, formatScheduledFor } = require("./ringText");
 const { isUnmatchedExpired, expiryPatch } = require("./unmatchedExpiry");
+const { buildDaySnapshot, istDayRange } = require("./funnelSnapshot");
 const { evaluateNewLoadDriver, RING_EXTRA_CATEGORIES } = require("./tripLock");
 const { planSixteenWheelerRepair, RIGHT_CAPACITY_KG } = require("./vehicleSpecRepair");
 const { planVehiclePhotoCleanup } = require("./vehiclePhotoCleanup");
@@ -585,6 +586,32 @@ exports.expireUnmatchedBookings = onSchedule(
       console.log(`[expireUnmatchedBookings] cancelled ${expired.length} booking(s) nobody took within 1 hour`);
     } catch (e) {
       console.error("[expireUnmatchedBookings]", e.message);
+    }
+  }
+);
+
+// DAILY FUNNEL SNAPSHOT (owner 2026-12-25): one count-only record per India day in `funnelDaily/{YYYY-MM-DD}` (functions/funnelSnapshot.js, pure + tested) -- sign-ups, how far customers got,
+// what became of the day's requests (fare? how fast? booked? nobody?), and how many drivers are reachable around the MIDC pockets. Reads only; writes ONE document per day (re-running overwrites it).
+// No names / numbers / addresses are stored. Admin reads it in Admin -> Bookings -> "Daily funnel". Needs `firebase deploy --only functions` AND `--only firestore:rules` (rules LAST).
+exports.funnelDailySnapshot = onSchedule(
+  { schedule: "55 23 * * *", timeZone: "Asia/Kolkata", region: "asia-south1", memory: "512MiB", timeoutSeconds: 300 },
+  async () => {
+    const now = Date.now();
+    const { day, start, end } = istDayRange(now);
+    const ts = Timestamp.fromMillis(start);
+    try {
+      const [cust, drv, bk, fl] = await Promise.all([
+        db.collection("customers").where("createdAt", ">=", ts).get(),
+        db.collection("drivers").get(),
+        db.collection("bookings").where("createdAt", ">=", ts).get(),
+        db.collection("customerFlow").where("startedAt", ">=", start).get(),
+      ]);
+      const rows = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const snapshot = buildDaySnapshot({ customers: rows(cust), drivers: rows(drv), sessions: rows(fl), bookings: rows(bk) }, start, end, now);
+      await db.collection("funnelDaily").doc(day).set(snapshot);
+      console.log(`[funnelDailySnapshot] ${day}: ${snapshot.requests.total} request(s), ${snapshot.tries.customers} customer(s) tried, ${snapshot.supply.dutyOn} driver(s) on duty`);
+    } catch (e) {
+      console.error("[funnelDailySnapshot]", e.message);
     }
   }
 );

@@ -494,6 +494,12 @@ service cloud.firestore {
       allow read, create, update, delete: if isAdmin();
     }
 
+    // Daily funnel counts (owner 2026-12-25): written ONLY by the scheduled Cloud Function funnelDailySnapshot (Admin SDK, not governed by rules); Admin may read them. Count-only, no personal data.
+    match /funnelDaily/{day} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     match /bookingExtras/{id} {
       allow read: if isSignedIn();
       allow create: if isOwnPhone(request.resource.data.byMobile) && request.resource.data.status == 'pending';
