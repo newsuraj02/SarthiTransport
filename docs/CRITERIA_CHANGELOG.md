@@ -1528,3 +1528,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-25 -- Admin Drivers: Vehicle category tile moved above GPS/KYC as a horizontal tile, location + push-token tags per driver, Low wallet tile hidden; plus daily funnel / waiting panel (owner 2026-12-25)
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#AdminDriverList
 - added (1): code:scripts/rulesTest/funnelDaily.mjs
+
+## 2026-12-25 -- Terms, Privacy and delete-data text brought in line with the app (no commission, bidding fares, OTP, rides kept); owner 2026-12-25 Apply legal draft. Static pages only
+- changed (9): code:CLAUDE.md, code:docs/LEGAL_WORDING_DRAFT.md, code:docs/SYSTEM_CONTRACTS.md, code:meta-pages/delete-data.html, code:meta-pages/terms.html, code:public/delete-data.html, code:public/privacy.html, code:public/terms.html, code:scripts/verifyInvariants.mjs#checks

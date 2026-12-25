@@ -114,7 +114,7 @@
     <p>अपना ट्रांसपोर्ट</p>
   </header>
   <main>
-    <p class="updated">Last updated: November 2026</p>
+    <p class="updated">Last updated: December 2026</p>
 
     <div class="card">
       <h2>Who we are</h2>
@@ -129,7 +129,7 @@
         <li><strong>Driver documents</strong> — driving license photo, a personal photo, vehicle photos, and vehicle registration number, collected during driver KYC (identity verification) so admin can approve drivers before they can accept loads.</li>
         <li><strong>Location data</strong> — pickup/drop coordinates when you post or book a load, and live GPS location shared between the customer and driver <em>only while a trip is actively in progress</em> (status "Ongoing"), so each side can see the other's real-time position on the map. Location sharing stops once the trip ends.</li>
         <li><strong>Booking and trip data</strong> — pickup/drop addresses, material type, weight, fare, bids, trip status, and ratings.</li>
-        <li><strong>Wallet and transaction records</strong> — commission deducted, bonus credited, wallet recharge requests, and withdrawal requests. The app does not process card or bank payments directly — the fare itself is paid by the customer to the driver outside the app (cash, UPI, or any other direct method).</li>
+        <li><strong>Wallet and transaction records</strong> — bonus credited, wallet recharge requests, and withdrawal requests, where the wallet is used. Apna Transport does not charge a commission on the trip fare. The app does not process card or bank payments directly — the fare itself is paid by the customer to the driver outside the app (cash, UPI, or any other direct method).</li>
         <li><strong>Push notification token</strong> — only if you choose to enable notifications, so we can send you updates about your bookings/bids. For drivers, while you are marked <em>Online</em>, this token is also used to alert you (with a push notification and sound) about new loads matching your vehicle, even if the app is closed or in the background. No location tracking is required for this — it's matched by your registered vehicle type only. Turning notifications off, or going Offline, stops these alerts.</li>
         <li><strong>Support messages</strong> — anything you send via the SOS/Helpline complaint form.</li>
         <li><strong>Booking-screen activity (customers)</strong> — the buttons you tap and the steps you take on the booking screens (vehicle chosen, Pickup / Drop chosen or typed, day chosen, Round trip ticked, Book tapped), with the time, even if you do not finish booking. We use it to understand where customers get stuck and to help a customer who calls us. Nothing typed into your PIN or OTP boxes is recorded. Only Admin can see it.</li>
@@ -144,7 +144,7 @@
         <li>To verify your identity and let you log in securely.</li>
         <li>To connect customers with drivers, show relevant loads/bids, and run a trip from booking to completion.</li>
         <li>To let admin verify a driver's identity and vehicle before they can accept loads (KYC approval).</li>
-        <li>To calculate and collect the platform's commission, and to process wallet recharges/withdrawals.</li>
+        <li>To process wallet recharges/withdrawals, where the wallet is used.</li>
         <li>To send you notifications about your own bookings, bids, or account status, if you've enabled them.</li>
         <li>For drivers only: to alert you about new loads matching your vehicle while you're Online, including when the app is closed or in the background.</li>
         <li>To respond to support requests and complaints.</li>
@@ -177,7 +177,7 @@
       </ul>
       <p><strong>What happens next:</strong> We verify the request is genuinely yours, then manually delete your account within 7 days.</p>
       <p><strong>What gets deleted:</strong> Your profile (name, address, email), KYC documents and vehicle photos (drivers), and saved payment/wallet balances.</p>
-      <p><strong>What we keep, and for how long:</strong> Completed trip records (pickup/drop, fare, dates) are retained for up to 1 year after deletion for accounting, tax, and dispute-resolution purposes, with your name/contact details removed from them. We do not keep live GPS location data beyond the trip it was collected for — that's already deleted once each trip ends, well before any account-deletion request.</p>
+      <p><strong>What we keep, and for how long:</strong> Trip records (pickup/drop, fare, dates and status, including requests that were cancelled or expired) are kept after your account is deleted, for accounting, tax, and dispute-resolution purposes. The booking record can still carry the name and mobile number given for that trip. We do not keep live GPS location data beyond the trip it was collected for — that's already deleted once each trip ends, well before any account-deletion request.</p>
     </div>
 
     <div class="card">
@@ -221,7 +221,7 @@
         <li><strong>ड्राइवर के दस्तावेज़</strong> — ड्राइविंग लाइसेंस, फोटो, गाड़ी की फोटो और नंबर — KYC वेरिफिकेशन के लिए।</li>
         <li><strong>लोकेशन</strong> — पिकअप/ड्रॉप की जानकारी, और ट्रिप चालू रहने के दौरान ही लाइव GPS लोकेशन (ट्रिप खत्म होते ही शेयरिंग बंद हो जाती है)।</li>
         <li><strong>बुकिंग व ट्रिप डेटा</strong> — पता, सामान का प्रकार व वजन, भाड़ा, बिड, स्टेटस, रेटिंग।</li>
-        <li><strong>वॉलेट व लेन-देन रिकॉर्ड</strong> — कमीशन, बोनस, रीचार्ज व विड्रॉल रिक्वेस्ट। असली भाड़े का भुगतान ऐप के बाहर सीधे ग्राहक से ड्राइवर को होता है।</li>
+        <li><strong>वॉलेट व लेन-देन रिकॉर्ड</strong> — बोनस, रीचार्ज व विड्रॉल रिक्वेस्ट (जहाँ वॉलेट इस्तेमाल होता है)। Apna Transport ट्रिप के भाड़े पर कमीशन नहीं लेता। असली भाड़े का भुगतान ऐप के बाहर सीधे ग्राहक से ड्राइवर को होता है।</li>
         <li><strong>नोटिफिकेशन टोकन</strong> — केवल अगर आप नोटिफिकेशन चालू करते हैं। ड्राइवरों के लिए, जब आप ऑनलाइन/ड्यूटी ऑन होते हैं, तो यह टोकन आपकी गाड़ी से मेल खाते नए लोड की सूचना (ऐप बंद या बैकग्राउंड में होने पर भी) भेजने के लिए इस्तेमाल होता है। इसके लिए किसी लोकेशन ट्रैकिंग की ज़रूरत नहीं — यह केवल आपकी रजिस्टर्ड गाड़ी के प्रकार से मैच किया जाता है। नोटिफिकेशन बंद करने या ऑफलाइन होने पर ये अलर्ट रुक जाते हैं।</li>
         <li><strong>सपोर्ट संदेश</strong> — SOS/हेल्पलाइन के ज़रिए भेजी गई शिकायतें।</li>
         <li><strong>बुकिंग स्क्रीन की गतिविधि (ग्राहक)</strong> — बुकिंग स्क्रीन पर आप कौन-से बटन दबाते हैं और कौन-से स्टेप लेते हैं (गाड़ी चुनी, पिकअप/ड्रॉप चुना या लिखा, दिन चुना, राउंड ट्रिप टिक किया, बुक दबाया), समय के साथ — बुकिंग पूरी न करने पर भी। इससे हम समझते हैं कि ग्राहक कहाँ अटकते हैं और फोन करने वाले ग्राहक की मदद कर पाते हैं। PIN या OTP के बॉक्स में लिखा कुछ भी रिकॉर्ड नहीं होता। इसे केवल एडमिन देख सकता है।</li>
@@ -232,7 +232,7 @@
 
     <div class="card">
       <h2>इस्तेमाल कैसे होता है</h2>
-      <p>पहचान सत्यापन, ग्राहक-ड्राइवर को जोड़ने, ट्रिप चलाने, KYC अप्रूवल, कमीशन/वॉलेट प्रबंधन, नोटिफिकेशन भेजने और शिकायतों के समाधान के लिए। हम आपकी जानकारी किसी तीसरे पक्ष को बेचते नहीं हैं और आपको विज्ञापन दिखाने के लिए इस्तेमाल नहीं करते। केवल Meta (Facebook) SDK के ज़रिए हमारे ऐप के इंस्टॉल मापे जाते हैं: ऐप खुलने पर Meta को आपके डिवाइस की एडवरटाइज़िंग ID और बुनियादी डिवाइस जानकारी (नाम, फ़ोन नंबर या लोकेशन नहीं) भेजी जाती है। इसे आप अपनी Android सेटिंग (Settings > Privacy > Ads) में सीमित कर सकते हैं।</p>
+      <p>पहचान सत्यापन, ग्राहक-ड्राइवर को जोड़ने, ट्रिप चलाने, KYC अप्रूवल, वॉलेट प्रबंधन, नोटिफिकेशन भेजने और शिकायतों के समाधान के लिए। हम आपकी जानकारी किसी तीसरे पक्ष को बेचते नहीं हैं और आपको विज्ञापन दिखाने के लिए इस्तेमाल नहीं करते। केवल Meta (Facebook) SDK के ज़रिए हमारे ऐप के इंस्टॉल मापे जाते हैं: ऐप खुलने पर Meta को आपके डिवाइस की एडवरटाइज़िंग ID और बुनियादी डिवाइस जानकारी (नाम, फ़ोन नंबर या लोकेशन नहीं) भेजी जाती है। इसे आप अपनी Android सेटिंग (Settings > Privacy > Ads) में सीमित कर सकते हैं।</p>
     </div>
 
     <div class="card">

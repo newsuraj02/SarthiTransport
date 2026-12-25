@@ -1,6 +1,6 @@
-# DRAFT -- corrected wording for the Terms and the Privacy Policy (owner 2026-12-25)
+# APPLIED 2026-12-25 -- corrected wording for the Terms and the Privacy Policy (owner: "Apply legal draft")
 
-**Status: DRAFT ONLY. Nothing in `public/terms.html`, `public/privacy.html` or `meta-pages/` has been changed.** These are legal documents; the owner decides, and should have a lawyer or at least a careful second reader look at them before they go live. I am not a lawyer and this is not legal advice.
+**Status: APPLIED to `public/terms.html`, `meta-pages/terms.html` (identical), `public/privacy.html` (EN + HI), `public/delete-data.html` and `meta-pages/delete-data.html` (identical); dates now "December 2026". NOT deployed yet (needs `firebase deploy --only hosting`, and the website build for the website copies). The text below is what was proposed; the retention sentence was applied in its HONEST form (rides kept, the booking record can still carry the name and mobile number; the draft's "name removed" promise was NOT used because it is not true). Still open for the owner: the driver wallet "Minimum 500" note vs "no commission", and a lawyer's read.** Original header: These are legal documents; the owner decides, and should have a lawyer or at least a careful second reader look at them before they go live. I am not a lawyer and this is not legal advice.
 
 ## Why this exists
 The review of "why customers are not booking" (2026-12-25) pointed out, correctly, that the Terms and the Privacy Policy describe a different product from the website, the Play listing and the app:
