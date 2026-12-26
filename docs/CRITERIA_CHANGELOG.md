@@ -1543,3 +1543,10 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-26 -- Ring: push token belongs to the driver record that saved it last (owner 2026-12-26 category mismatch report), contract wording
 - changed (2): code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-26 -- Ring records why each driver was rung (ringWhy), owner 2026-12-26
+- changed (9): fns:escalateOneBooking, fn:onDirectRequestBroadcast, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/index.js#other, code:functions/index.js#fn:onDirectRequestBroadcast, code:functions/index.js#escalateOneBooking, code:scripts/ringLeakAudit.js, code:scripts/serverTests/ringSharedToken.cjs
+- added (1): code:functions/index.js#ringWhyEntry
+
+## 2026-12-26 -- Ring records why each driver was rung (ringWhy), invariant import text
+- changed (1): code:scripts/verifyInvariants.mjs#checks

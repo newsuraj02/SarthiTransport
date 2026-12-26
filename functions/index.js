@@ -5,7 +5,7 @@ const crypto = require("crypto");
 const { ringWeightText, formatScheduledFor } = require("./ringText");
 const { isUnmatchedExpired, expiryPatch } = require("./unmatchedExpiry");
 const { buildDaySnapshot, istDayRange } = require("./funnelSnapshot");
-const { evaluateNewLoadDriver, RING_EXTRA_CATEGORIES, staleTokenMobiles } = require("./tripLock");
+const { evaluateNewLoadDriver, RING_EXTRA_CATEGORIES, staleTokenMobiles, categoryIndexOfCapacity } = require("./tripLock");
 const { planSixteenWheelerRepair, RIGHT_CAPACITY_KG } = require("./vehicleSpecRepair");
 const { planVehiclePhotoCleanup } = require("./vehiclePhotoCleanup");
 const { shouldIssuePickupOtp, newPickupOtp, judgeOtpGuess } = require("./otp");
@@ -329,6 +329,12 @@ async function loadFleetContext(ongoingSnap) {
   ongoingSnap.forEach((d) => { const b = d.data(); if (b.fleetVehicleId) (byVehicle[b.fleetVehicleId] ||= []).push(b); });
   return { vehiclesFor: (ownerMobile) => byOwner[ownerMobile] || [], mineFor: (vehicleId) => byVehicle[vehicleId] || [] };
 }
+// Owner 2026-12-26 ("his vehicle is 500 kg and he got the load for 2000 kg"): the booking keeps, per rung driver, the facts the ring decided on -- his weight on file, the category it falls in, the escalation round,
+// and for a transporter the vehicle that fitted -- so the answer to "why did this phone ring?" is written on the booking itself (read by scripts/ringLeakAudit.js). Information only: nothing reads it to decide.
+function ringWhyEntry(driver, verdict, round) {
+  const kg = Number(driver && driver.vehicleSpec && driver.vehicleSpec.capacityKg) || 0;
+  return { kg, cat: categoryIndexOfCapacity(kg), round, ...(driver && driver.fleetOwner ? { transporter: true, vehicleId: verdict && verdict.vehicleId || null } : {}) };
+}
 exports.onDirectRequestBroadcast = onDocumentCreated(
   { document: "bookings/{bookingId}", timeoutSeconds: 120, secrets: [MSG91_AUTH_KEY, MSG91_WHATSAPP_NUMBER, MSG91_DIRECT_REQUEST_TEMPLATE, MSG91_WHATSAPP_NAMESPACE] },
   async (event) => {
@@ -353,6 +359,7 @@ exports.onDirectRequestBroadcast = onDocumentCreated(
     const sends = [];
     const alerted = [];
     const ringKeys = {};
+    const ringWhy = {}; // owner 2026-12-26: WHY each driver was rung (his weight on file, category, the vehicle for a transporter) so a "wrong category" report can be settled from the booking itself
     // A token saved by a NEWER driver record belongs to that driver's phone (owner 2026-12-26): never push the old record's load to it. He is still rung through the live-watch backup (only the phone logged in AS him).
     const staleToken = staleTokenMobiles(driversSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
     // Per-driver skip-reason logging -- every one of these conditions
@@ -369,6 +376,7 @@ exports.onDirectRequestBroadcast = onDocumentCreated(
       const mine = [...(ongoingByDriver[doc.id] || []), ...(ongoingByDriver[`name:${driver.name}`] || [])];
       const verdict = evaluateNewLoadDriver(driver, load, { mine, hasLoadConflict, notificationLockHours, haversineKm, isAppOpen: (d) => isAppOpenNow(d, Date.now()), fleetVehicles: driver.fleetOwner ? fleet.vehiclesFor(doc.id) : [], fleetMine: fleet.mineFor });
       if (!verdict.ok) { skipLog.push(`${tag}: ${verdict.reason}`); return; }
+      ringWhy[doc.id] = ringWhyEntry(driver, verdict, 0);
 
       if (driver.fcmToken && staleToken.has(doc.id)) {
         skipLog.push(`${tag}: push token now belongs to a newer driver record -> live-watch backup ring only (no push)`);
@@ -404,7 +412,7 @@ exports.onDirectRequestBroadcast = onDocumentCreated(
     // beat the push (which carries customer/fare/km). alertedDriverMobiles follows after the push
     // has been sent (below); onBookingTaken / escalation read both lists.
     if (alerted.length) {
-      await event.data.ref.update({ ringTargets: alerted, ringDeliveredCount: 0 }).catch((e) => console.error("[onDirectRequestBroadcast] ringTargets", e.message));
+      await event.data.ref.update({ ringTargets: alerted, ringWhy, ringDeliveredCount: 0 }).catch((e) => console.error("[onDirectRequestBroadcast] ringTargets", e.message));
       const batch = db.batch();
       const bookingId = event.params.bookingId;
       for (const [mobile, { key }] of Object.entries(ringKeys)) {
@@ -527,6 +535,7 @@ async function escalateOneBooking(bookingId, load, tierIndex) {
   const sends = [];
   const ringKeys = {};
   const skipLog = [];
+  const ringWhy = {};
 
   driversSnap.forEach((doc) => {
     const driver = doc.data();
@@ -538,6 +547,7 @@ async function escalateOneBooking(bookingId, load, tierIndex) {
     const mine = [...(ongoingByDriver[doc.id] || []), ...(ongoingByDriver[`name:${driver.name}`] || [])];
     const verdict = evaluateNewLoadDriver(driver, load, { extended: tierIndex + 1, mine, hasLoadConflict, notificationLockHours, haversineKm, isAppOpen: (d) => isAppOpenNow(d, Date.now()), fleetVehicles: driver.fleetOwner ? fleet.vehiclesFor(doc.id) : [], fleetMine: fleet.mineFor });
     if (!verdict.ok) { skipLog.push(`${tag}: ${verdict.reason}`); return; }
+    ringWhy[doc.id] = ringWhyEntry(driver, verdict, tierIndex + 1);
     if (!driver.fcmToken || staleToken.has(doc.id)) {
       // Same as the first ring (owner 2026-12-18): no push token (or, owner 2026-12-26, a token a newer driver record owns) = the live-watch backup ring only (alertedDriverMobiles, no push, no ringDeliveries entry).
       skipLog.push(`${tag}: no fcmToken -> live-watch backup ring only (round ${tierIndex + 1})`);
@@ -560,6 +570,7 @@ async function escalateOneBooking(bookingId, load, tierIndex) {
   const updates = { escalatedTierIndex: tierIndex + 1 };
   if (newlyAlerted.length) {
     updates.alertedDriverMobiles = [...(load.alertedDriverMobiles || []), ...newlyAlerted];
+    updates.ringWhy = { ...(load.ringWhy || {}), ...ringWhy };
   }
   await db.collection("bookings").doc(bookingId).update(updates).catch((e) => console.error("[escalateUnmatchedBookings] update", e.message));
   if (!newlyAlerted.length) return;

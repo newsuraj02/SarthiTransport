@@ -85,12 +85,14 @@ const loadBase = { status: "AwaitingDriver", pickup: "Chikhali", drop: "Moshi", 
   ok(sent.some((m) => m.token === "tie"), "first ring: two records with the SAME token and no timestamps are both still pushed (fail-safe)", toks());
   ok(sent.some((m) => m.token === "swap"), "first ring: the matching driver who is the NEWEST owner of a shared token is pushed", toks());
   ok(!(b1.ringTargets || []).includes("9000000022") && !(b1.ringTargets || []).includes("9000000027"), "first ring: the 500 kg drivers are never on the list for a 2000 kg load", b1.ringTargets);
+  ok(b1.ringWhy && b1.ringWhy["9000000021"] && b1.ringWhy["9000000021"].kg === 2000 && b1.ringWhy["9000000021"].cat === 5 && b1.ringWhy["9000000021"].round === 0 && !b1.ringWhy["9000000022"], "first ring: the booking records WHY each driver was rung (weight on file, category, round), and nobody who was not rung", b1.ringWhy && b1.ringWhy["9000000021"]);
   sent.length = 0;
   await fns.escalateUnmatchedBookings();
   const b2 = col("bookings").get("TS-1");
   ok(b2.escalatedTierIndex === 1 && (b2.alertedDriverMobiles || []).includes("9000000028"), "escalation: round 1 adds the 2500 kg stale-token driver to the live-watch list", b2.alertedDriverMobiles);
   ok(!sent.some((m) => m.token === "shared2"), "escalation: nothing is pushed to the token the newer 500 kg record owns", toks());
   ok(!col("ringDeliveries").has("TS-1_9000000028"), "escalation: no receipt row for the stale record");
+  ok(b2.ringWhy && b2.ringWhy["9000000028"] && b2.ringWhy["9000000028"].round === 1 && b2.ringWhy["9000000021"], "escalation: the new driver's reason is added, the first ring's reasons are kept", b2.ringWhy && b2.ringWhy["9000000028"]);
   console.log(out.map((r) => r.join("  ")).join("\n"));
   process.exit(out.some((r) => r[0] !== "ok  ") ? 1 : 0);
 })().catch((e) => { console.error("TEST CRASH", e); process.exit(3); });

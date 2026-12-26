@@ -37,6 +37,8 @@ function audit(drivers, bookings, fleetVehiclesByOwner = {}) {
     const targets = [...new Set([...(b.ringTargets || []), ...(b.alertedDriverMobiles || [])])];
     targets.forEach((m) => {
       const d = byMobile[m];
+      const why = b.ringWhy && b.ringWhy[m]; // written by the ring itself (2026-12-26): the weight / category / round it rang him on
+      if (why && lCat !== -1 && !trip.categoryInRingRange(why.cat, lCat, why.round)) mismatches.push({ booking: b.id, mobile: m, name: d && d.name, capacityKg: why.kg, driverCategory: catName(why.cat), pickedCategory: catName(lCat), escalationRounds: why.round, why: "RECORDED AT RING TIME: the ring rang him outside the picked range -- this is a real rule leak, send this line" });
       if (!d) { mismatches.push({ booking: b.id, mobile: m, why: "ring list names a driver record that no longer exists" }); return; }
       if (d.fleetOwner) {
         const vs = fleetVehiclesByOwner[m] || [];
