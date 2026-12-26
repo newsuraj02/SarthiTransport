@@ -1563,3 +1563,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-26 -- Driver data audit: install split = the app's rule
 - changed (4): code:docs/SYSTEM_CONTRACTS.md, code:scripts/driverDataAudit.js#auditDrivers, code:scripts/driverDataAudit.js#main, code:scripts/serverTests/driverDataAudit.cjs
 - added (1): code:scripts/driverDataAudit.js#installStatus
+
+## 2026-12-26 -- Driver data audit: reconciliation of every number (owner 2026-12-26)
+- changed (4): code:docs/SYSTEM_CONTRACTS.md, code:scripts/driverDataAudit.js#auditDrivers, code:scripts/driverDataAudit.js#main, code:scripts/serverTests/driverDataAudit.cjs

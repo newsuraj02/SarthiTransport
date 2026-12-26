@@ -38,3 +38,14 @@ const st = (m) => split.rows.find((r) => r.mobile === m).install;
 assert.deepStrictEqual([st("9100000001"), st("9100000002"), st("9100000003"), st("9100000004")], ["blocked", "uninstalled", "installed", "installed"]);
 assert.strictEqual(split.summary.installed, 2); assert.strictEqual(split.summaryInstalled.drivers, 2);
 console.log("ok install split");
+
+// every reconciliation block adds up, on a mixed set (blocked, uninstalled, transporter, no weight, no token)
+const mix = auditDrivers([
+  good("9200000001"), good("9200000002", { online: false, fcmToken: null }), good("9200000003", { blacklisted: true }),
+  good("9200000004", { lastActiveAt: now - 40 * D, lastKnownLocation: null, fcmTokenSavedAt: now - 40 * D, createdAt: now - 90 * D }),
+  good("9200000005", { fleetOwner: true, fleetSetupDone: true, fleetVehicleCount: 1 }), good("9200000006", { vehicleSpec: {}, kyc: "Pending" }),
+  good("9200000007", { kyc: "Rejected" }),
+], [{ ownerMobile: "9200000005", kyc: "Approved", capacityKg: 2000, vehicleNumber: "MH14XX0002" }], now);
+mix.reconciliation.forEach((b) => assert.strictEqual(b.gap, 0, "gap in: " + b.title + " " + JSON.stringify(b.parts)));
+assert.strictEqual(mix.reconciliation[0].total, 7); assert.strictEqual(mix.reconciliation[1].total, mix.summary.installed);
+console.log("ok reconciliation adds up");

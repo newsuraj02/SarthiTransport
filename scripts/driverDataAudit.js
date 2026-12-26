@@ -90,7 +90,7 @@ function auditDrivers(drivers, fleetVehicles = [], now = Date.now()) {
     }
 
     return {
-      mobile: d.mobile, name: nm, install: installStatus(d, now), kyc: d.kyc || "", duty: d.online ? "on" : "off", blocked: d.blacklisted ? "yes" : "", transporter: fleet ? "yes" : "",
+      mobile: d.mobile, name: nm, install: installStatus(d, now), kycBucket: aud.driverKycBucket(d), gps: lastLoc && now - lastLoc < 2 * 60000 ? "live" : "not live", kyc: d.kyc || "", duty: d.online ? "on" : "off", blocked: d.blacklisted ? "yes" : "", transporter: fleet ? "yes" : "",
       vehicleName: spec.type || "", vehicleNumber: spec.vehicleNumber || "", capacityKg: kg || "", category: fleet ? "(see vehicles)" : catName(trip.categoryIndexOfCapacity(kg)),
       hasToken: d.fcmToken ? "yes" : "NO", tokenSavedDaysAgo: tokenAt ? days(tokenAt, now) : "", lastSeenDaysAgo: lastSeen ? days(lastSeen, now) : "", problems: p,
     };
@@ -109,7 +109,22 @@ function auditDrivers(drivers, fleetVehicles = [], now = Date.now()) {
   const re = { noPushToken: /^NO-PUSH-TOKEN/, tokenShared: /^TOKEN-SHARED/, tokenOld: /^TOKEN-OLD/, tokenNoDate: /^TOKEN-NO-DATE/, kycMissing: /^KYC-MISSING/, approvedIncomplete: /^APPROVED-BUT-INCOMPLETE/, weightInsane: /^WEIGHT-INSANE/, plateShape: /^PLATE-SHAPE/, plateDuplicate: /^PLATE-DUPLICATE/, dutyOnNeverLocated: /^DUTY-ON-NEVER-LOCATED/, locationOld: /^LOCATION-OLD/, transporterProblems: /^TRANSPORTER-/ };
   const summaryInstalled = { drivers: installedRows.length, withNoProblem: installedRows.filter((r) => !r.problems.length).length };
   keys.forEach((k) => { summaryInstalled[k] = count(re[k], installedRows); });
-  return { rows, summary, summaryInstalled };
+  // RECONCILIATION (owner 2026-12-26: "lineup all the numbers precisely, no number gaps"): every split below must add up to its own total; a non-zero GAP means a driver fell between two groups.
+  const inst = installedRows;
+  const part = (list, test) => list.filter(test).length;
+  const block = (title, base, parts) => { const sum = parts.reduce((a, [, n]) => a + n, 0); return { title, total: base.length, parts, sum, gap: base.length - sum }; };
+  const catLabels = {};
+  inst.forEach((r) => { const k = r.transporter ? "Transporter (vehicles counted separately)" : r.category === "-" ? "No weight on file" : r.category; catLabels[k] = (catLabels[k] || 0) + 1; });
+  const reconciliation = [
+    block("ALL records in the drivers collection", rows, [["installed", installedRows.length], ["uninstalled (14+ days no sign of life)", part(rows, (r) => r.install === "uninstalled")], ["blocked", part(rows, (r) => r.install === "blocked")]]),
+    block("INSTALLED (= Admin's All Drivers) by KYC box", inst, [["KYC complete", part(inst, (r) => r.kycBucket === "complete")], ["KYC pending approval", part(inst, (r) => r.kycBucket === "pending")], ["KYC incomplete", part(inst, (r) => r.kycBucket === "incomplete")]]),
+    block("INSTALLED by duty", inst, [["on duty", part(inst, (r) => r.duty === "on")], ["off duty", part(inst, (r) => r.duty === "off")]]),
+    block("INSTALLED by GPS (live = location in the last 2 minutes)", inst, [["GPS live", part(inst, (r) => r.gps === "live")], ["GPS not live", part(inst, (r) => r.gps === "not live")]]),
+    block("INSTALLED by push token", inst, [["has a token", part(inst, (r) => r.hasToken === "yes")], ["NO token", part(inst, (r) => r.hasToken !== "yes")]]),
+    block("INSTALLED by vehicle category", inst, Object.entries(catLabels).sort((a, b) => b[1] - a[1])),
+  ];
+  const adminNoTokenBox = inst.filter((r) => r.kyc === "Approved" && r.hasToken !== "yes").length; // Admin's "No push token" box = installed + KYC Approved + no token
+  return { rows, summary, summaryInstalled, reconciliation, adminNoTokenBox };
 }
 
 const csvCell = (v) => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
@@ -123,7 +138,7 @@ async function main() {
   const [dSnap, fSnap] = await Promise.all([db.collection("drivers").get(), db.collection("fleetVehicles").get().catch(() => ({ docs: [] }))]);
   const drivers = dSnap.docs.map((d) => ({ id: d.id, ...d.data(), mobile: d.data().mobile || d.id }));
   const fleetVehicles = fSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  const { rows, summary, summaryInstalled } = auditDrivers(drivers, fleetVehicles, Date.now());
+  const { rows, summary, summaryInstalled, reconciliation, adminNoTokenBox } = auditDrivers(drivers, fleetVehicles, Date.now());
   const cols = ["mobile", "name", "install", "kyc", "duty", "blocked", "transporter", "vehicleName", "vehicleNumber", "capacityKg", "category", "hasToken", "tokenSavedDaysAgo", "lastSeenDaysAgo"];
   const sorted = rows.slice().sort((a, b) => b.problems.length - a.problems.length);
   const out = [[...cols, "problemCount", "problems"].join(",")].concat(sorted.map((r) => [...cols.map((c) => csvCell(r[c])), r.problems.length, csvCell(r.problems.join(" | "))].join(",")));
@@ -139,7 +154,14 @@ async function main() {
     const body = [[...gcols, "detail"].join(",")].concat(list.map(({ r, detail }) => [...gcols.map((c) => csvCell(r[c])), csvCell(detail)].join(",")));
     fs.writeFileSync(path.join(dir, `${code}.csv`), "\ufeff" + body.join("\n"));
   });
-  console.log("SUMMARY");
+  console.log("NUMBERS THAT MUST LINE UP (each split adds up to its total; GAP must be 0)");
+  reconciliation.forEach((b) => {
+    console.log(`\n${b.title}: ${b.total}`);
+    b.parts.forEach(([label, n]) => console.log(`    ${String(n).padStart(5)}  ${label}`));
+    console.log(`    ${String(b.sum).padStart(5)}  = sum   ${b.gap === 0 ? "OK, no gap" : "GAP OF " + b.gap + " -- send me this block"}`);
+  });
+  console.log(`\nAdmin's "No push token" box counts only installed + KYC Approved + no token: ${adminNoTokenBox}  (the line "has no token" above counts every installed driver, approved or not)`);
+  console.log("\nSUMMARY");
   console.log(`  ${"".padEnd(22)} ${"ALL".padStart(6)} ${"INSTALLED".padStart(10)}   (INSTALLED = what Admin's "All Drivers (N)" shows; the rest are blocked or 14+ days with no sign of life)`);
   Object.entries(summary).forEach(([k, v]) => console.log(`  ${k.padEnd(22)} ${String(v).padStart(6)} ${String(summaryInstalled[k] == null ? "" : summaryInstalled[k]).padStart(10)}`));
   console.log("\nSHORT LISTS (groups of 40 or fewer; the long ones are in the files below)");
