@@ -29,6 +29,7 @@ import AdminAiSensySettings from "./AdminAiSensySettings.jsx";
 import SettingsDropdown from "./SettingsDropdown.jsx";
 import SearchableList, { ListSearchBox, noMatchText } from "./AdminSearchableList.jsx";
 import { needsListSearch, filterByQuery, matchesQuery, personSearchText, bookingSearchText } from "./adminListSearch.js";
+import { driverHasSharedLocation, kycTwoWay, driverInStatusTile } from "./driverTiles.js";
 import AdminCustomerFlow from "./AdminCustomerFlow.jsx";
 import AdminWaitingRequests from "./AdminWaitingRequests.jsx";
 import AdminFunnelDaily from "./AdminFunnelDaily.jsx";
@@ -3405,9 +3406,12 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   // each driver's own "GPS {label}" badge below (!stale == reported a
   // location within the last 2 minutes) -- replaces the old Free Trial/
   // Main Routine split.
-  const gpsOnSection = bySection(totalInstalled.filter((d) => !gpsStatus(d, lang).stale));
-  const gpsOffSectionAll = totalInstalled.filter((d) => gpsStatus(d, lang).stale);
-  const gpsOffSection = bySection(gpsOffSectionAll);
+  // GPS tile (owner 2026-12-26): ONLY installed drivers who ever shared a location (= agreed to GPS); On = a location in the last 2 minutes, Off = an older one. A driver who never shared one is in
+  // neither list (the screen says how many).
+  const gpsAgreed = totalInstalled.filter(driverHasSharedLocation);
+  const gpsOnSection = bySection(gpsAgreed.filter((d) => !gpsStatus(d, lang).stale));
+  const gpsOffSection = bySection(gpsAgreed.filter((d) => gpsStatus(d, lang).stale));
+  const gpsNeverCount = totalInstalled.length - gpsAgreed.length;
   // Incomplete vs Complete, independent of the GPS split above -- a driver
   // shows up in one of these AND one of the GPS sections. Same
   // definitions AdminKyc used before it got folded in here: Incomplete =
@@ -3416,9 +3420,10 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   // or Rejected/Blocked).
   // (2026-11-25, owner: "drivers with proper documentation are in the Incomplete KYC list") THREE lists now, from the one shared rule driverKycBucket (App.jsx): Incomplete = a mandatory item is
   // really missing; Pending approval = everything is there and Admin has not approved yet; Complete = Approved or Rejected. "Pending" used to be counted as Incomplete.
-  const incompleteSection = bySection(totalInstalled.filter((d) => driverKycBucket(d) === "incomplete"));
-  const pendingSection = bySection(totalInstalled.filter((d) => driverKycBucket(d) === "pending"));
-  const completeSection = bySection(totalInstalled.filter((d) => driverKycBucket(d) === "complete"));
+  // KYC tile (owner 2026-12-26: "only categorise them based on KYC complete / incomplete"): TWO sides. Complete = every document is in (a driver who waits for Admin's approval is here, tagged "KYC · Pending", with
+  // Approve / Reject inside his arrow); Incomplete = a document is missing, the form was never filled, or Admin rejected it.
+  const incompleteSection = bySection(totalInstalled.filter((d) => kycTwoWay(driverKycBucket(d)) === "incomplete"));
+  const completeSection = bySection(totalInstalled.filter((d) => kycTwoWay(driverKycBucket(d)) === "complete"));
   // Low Wallet / Online / Off Duty -- same filters the Live Dashboard's own
   // tiles used before those tiles were removed from there; surfaced here
   // instead as 3 more accordion sections over the same totalInstalled
@@ -3427,20 +3432,29 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   // Status = the duty switch for EVERY installed driver (driverDutyBucket): the two lists always add up to the whole list (the old "Approved only" filter left Pending / Rejected / never-submitted drivers in neither)
   // No push token (owner 2026-12-18, "implement 1 and 6"): Approved, not-blocked drivers whose profile has NO fcmToken. The ring cannot push them; since 2026-12-18 it rings them through the
   // app's own live watch instead (functions/index.js), which only works while they are logged in -- so this list is the phone-call list to get them to open the app / allow notifications.
-  const noTokenSection = bySection(totalInstalled.filter((d) => d.kyc === "Approved" && !d.blacklisted && !d.fcmToken));
+  // 2026-12-26 (owner: "show the complete list of people who have no push token, even if it is installed or uninstalled"): EVERY installed or uninstalled driver with no token -- not only the Approved ones.
+  // Blocked drivers are not in it (they have their own Blocked tile). Each row says whether the driver is installed or uninstalled.
+  const installParts = partitionDriversByInstallStatus(drivers);
+  const uninstalledIds = new Set(installParts.uninstalled.map((d) => d.id || d.mobile));
+  const categoryPool = [...installParts.installed, ...installParts.uninstalled];
+  const noTokenSection = bySection(categoryPool.filter((d) => !d.fcmToken));
   // Vehicle category (owner 2026-12-25: "category wise all the vehicles are listed in a dropdown ... arrange them in order of closest to PCMC then Pune first"): every installed driver filed under the
   // customer-list category of the weight he entered (light -> heavy, a driver with no weight last); inside a category the NEAREST to Pimpri-Chinchwad (PCMC) comes first, so PCMC drivers lead and the
   // rest of Pune follows; a driver with no known location is last. Distance = his LAST KNOWN location, however old (the same one the customer list and the ring use).
   const pcmcKm = (d) => { const l = d.lastKnownLocation; return l && l.lat != null && l.lng != null ? haversineKm(PCMC_CENTER.lat, PCMC_CENTER.lng, l.lat, l.lng) : Infinity; };
   const categoryGroups = (() => {
     const map = new Map();
-    for (const d of totalInstalled) { const i = driverCategoryIndex(d); if (!map.has(i)) map.set(i, []); map.get(i).push(d); }
+    for (const d of categoryPool) { const i = driverCategoryIndex(d); if (!map.has(i)) map.set(i, []); map.get(i).push(d); }
     return [...map.entries()]
       .map(([index, list]) => ({ index, list: [...list].sort((a, b) => (pcmcKm(a) - pcmcKm(b)) || String(a.name || "").localeCompare(String(b.name || ""))) }))
       .sort((a, b) => (a.index === -1) - (b.index === -1) || a.index - b.index);
   })();
-  const onlineSection = bySection(totalInstalled.filter((d) => driverDutyBucket(d) === "on"));
-  const offDutySection = bySection(totalInstalled.filter((d) => driverDutyBucket(d) === "off"));
+  // Status tile (owner 2026-12-26: "only show Duty on/off for drivers who completed the above GPS and KYC, and after that Duty on/off"): installed drivers who shared a location AND have a complete KYC, split by the
+  // duty switch. Everybody else is left out (the screen says how many) -- a KYC-incomplete driver can no longer inflate "On Duty".
+  const statusPool = totalInstalled.filter((d) => driverInStatusTile(d, driverKycBucket(d)));
+  const statusLeftOut = totalInstalled.length - statusPool.length;
+  const onlineSection = bySection(statusPool.filter((d) => driverDutyBucket(d) === "on"));
+  const offDutySection = bySection(statusPool.filter((d) => driverDutyBucket(d) === "off"));
   // Scoped to totalInstalled, same as the 4 sections above -- only active,
   // installed drivers are ever listed here, full stop. A blacklisted or
   // likely-uninstalled driver isn't findable from this screen at all
@@ -3628,18 +3642,26 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   const driverBoxes = [
     { key: "gps", title: "GPS", opts: [
       { v: "on", label: L3("On", "ऑन", "ऑन"), list: gpsOnSection, color: C.success },
-      { v: "off", label: L3("Off", "ऑफ", "ऑफ"), list: gpsOffSection, color: C.safety }] },
+      { v: "off", label: L3("Off", "ऑफ", "ऑफ"), list: gpsOffSection, color: C.safety }],
+      note: L3(`Only installed drivers who allowed GPS (shared a location at least once). On = a location in the last 2 minutes, Off = an older one. ${gpsNeverCount} installed driver(s) never shared a location, so they are not listed here.`,
+        `फक्त इन्स्टॉल केलेले ड्रायव्हर ज्यांनी GPS ला परवानगी दिली (किमान एकदा लोकेशन पाठवले). ऑन = गेल्या 2 मिनिटांत लोकेशन, ऑफ = जुने लोकेशन. ${gpsNeverCount} इन्स्टॉल केलेल्या ड्रायव्हरनी कधीच लोकेशन पाठवले नाही, म्हणून ते इथे नाहीत.`,
+        `सिर्फ इंस्टॉल किए हुए ड्राइवर जिन्होंने GPS की अनुमति दी (कम से कम एक बार लोकेशन भेजा)। ऑन = पिछले 2 मिनट में लोकेशन, ऑफ = पुराना लोकेशन। ${gpsNeverCount} इंस्टॉल ड्राइवरों ने कभी लोकेशन नहीं भेजा, इसलिए वे यहाँ नहीं हैं।`) },
     { key: "kyc", title: "KYC", opts: [
       { v: "complete", label: L3("Complete", "पूर्ण", "पूरी"), list: completeSection, color: C.success },
-      { v: "pending", label: L3("Pending approval", "प्रलंबित मंजुरी", "मंज़ूरी बाकी"), list: pendingSection, color: C.marigoldDeep },
-      { v: "incomplete", label: L3("Incomplete", "अपूर्ण", "अधूरी"), list: incompleteSection, color: C.safety }] },
+      { v: "incomplete", label: L3("Incomplete", "अपूर्ण", "अधूरी"), list: incompleteSection, color: C.safety }],
+      note: L3("Installed drivers only. Complete = every document is in (a driver waiting for your approval is here, tagged KYC · Pending; Approve / Reject is inside his arrow). Incomplete = a document is missing, the form was never filled, or it was rejected.",
+        "फक्त इन्स्टॉल केलेले ड्रायव्हर. पूर्ण = सर्व कागदपत्रे आहेत (तुमच्या मंजुरीची वाट पाहणारा ड्रायव्हर इथे आहे, KYC · प्रलंबित; मंजूर / नाकारा त्याच्या बाणात). अपूर्ण = कागदपत्र राहिले, फॉर्म भरला नाही किंवा नाकारला.",
+        "सिर्फ इंस्टॉल किए हुए ड्राइवर। पूरी = सारे दस्तावेज़ हैं (आपकी मंज़ूरी का इंतज़ार करने वाला ड्राइवर यहीं है, KYC · लंबित; अप्रूव / रिजेक्ट उसके तीर के अंदर)। अधूरी = दस्तावेज़ बाकी, फॉर्म नहीं भरा या रिजेक्ट हुआ।") },
     { key: "status", title: L3("Status", "स्टेटस", "स्टेटस"), opts: [
       { v: "on", label: L3("On Duty", "ऑन ड्युटी", "ऑन ड्यूटी"), list: onlineSection, color: C.success },
-      { v: "off", label: L3("Off Duty", "ऑफ ड्युटी", "ऑफ ड्यूटी"), list: offDutySection, color: C.inkSoft }] },
+      { v: "off", label: L3("Off Duty", "ऑफ ड्युटी", "ऑफ ड्यूटी"), list: offDutySection, color: C.inkSoft }],
+      note: L3(`Only installed drivers who allowed GPS AND have a complete KYC, split by the duty switch. ${statusLeftOut} installed driver(s) are not listed: they never shared a location or their KYC is incomplete.`,
+        `फक्त इन्स्टॉल केलेले ड्रायव्हर ज्यांनी GPS ला परवानगी दिली आणि KYC पूर्ण आहे, ड्युटी स्विचनुसार. ${statusLeftOut} इन्स्टॉल केलेले ड्रायव्हर इथे नाहीत: त्यांनी कधीच लोकेशन पाठवले नाही किंवा KYC अपूर्ण आहे.`,
+        `सिर्फ इंस्टॉल किए हुए ड्राइवर जिन्होंने GPS की अनुमति दी और KYC पूरी है, ड्यूटी स्विच के हिसाब से। ${statusLeftOut} इंस्टॉल ड्राइवर यहाँ नहीं हैं: उन्होंने कभी लोकेशन नहीं भेजा या KYC अधूरी है।`) },
     // Hidden FOR NOW (owner 2026-12-25: "remove the low wallet tile for now too"): the tile is not drawn, the list and its screen stay in the code so it can come back by deleting `hidden: true`.
     { key: "wallet", hidden: true, title: L3("Low wallet", "कमी वॉलेट", "कम वॉलेट"), list: lowWalletSection },
-    { key: "notoken", title: L3("No push token", "पुश टोकन नाही", "पुश टोकन नहीं"), list: noTokenSection, sub: L3("Approved, can't be pushed", "मंजूर, पुश जात नाही", "मंज़ूर, पुश नहीं जाता"), note: L3("These drivers have no notification token, so the ring cannot push them. Call them: ask them to open the app, log in and allow notifications.", "यांच्याकडे नोटिफिकेशन टोकन नाही, म्हणून रिंग पुश करू शकत नाही. त्यांना फोन करा: अ‍ॅप उघडून लॉगिन करायला आणि नोटिफिकेशन परवानगी द्यायला सांगा.", "इन ड्राइवरों के पास नोटिफिकेशन टोकन नहीं है, इसलिए रिंग पुश नहीं भेज सकती। इन्हें फोन करें: ऐप खोलकर लॉगिन करने और नोटिफिकेशन की अनुमति देने को कहें.") },
-    { key: "category", title: L3("Vehicle category", "वाहन श्रेणी", "गाड़ी श्रेणी"), list: totalInstalled, color: C.navy, sub: L3("Drivers by vehicle, nearest PCMC first", "वाहनानुसार ड्रायव्हर, PCMC जवळचे आधी", "गाड़ी के हिसाब से ड्राइवर, PCMC के पास वाले पहले") },
+    { key: "notoken", title: L3("No push token", "पुश टोकन नाही", "पुश टोकन नहीं"), list: noTokenSection, sub: L3("Installed + uninstalled, can't be pushed", "इन्स्टॉल + अनइन्स्टॉल, पुश जात नाही", "इंस्टॉल + अनइंस्टॉल, पुश नहीं जाता"), note: L3("Every installed or uninstalled driver without a notification token (blocked drivers are not here). The ring cannot push them. Call them: ask them to open the app, log in and allow notifications. Uninstalled ones are tagged.", "नोटिफिकेशन टोकन नसलेले सर्व इन्स्टॉल किंवा अनइन्स्टॉल ड्रायव्हर (ब्लॉक केलेले इथे नाहीत). रिंग त्यांना पुश करू शकत नाही. त्यांना फोन करा: अ‍ॅप उघडून लॉगिन करायला आणि नोटिफिकेशन परवानगी द्यायला सांगा. अनइन्स्टॉल केलेल्यांवर टॅग आहे.", "बिना नोटिफिकेशन टोकन वाले सभी इंस्टॉल या अनइंस्टॉल ड्राइवर (ब्लॉक किए हुए यहाँ नहीं)। रिंग इन्हें पुश नहीं भेज सकती। इन्हें फोन करें: ऐप खोलकर लॉगिन करने और नोटिफिकेशन की अनुमति देने को कहें। अनइंस्टॉल वालों पर टैग है।") },
+    { key: "category", title: L3("Vehicle category", "वाहन श्रेणी", "गाड़ी श्रेणी"), list: categoryPool, color: C.navy, sub: L3("Installed + uninstalled, by vehicle, nearest PCMC first", "इन्स्टॉल + अनइन्स्टॉल, वाहनानुसार, PCMC जवळचे आधी", "इंस्टॉल + अनइंस्टॉल, गाड़ी के हिसाब से, PCMC के पास वाले पहले") },
   ];
   const openDef = driverBoxes.find((b) => b.key === openBox);
   const openOpt = openDef?.opts?.find((o) => o.v === boxPick[openBox]);
@@ -3653,7 +3675,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
           <ChevronLeft size={18} strokeWidth={3} />
         </button>
         <h2 className="text-lg font-extrabold mb-3" style={{ color: C.ink }}>{shownTitle}</h2>
-        {openDef?.note && <div data-driver-notoken-note className="rounded-lg p-2.5 mb-3 text-[11px] font-bold" style={{ background: "#FFF6DB", border: `1px solid ${C.marigoldDeep}`, color: C.ink }}>{openDef.note}</div>}
+        {openDef?.note && <div data-driver-tile-note className="rounded-lg p-2.5 mb-3 text-[11px] font-bold" style={{ background: "#FFF6DB", border: `1px solid ${C.marigoldDeep}`, color: C.ink }}>{openDef.note}</div>}
         {kycNote && <div data-driver-kyc-note className="rounded-lg p-2.5 mb-3 text-[11px] font-bold" style={{ background: "#FFF6DB", border: `1px solid ${C.marigoldDeep}`, color: C.ink }}>{kycNote}</div>}
         {openDef?.opts && (
           <div data-driver-kyc-toggle className={`grid ${openDef.opts.length === 3 ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-xl p-1 mb-3`} style={{ background: C.bg, border: `1px solid ${C.line}` }}>
@@ -3695,6 +3717,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
                             <div key={d.id}>
                               <div data-driver-tags className="flex flex-wrap items-center gap-1.5 px-1 mb-1">
                                 <span data-pcmc-distance className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white flex items-center gap-0.5" style={{ background: km === Infinity ? C.safety : C.navy }}><MapPin size={9} /> {locText}</span>
+                                {uninstalledIds.has(d.id || d.mobile) && <span data-install-tag="uninstalled" className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style={{ background: C.inkSoft }}>{L3("Uninstalled", "अनइन्स्टॉल", "अनइंस्टॉल")}</span>}
                                 <span data-push-tag={hasToken ? "yes" : "no"} className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style={{ background: hasToken ? C.success : C.safety }}>{hasToken ? L3("Push token", "पुश टोकन है", "पुश टोकन आहे") : L3("No push token", "पुश टोकन नहीं", "पुश टोकन नाही")}</span>
                               </div>
                               {renderRow(d, i)}
@@ -3711,7 +3734,14 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
         <div className="space-y-2">
           {shownList.length === 0
             ? <p className="text-xs text-center py-10" style={{ color: C.inkSoft }}>{L3("No driver here.", "इथे कोणताही ड्रायव्हर नाही.", "यहां कोई ड्राइवर नहीं है।")}</p>
-            : <SearchableList items={shownList} renderItem={renderRow} textOf={personSearchText} lang={lang} className="space-y-2" />}
+            : <SearchableList items={shownList} textOf={personSearchText} lang={lang} className="space-y-2"
+                renderItem={openBox === "notoken"
+                  ? (d, i) => (
+                    <div key={d.id}>
+                      {uninstalledIds.has(d.id || d.mobile) && <div className="px-1 mb-1"><span data-install-tag="uninstalled" className="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style={{ background: C.inkSoft }}>{L3("Uninstalled", "अनइन्स्टॉल", "अनइंस्टॉल")}</span></div>}
+                      {renderRow(d, i)}
+                    </div>)
+                  : renderRow} />}
         </div>
         )}
       </div>

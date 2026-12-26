@@ -1566,3 +1566,10 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-26 -- Driver data audit: reconciliation of every number (owner 2026-12-26)
 - changed (4): code:docs/SYSTEM_CONTRACTS.md, code:scripts/driverDataAudit.js#auditDrivers, code:scripts/driverDataAudit.js#main, code:scripts/serverTests/driverDataAudit.cjs
+
+## 2026-12-26 -- Admin Drivers tiles each get their own condition (owner 2026-12-26): GPS = installed drivers who shared a location, KYC = Complete / Incomplete only, Status = GPS-shared AND KYC-complete drivers by duty, Vehicle category + No push token = installed and uninstalled
+- changed (3): code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminDriverList
+- added (1): code:src/driverTiles.js
+
+## 2026-12-26 -- docs + invariant text for the Admin Drivers tile conditions (owner 2026-12-26)
+- changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks
