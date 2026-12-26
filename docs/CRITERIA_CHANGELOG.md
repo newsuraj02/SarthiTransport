@@ -1556,3 +1556,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-26 -- Driver data audit script (owner 2026-12-26)
 - changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-26 -- Driver data audit: one list file per problem
+- changed (1): code:scripts/driverDataAudit.js#main

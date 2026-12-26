@@ -115,8 +115,24 @@ async function main() {
   const out = [[...cols, "problemCount", "problems"].join(",")].concat(sorted.map((r) => [...cols.map((c) => csvCell(r[c])), r.problems.length, csvCell(r.problems.join(" | "))].join(",")));
   const file = path.resolve("driver-data-audit.csv");
   fs.writeFileSync(file, "\ufeff" + out.join("\n"));
+  // One list per problem (owner 2026-12-26: "i want the list of users too"): driver-audit-lists/<PROBLEM>.csv = who is in that group, with the detail text. Short groups are also printed here.
+  const groups = {};
+  rows.forEach((r) => r.problems.forEach((x) => { const code = x.split(":")[0].trim(); (groups[code] = groups[code] || []).push({ r, detail: x.slice(code.length + 1).trim() }); }));
+  const dir = path.resolve("driver-audit-lists");
+  fs.mkdirSync(dir, { recursive: true });
+  const gcols = ["mobile", "name", "kyc", "duty", "transporter", "vehicleName", "vehicleNumber", "capacityKg", "category", "hasToken", "tokenSavedDaysAgo", "lastSeenDaysAgo"];
+  Object.entries(groups).forEach(([code, list]) => {
+    const body = [[...gcols, "detail"].join(",")].concat(list.map(({ r, detail }) => [...gcols.map((c) => csvCell(r[c])), csvCell(detail)].join(",")));
+    fs.writeFileSync(path.join(dir, `${code}.csv`), "\ufeff" + body.join("\n"));
+  });
   console.log("SUMMARY");
   Object.entries(summary).forEach(([k, v]) => console.log(`  ${k.padEnd(22)} ${v}`));
+  console.log("\nSHORT LISTS (groups of 40 or fewer; the long ones are in the files below)");
+  Object.entries(groups).sort((a, b) => a[1].length - b[1].length).filter(([, l]) => l.length <= 40).forEach(([code, list]) => {
+    console.log(`\n== ${code} (${list.length}) ==`);
+    list.forEach(({ r, detail }) => console.log(`  ${r.mobile}  ${(r.name || "?").padEnd(24).slice(0, 24)}  ${String(r.vehicleNumber || "-").padEnd(11)} ${String(r.capacityKg || "-").padEnd(6)} ${detail.slice(0, 110)}`));
+  });
+  console.log(`\nOne file per problem: ${dir}  (${Object.keys(groups).length} files, e.g. NO-PUSH-TOKEN.csv, DUTY-ON-NEVER-LOCATED.csv, KYC-MISSING.csv)`);
   console.log(`\nWrote ${file}  (${rows.length} rows; open in Excel, filter the "problems" column)`);
   console.log("Remember: this proves records are complete / sane / consistent, NOT that a weight or plate is true for the real vehicle.");
 }
