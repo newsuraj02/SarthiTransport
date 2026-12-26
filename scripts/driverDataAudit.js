@@ -23,6 +23,14 @@ const catName = (i) => (i < 0 ? "-" : CATEGORY_NAMES[i] || `category ${i}`);
 const PLATE = /^[A-Z]{2}[0-9]{2}[A-Z]{2}[0-9]{4}$/; // the app's own shape since 2026-11-15
 const MIN_SANE_KG = 300, MAX_SANE_KG = 35000;
 const days = (ms, now) => Math.floor((now - ms) / DAY);
+// EXACT COPY of the app's driverInstallStatus / isLikelyUninstalled (src/App.jsx) -- this is what Admin's "All Drivers (N)" counts: blocked first, then 14 days with no sign of life
+// (newest of lastActiveAt / location time / token time; createdAt only when there is no signal at all), else installed.
+function installStatus(d, now) {
+  if (d && d.blacklisted) return "blocked";
+  const last = Math.max(tsMs(d.lastActiveAt), tsMs(d.lastKnownLocation && d.lastKnownLocation.updatedAt), tsMs(d.fcmTokenSavedAt));
+  const ts = last || tsMs(d.createdAt);
+  return ts && now - ts >= 14 * DAY ? "uninstalled" : "installed";
+}
 
 // Pure: drivers [{mobile, ...}] + fleetVehicles [{ownerMobile, kyc, capacityKg, ...}] -> { rows: [{ mobile, name, ..., problems: [] }], summary }
 function auditDrivers(drivers, fleetVehicles = [], now = Date.now()) {
@@ -80,22 +88,28 @@ function auditDrivers(drivers, fleetVehicles = [], now = Date.now()) {
       else if (now - tokenAt > 30 * DAY) p.push(`TOKEN-OLD: saved ${days(tokenAt, now)} days ago (the app refreshes it on every open, so this phone has not opened the app)`);
       if (d.fcmTokenSource && d.fcmTokenSource !== "native" && d.fcmTokenSource !== "web") p.push(`TOKEN-SOURCE-ODD: ${d.fcmTokenSource}`);
     }
-    if (lastSeen && now - lastSeen > 14 * DAY) p.push(`INACTIVE-14D: no sign of life for ${days(lastSeen, now)} days (the app counts this as uninstalled)`);
 
     return {
-      mobile: d.mobile, name: nm, kyc: d.kyc || "", duty: d.online ? "on" : "off", blocked: d.blacklisted ? "yes" : "", transporter: fleet ? "yes" : "",
+      mobile: d.mobile, name: nm, install: installStatus(d, now), kyc: d.kyc || "", duty: d.online ? "on" : "off", blocked: d.blacklisted ? "yes" : "", transporter: fleet ? "yes" : "",
       vehicleName: spec.type || "", vehicleNumber: spec.vehicleNumber || "", capacityKg: kg || "", category: fleet ? "(see vehicles)" : catName(trip.categoryIndexOfCapacity(kg)),
       hasToken: d.fcmToken ? "yes" : "NO", tokenSavedDaysAgo: tokenAt ? days(tokenAt, now) : "", lastSeenDaysAgo: lastSeen ? days(lastSeen, now) : "", problems: p,
     };
   });
-  const count = (re) => rows.filter((r) => r.problems.some((x) => re.test(x))).length;
+  const count = (re, list = rows) => list.filter((r) => r.problems.some((x) => re.test(x))).length;
+  const installedRows = rows.filter((r) => r.install === "installed");
   const summary = {
-    drivers: rows.length, withNoProblem: rows.filter((r) => !r.problems.length).length,
+    drivers: rows.length, installed: installedRows.length, uninstalled: rows.filter((r) => r.install === "uninstalled").length, blocked: rows.filter((r) => r.install === "blocked").length,
+    withNoProblem: rows.filter((r) => !r.problems.length).length,
     noPushToken: count(/^NO-PUSH-TOKEN/), tokenShared: count(/^TOKEN-SHARED/), tokenOld: count(/^TOKEN-OLD/), tokenNoDate: count(/^TOKEN-NO-DATE/),
     kycMissing: count(/^KYC-MISSING/), approvedIncomplete: count(/^APPROVED-BUT-INCOMPLETE/), weightInsane: count(/^WEIGHT-INSANE/), plateShape: count(/^PLATE-SHAPE/), plateDuplicate: count(/^PLATE-DUPLICATE/),
-    dutyOnNeverLocated: count(/^DUTY-ON-NEVER-LOCATED/), locationOld: count(/^LOCATION-OLD/), inactive14d: count(/^INACTIVE-14D/), transporterProblems: count(/^TRANSPORTER-/),
+    dutyOnNeverLocated: count(/^DUTY-ON-NEVER-LOCATED/), locationOld: count(/^LOCATION-OLD/), transporterProblems: count(/^TRANSPORTER-/),
   };
-  return { rows, summary };
+  // The same counts for ONLY the installed drivers = the people Admin shows under All Drivers (N) and the only ones who can actually be rung.
+  const keys = Object.keys(summary).filter((k) => !['drivers', 'installed', 'uninstalled', 'blocked', 'withNoProblem'].includes(k));
+  const re = { noPushToken: /^NO-PUSH-TOKEN/, tokenShared: /^TOKEN-SHARED/, tokenOld: /^TOKEN-OLD/, tokenNoDate: /^TOKEN-NO-DATE/, kycMissing: /^KYC-MISSING/, approvedIncomplete: /^APPROVED-BUT-INCOMPLETE/, weightInsane: /^WEIGHT-INSANE/, plateShape: /^PLATE-SHAPE/, plateDuplicate: /^PLATE-DUPLICATE/, dutyOnNeverLocated: /^DUTY-ON-NEVER-LOCATED/, locationOld: /^LOCATION-OLD/, transporterProblems: /^TRANSPORTER-/ };
+  const summaryInstalled = { drivers: installedRows.length, withNoProblem: installedRows.filter((r) => !r.problems.length).length };
+  keys.forEach((k) => { summaryInstalled[k] = count(re[k], installedRows); });
+  return { rows, summary, summaryInstalled };
 }
 
 const csvCell = (v) => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
@@ -109,8 +123,8 @@ async function main() {
   const [dSnap, fSnap] = await Promise.all([db.collection("drivers").get(), db.collection("fleetVehicles").get().catch(() => ({ docs: [] }))]);
   const drivers = dSnap.docs.map((d) => ({ id: d.id, ...d.data(), mobile: d.data().mobile || d.id }));
   const fleetVehicles = fSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  const { rows, summary } = auditDrivers(drivers, fleetVehicles, Date.now());
-  const cols = ["mobile", "name", "kyc", "duty", "blocked", "transporter", "vehicleName", "vehicleNumber", "capacityKg", "category", "hasToken", "tokenSavedDaysAgo", "lastSeenDaysAgo"];
+  const { rows, summary, summaryInstalled } = auditDrivers(drivers, fleetVehicles, Date.now());
+  const cols = ["mobile", "name", "install", "kyc", "duty", "blocked", "transporter", "vehicleName", "vehicleNumber", "capacityKg", "category", "hasToken", "tokenSavedDaysAgo", "lastSeenDaysAgo"];
   const sorted = rows.slice().sort((a, b) => b.problems.length - a.problems.length);
   const out = [[...cols, "problemCount", "problems"].join(",")].concat(sorted.map((r) => [...cols.map((c) => csvCell(r[c])), r.problems.length, csvCell(r.problems.join(" | "))].join(",")));
   const file = path.resolve("driver-data-audit.csv");
@@ -120,13 +134,14 @@ async function main() {
   rows.forEach((r) => r.problems.forEach((x) => { const code = x.split(":")[0].trim(); (groups[code] = groups[code] || []).push({ r, detail: x.slice(code.length + 1).trim() }); }));
   const dir = path.resolve("driver-audit-lists");
   fs.mkdirSync(dir, { recursive: true });
-  const gcols = ["mobile", "name", "kyc", "duty", "transporter", "vehicleName", "vehicleNumber", "capacityKg", "category", "hasToken", "tokenSavedDaysAgo", "lastSeenDaysAgo"];
+  const gcols = ["mobile", "name", "install", "kyc", "duty", "transporter", "vehicleName", "vehicleNumber", "capacityKg", "category", "hasToken", "tokenSavedDaysAgo", "lastSeenDaysAgo"];
   Object.entries(groups).forEach(([code, list]) => {
     const body = [[...gcols, "detail"].join(",")].concat(list.map(({ r, detail }) => [...gcols.map((c) => csvCell(r[c])), csvCell(detail)].join(",")));
     fs.writeFileSync(path.join(dir, `${code}.csv`), "\ufeff" + body.join("\n"));
   });
   console.log("SUMMARY");
-  Object.entries(summary).forEach(([k, v]) => console.log(`  ${k.padEnd(22)} ${v}`));
+  console.log(`  ${"".padEnd(22)} ${"ALL".padStart(6)} ${"INSTALLED".padStart(10)}   (INSTALLED = what Admin's "All Drivers (N)" shows; the rest are blocked or 14+ days with no sign of life)`);
+  Object.entries(summary).forEach(([k, v]) => console.log(`  ${k.padEnd(22)} ${String(v).padStart(6)} ${String(summaryInstalled[k] == null ? "" : summaryInstalled[k]).padStart(10)}`));
   console.log("\nSHORT LISTS (groups of 40 or fewer; the long ones are in the files below)");
   Object.entries(groups).sort((a, b) => a[1].length - b[1].length).filter(([, l]) => l.length <= 40).forEach(([code, list]) => {
     console.log(`\n== ${code} (${list.length}) ==`);

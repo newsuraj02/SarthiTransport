@@ -3,7 +3,7 @@ const assert = require("assert");
 const { auditDrivers } = require("../driverDataAudit.js");
 const now = Date.UTC(2026, 11, 26), D = 86400000;
 const good = (m, o = {}) => ({ id: m, mobile: m, name: "Ramesh Patil", kyc: "Approved", online: true, docs: { photo: { url: "x" }, dl: { url: "y" } }, vehicleSpec: { type: "Tata Ace Gold", vehicleNumber: "MH12AB" + String(1000 + Number(m.slice(-3))), capacityKg: 750 }, fcmToken: "t-" + m, fcmTokenSavedAt: now - 2 * D, lastActiveAt: now - D, lastKnownLocation: { lat: 18.6, lng: 73.8, updatedAt: now - 3600000 }, ...o });
-const { rows, summary } = auditDrivers([
+const { rows, summary, summaryInstalled } = auditDrivers([
   good("9000000001"),
   good("9000000002", { fcmToken: null }),
   good("9000000003", { fcmToken: "shared", fcmTokenSavedAt: now - 40 * D, lastActiveAt: now - 40 * D, lastKnownLocation: null }),
@@ -23,5 +23,18 @@ assert(/KYC-MISSING: photo, dl/.test(by("9000000006")) && /APPROVED-BUT-INCOMPLE
 assert(/PLATE-DUPLICATE: on 2 driver/.test(by("9000000007")) && /PLATE-DUPLICATE/.test(by("9000000001")), by("9000000007"));
 assert.strictEqual(by("9000000001").replace(/PLATE-DUPLICATE[^|]*/, "").trim(), "", "driver 1 only shares a plate with driver 7");
 assert(/TRANSPORTER-NO-APPROVED-VEHICLE/.test(by("9000000008")), by("9000000008"));
-assert.strictEqual(summary.drivers, 8); assert.strictEqual(summary.noPushToken, 1); assert.strictEqual(summary.tokenShared, 2);
+assert.strictEqual(summary.drivers, 8); assert.strictEqual(summary.installed + summary.uninstalled + summary.blocked, 8, "the three install buckets add up to every driver");
+assert.strictEqual(rows.find((r) => r.mobile === "9000000003").install, "uninstalled"); assert.strictEqual(rows.find((r) => r.mobile === "9000000001").install, "installed");
+assert.strictEqual(summaryInstalled.drivers, summary.installed); assert.strictEqual(summary.noPushToken, 1); assert.strictEqual(summary.tokenShared, 2);
 console.log("ok driver data audit");
+// the install split is the APP's rule: blocked first; createdAt only when there is no signal at all
+const split = auditDrivers([
+  { id: "9100000001", mobile: "9100000001", name: "Blocked One", blacklisted: true, lastActiveAt: now },
+  { id: "9100000002", mobile: "9100000002", name: "Never Opened", createdAt: now - 30 * D },
+  { id: "9100000003", mobile: "9100000003", name: "Recent Sign Up", createdAt: now - 2 * D },
+  { id: "9100000004", mobile: "9100000004", name: "Gps Alive", createdAt: now - 90 * D, lastKnownLocation: { lat: 1, lng: 1, updatedAt: now - D } },
+], [], now);
+const st = (m) => split.rows.find((r) => r.mobile === m).install;
+assert.deepStrictEqual([st("9100000001"), st("9100000002"), st("9100000003"), st("9100000004")], ["blocked", "uninstalled", "installed", "installed"]);
+assert.strictEqual(split.summary.installed, 2); assert.strictEqual(split.summaryInstalled.drivers, 2);
+console.log("ok install split");
