@@ -562,19 +562,18 @@ const checks = [
     const screen = adm.includes('openBox === "category" ? (') && adm.includes("onClick={() => setOpenCat(open ? null : g.index)}") && adm.includes("const open = openCat === g.index;") && adm.includes("data-category-group={g.index}") && adm.includes("{renderRow(d, i)}") && adm.includes("data-pcmc-distance");
     return behaviour && tile && tags && order && screen;
   }],
-  ["ADMIN DRIVERS TILES EACH HAVE THEIR OWN CONDITION (owner 2026-12-26: 'add a condition to every tile because it needs to be proper'): VEHICLE CATEGORY = every installed AND uninstalled driver; GPS = only installed drivers who ever shared a location, split On (last 2 minutes) / Off; KYC = installed drivers, Complete / Incomplete only (a driver waiting for approval counts as Complete); STATUS = only installed drivers who shared a location AND have a complete KYC, split by the duty switch (a KYC-incomplete driver can no longer inflate On Duty); NO PUSH TOKEN = every installed or uninstalled driver without a token; each screen says how many drivers it leaves out, so no number is left unexplained", async () => {
+  ["ADMIN DRIVERS TILES EACH HAVE THEIR OWN CONDITION (owner 2026-12-26: 'add a condition to every tile because it needs to be proper'): VEHICLE CATEGORY = every installed AND uninstalled driver; GPS = only installed drivers who ever shared a location, split On (last 2 minutes) / Off; KYC = installed drivers in the three lists Complete (Approved) / Pending approval / Incomplete; STATUS = only installed drivers who shared a location AND are in the KYC Complete list (Approved), split by the duty switch (a KYC-incomplete driver can no longer inflate On Duty); NO PUSH TOKEN = every installed or uninstalled driver without a token; each screen says how many drivers it leaves out, so no number is left unexplained", async () => {
     const adm = stripComments(read("src/AdminPanel.jsx"), "AdminPanel.jsx");
     const T = await import(pathToFileURL(join(root, "src", "driverTiles.js")).href);
     const loc = { lastKnownLocation: { updatedAt: 1700000000000, lat: 18.6, lng: 73.8 } };
     const rule = T.driverHasSharedLocation(loc) === true && T.driverHasSharedLocation({}) === false && T.driverHasSharedLocation(null) === false
       && T.driverHasSharedLocation({ lastKnownLocation: { lat: 1, lng: 2 } }) === false && T.driverHasSharedLocation({ lastKnownLocation: null }) === false
-      && T.kycTwoWay("complete") === "complete" && T.kycTwoWay("pending") === "complete" && T.kycTwoWay("incomplete") === "incomplete"
-      && T.driverInStatusTile(loc, "complete") === true && T.driverInStatusTile(loc, "pending") === true
+      && T.driverInStatusTile(loc, "complete") === true && T.driverInStatusTile(loc, "pending") === false
       && T.driverInStatusTile(loc, "incomplete") === false && T.driverInStatusTile({}, "complete") === false && T.driverInStatusTile(null, "complete") === false;
     const gps = adm.includes("const gpsAgreed = totalInstalled.filter(driverHasSharedLocation);") && adm.includes("const gpsOnSection = bySection(gpsAgreed.filter((d) => !gpsStatus(d, lang).stale));")
       && adm.includes("const gpsOffSection = bySection(gpsAgreed.filter((d) => gpsStatus(d, lang).stale));") && adm.includes("const gpsNeverCount = totalInstalled.length - gpsAgreed.length;");
-    const kyc = adm.includes('const incompleteSection = bySection(totalInstalled.filter((d) => kycTwoWay(driverKycBucket(d)) === "incomplete"));') && adm.includes('const completeSection = bySection(totalInstalled.filter((d) => kycTwoWay(driverKycBucket(d)) === "complete"));')
-      && !adm.includes("pendingSection") && !adm.includes('v: "pending"');
+    const kyc = adm.includes('const incompleteSection = bySection(totalInstalled.filter((d) => driverKycBucket(d) === "incomplete"));') && adm.includes('const pendingSection = bySection(totalInstalled.filter((d) => driverKycBucket(d) === "pending"));')
+      && adm.includes('const completeSection = bySection(totalInstalled.filter((d) => driverKycBucket(d) === "complete"));') && adm.includes('{ v: "pending", label: L3("Pending approval"') && !adm.includes("kycTwoWay");
     const status = adm.includes("const statusPool = totalInstalled.filter((d) => driverInStatusTile(d, driverKycBucket(d)));") && adm.includes("const statusLeftOut = totalInstalled.length - statusPool.length;")
       && adm.includes('bySection(statusPool.filter((d) => driverDutyBucket(d) === "on"))') && adm.includes('bySection(statusPool.filter((d) => driverDutyBucket(d) === "off"))');
     const pools = adm.includes("const installParts = partitionDriversByInstallStatus(drivers);") && adm.includes("const categoryPool = [...installParts.installed, ...installParts.uninstalled];")
@@ -1084,7 +1083,7 @@ const checks = [
     // DUTY BOX: the switch decides, for everyone -- On + Off always add up to the whole list (the old rule listed only KYC-Approved drivers)
     const duty = k.driverDutyBucket({ online: true, kyc: "Pending" }) === "on" && k.driverDutyBucket({ online: false, kyc: "Rejected" }) === "off" && k.driverDutyBucket({}) === "off" && k.driverDutyBucket({ online: true, kyc: "Approved" }) === "on" && k.driverDutyBucket(null) === "off";
     const dutyUsed = admin.includes('driverDutyBucket(d) === "on"') && admin.includes('driverDutyBucket(d) === "off"') && !/const (onlineSection|offDutySection) = bySection\(totalInstalled\.filter\([^\n]*kyc === "Approved"/.test(admin);
-    const bucketOnly = ["incompleteSection", "completeSection"].every((n) => admin.includes(`const ${n} = bySection(`)) && !admin.includes("pendingSection") && !admin.includes("isIncompleteKyc");
+    const bucketOnly = ["incompleteSection", "pendingSection", "completeSection"].every((n) => admin.includes(`const ${n} = bySection(`)) && !admin.includes("isIncompleteKyc");
     const reapprove = (admin.match(/driverKycBucket\(d\) === "incomplete" && d\.kyc !== "Pending" && d\.kyc !== "Rejected"/g) || []).length === 2
       && (admin.match(/if \(reapprove\) await updateDriverKyc\?\.\(d\.id, "Pending"\)/g) || []).length === 2
       && /<AdminDriverList[^>]*updateDriverKyc=\{updateDriverKyc\}/.test(admin);

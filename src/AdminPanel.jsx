@@ -29,7 +29,7 @@ import AdminAiSensySettings from "./AdminAiSensySettings.jsx";
 import SettingsDropdown from "./SettingsDropdown.jsx";
 import SearchableList, { ListSearchBox, noMatchText } from "./AdminSearchableList.jsx";
 import { needsListSearch, filterByQuery, matchesQuery, personSearchText, bookingSearchText } from "./adminListSearch.js";
-import { driverHasSharedLocation, kycTwoWay, driverInStatusTile } from "./driverTiles.js";
+import { driverHasSharedLocation, driverInStatusTile } from "./driverTiles.js";
 import AdminCustomerFlow from "./AdminCustomerFlow.jsx";
 import AdminWaitingRequests from "./AdminWaitingRequests.jsx";
 import AdminFunnelDaily from "./AdminFunnelDaily.jsx";
@@ -3420,10 +3420,11 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   // or Rejected/Blocked).
   // (2026-11-25, owner: "drivers with proper documentation are in the Incomplete KYC list") THREE lists now, from the one shared rule driverKycBucket (App.jsx): Incomplete = a mandatory item is
   // really missing; Pending approval = everything is there and Admin has not approved yet; Complete = Approved or Rejected. "Pending" used to be counted as Incomplete.
-  // KYC tile (owner 2026-12-26: "only categorise them based on KYC complete / incomplete"): TWO sides. Complete = every document is in (a driver who waits for Admin's approval is here, tagged "KYC · Pending", with
-  // Approve / Reject inside his arrow); Incomplete = a document is missing, the form was never filled, or Admin rejected it.
-  const incompleteSection = bySection(totalInstalled.filter((d) => kycTwoWay(driverKycBucket(d)) === "incomplete"));
-  const completeSection = bySection(totalInstalled.filter((d) => kycTwoWay(driverKycBucket(d)) === "complete"));
+  // KYC tile: THREE lists from the one rule driverKycBucket (owner 2026-12-26: "keep the old Pending Approval list too"): Complete = Approved with every document; Pending approval = every document is in, Admin has not
+  // approved yet (Approve / Reject inside the arrow); Incomplete = a document is missing, the form was never filled, or Admin rejected it.
+  const incompleteSection = bySection(totalInstalled.filter((d) => driverKycBucket(d) === "incomplete"));
+  const pendingSection = bySection(totalInstalled.filter((d) => driverKycBucket(d) === "pending"));
+  const completeSection = bySection(totalInstalled.filter((d) => driverKycBucket(d) === "complete"));
   // Low Wallet / Online / Off Duty -- same filters the Live Dashboard's own
   // tiles used before those tiles were removed from there; surfaced here
   // instead as 3 more accordion sections over the same totalInstalled
@@ -3648,16 +3649,17 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
         `सिर्फ इंस्टॉल किए हुए ड्राइवर जिन्होंने GPS की अनुमति दी (कम से कम एक बार लोकेशन भेजा)। ऑन = पिछले 2 मिनट में लोकेशन, ऑफ = पुराना लोकेशन। ${gpsNeverCount} इंस्टॉल ड्राइवरों ने कभी लोकेशन नहीं भेजा, इसलिए वे यहाँ नहीं हैं।`) },
     { key: "kyc", title: "KYC", opts: [
       { v: "complete", label: L3("Complete", "पूर्ण", "पूरी"), list: completeSection, color: C.success },
+      { v: "pending", label: L3("Pending approval", "प्रलंबित मंजुरी", "मंज़ूरी बाकी"), list: pendingSection, color: C.marigoldDeep },
       { v: "incomplete", label: L3("Incomplete", "अपूर्ण", "अधूरी"), list: incompleteSection, color: C.safety }],
-      note: L3("Installed drivers only. Complete = every document is in (a driver waiting for your approval is here, tagged KYC · Pending; Approve / Reject is inside his arrow). Incomplete = a document is missing, the form was never filled, or it was rejected.",
-        "फक्त इन्स्टॉल केलेले ड्रायव्हर. पूर्ण = सर्व कागदपत्रे आहेत (तुमच्या मंजुरीची वाट पाहणारा ड्रायव्हर इथे आहे, KYC · प्रलंबित; मंजूर / नाकारा त्याच्या बाणात). अपूर्ण = कागदपत्र राहिले, फॉर्म भरला नाही किंवा नाकारला.",
-        "सिर्फ इंस्टॉल किए हुए ड्राइवर। पूरी = सारे दस्तावेज़ हैं (आपकी मंज़ूरी का इंतज़ार करने वाला ड्राइवर यहीं है, KYC · लंबित; अप्रूव / रिजेक्ट उसके तीर के अंदर)। अधूरी = दस्तावेज़ बाकी, फॉर्म नहीं भरा या रिजेक्ट हुआ।") },
+      note: L3("Installed drivers only. Complete = approved, every document in. Pending approval = every document is in, waiting for you (Approve / Reject is inside the arrow). Incomplete = a document is missing, the form was never filled, or it was rejected.",
+        "फक्त इन्स्टॉल केलेले ड्रायव्हर. पूर्ण = मंजूर, सर्व कागदपत्रे आहेत. प्रलंबित मंजुरी = सर्व कागदपत्रे आहेत, तुमची वाट पाहत आहे (मंजूर / नाकारा बाणात). अपूर्ण = कागदपत्र राहिले, फॉर्म भरला नाही किंवा नाकारला.",
+        "सिर्फ इंस्टॉल किए हुए ड्राइवर। पूरी = अप्रूव्ड, सारे दस्तावेज़ हैं। मंज़ूरी बाकी = सारे दस्तावेज़ हैं, आपका इंतज़ार (अप्रूव / रिजेक्ट तीर के अंदर)। अधूरी = दस्तावेज़ बाकी, फॉर्म नहीं भरा या रिजेक्ट हुआ।") },
     { key: "status", title: L3("Status", "स्टेटस", "स्टेटस"), opts: [
       { v: "on", label: L3("On Duty", "ऑन ड्युटी", "ऑन ड्यूटी"), list: onlineSection, color: C.success },
       { v: "off", label: L3("Off Duty", "ऑफ ड्युटी", "ऑफ ड्यूटी"), list: offDutySection, color: C.inkSoft }],
-      note: L3(`Only installed drivers who allowed GPS AND have a complete KYC, split by the duty switch. ${statusLeftOut} installed driver(s) are not listed: they never shared a location or their KYC is incomplete.`,
-        `फक्त इन्स्टॉल केलेले ड्रायव्हर ज्यांनी GPS ला परवानगी दिली आणि KYC पूर्ण आहे, ड्युटी स्विचनुसार. ${statusLeftOut} इन्स्टॉल केलेले ड्रायव्हर इथे नाहीत: त्यांनी कधीच लोकेशन पाठवले नाही किंवा KYC अपूर्ण आहे.`,
-        `सिर्फ इंस्टॉल किए हुए ड्राइवर जिन्होंने GPS की अनुमति दी और KYC पूरी है, ड्यूटी स्विच के हिसाब से। ${statusLeftOut} इंस्टॉल ड्राइवर यहाँ नहीं हैं: उन्होंने कभी लोकेशन नहीं भेजा या KYC अधूरी है।`) },
+      note: L3(`Only installed drivers who allowed GPS AND are in the KYC Complete list (approved, every document), split by the duty switch. ${statusLeftOut} installed driver(s) are not listed: they never shared a location or their KYC is incomplete.`,
+        `फक्त इन्स्टॉल केलेले ड्रायव्हर ज्यांनी GPS ला परवानगी दिली आणि KYC पूर्ण (मंजूर) आहे, ड्युटी स्विचनुसार. ${statusLeftOut} इन्स्टॉल केलेले ड्रायव्हर इथे नाहीत: त्यांनी कधीच लोकेशन पाठवले नाही किंवा KYC पूर्ण (मंजूर) नाही.`,
+        `सिर्फ इंस्टॉल किए हुए ड्राइवर जिन्होंने GPS की अनुमति दी और KYC पूरी (अप्रूव्ड) है, ड्यूटी स्विच के हिसाब से। ${statusLeftOut} इंस्टॉल ड्राइवर यहाँ नहीं हैं: उन्होंने कभी लोकेशन नहीं भेजा या KYC पूरी (अप्रूव्ड) नहीं है।`) },
     // Hidden FOR NOW (owner 2026-12-25: "remove the low wallet tile for now too"): the tile is not drawn, the list and its screen stay in the code so it can come back by deleting `hidden: true`.
     { key: "wallet", hidden: true, title: L3("Low wallet", "कमी वॉलेट", "कम वॉलेट"), list: lowWalletSection },
     { key: "notoken", title: L3("No push token", "पुश टोकन नाही", "पुश टोकन नहीं"), list: noTokenSection, sub: L3("Installed + uninstalled, can't be pushed", "इन्स्टॉल + अनइन्स्टॉल, पुश जात नाही", "इंस्टॉल + अनइंस्टॉल, पुश नहीं जाता"), note: L3("Every installed or uninstalled driver without a notification token (blocked drivers are not here). The ring cannot push them. Call them: ask them to open the app, log in and allow notifications. Uninstalled ones are tagged.", "नोटिफिकेशन टोकन नसलेले सर्व इन्स्टॉल किंवा अनइन्स्टॉल ड्रायव्हर (ब्लॉक केलेले इथे नाहीत). रिंग त्यांना पुश करू शकत नाही. त्यांना फोन करा: अ‍ॅप उघडून लॉगिन करायला आणि नोटिफिकेशन परवानगी द्यायला सांगा. अनइन्स्टॉल केलेल्यांवर टॅग आहे.", "बिना नोटिफिकेशन टोकन वाले सभी इंस्टॉल या अनइंस्टॉल ड्राइवर (ब्लॉक किए हुए यहाँ नहीं)। रिंग इन्हें पुश नहीं भेज सकती। इन्हें फोन करें: ऐप खोलकर लॉगिन करने और नोटिफिकेशन की अनुमति देने को कहें। अनइंस्टॉल वालों पर टैग है।") },

@@ -1573,3 +1573,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-26 -- docs + invariant text for the Admin Drivers tile conditions (owner 2026-12-26)
 - changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-26 -- KYC tile keeps its Pending approval list; Status uses the KYC Complete (Approved) list (owner 2026-12-26)
+- changed (6): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminDriverList, code:src/driverTiles.js
