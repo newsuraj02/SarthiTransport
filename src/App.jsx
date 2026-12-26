@@ -7822,7 +7822,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                     )}
                     <div className="flex-1 min-w-0">
                       <div data-category-title className={`${isPicked ? "text-xl font-black" : "text-base font-extrabold"} leading-snug`} style={{ color: C.ink }}>{customerListCategoryName(grp.index, lang)}</div>
-                      <div data-category-weight className="mt-1 inline-block rounded-md px-2.5 py-1 text-xs font-extrabold leading-snug" style={{ color: "#FFFFFF", background: "#0052CC" }}>⚖ {customerListCategoryLabel(grp.index, lang)}</div>
+                      <div data-category-weight className="mt-1.5 inline-block rounded-lg px-3 py-1.5 text-base font-black leading-snug" style={{ color: "#FFFFFF", background: "#0052CC" }}>⚖ {customerListCategoryLabel(grp.index, lang)}</div>
                     </div>
                     </div>
                     <div className="mt-2 pt-1.5 flex items-center justify-between gap-3" style={{ borderTop: `1px dashed ${C.line}` }}>
