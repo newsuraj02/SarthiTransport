@@ -5,7 +5,7 @@ const crypto = require("crypto");
 const { ringWeightText, formatScheduledFor } = require("./ringText");
 const { isUnmatchedExpired, expiryPatch } = require("./unmatchedExpiry");
 const { buildDaySnapshot, istDayRange } = require("./funnelSnapshot");
-const { evaluateNewLoadDriver, RING_EXTRA_CATEGORIES } = require("./tripLock");
+const { evaluateNewLoadDriver, RING_EXTRA_CATEGORIES, staleTokenMobiles } = require("./tripLock");
 const { planSixteenWheelerRepair, RIGHT_CAPACITY_KG } = require("./vehicleSpecRepair");
 const { planVehiclePhotoCleanup } = require("./vehiclePhotoCleanup");
 const { shouldIssuePickupOtp, newPickupOtp, judgeOtpGuess } = require("./otp");
@@ -353,6 +353,8 @@ exports.onDirectRequestBroadcast = onDocumentCreated(
     const sends = [];
     const alerted = [];
     const ringKeys = {};
+    // A token saved by a NEWER driver record belongs to that driver's phone (owner 2026-12-26): never push the old record's load to it. He is still rung through the live-watch backup (only the phone logged in AS him).
+    const staleToken = staleTokenMobiles(driversSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
     // Per-driver skip-reason logging -- every one of these conditions
     // fails completely silently otherwise, so there was no way to tell
     // which one was actually blocking a specific test driver without
@@ -368,7 +370,10 @@ exports.onDirectRequestBroadcast = onDocumentCreated(
       const verdict = evaluateNewLoadDriver(driver, load, { mine, hasLoadConflict, notificationLockHours, haversineKm, isAppOpen: (d) => isAppOpenNow(d, Date.now()), fleetVehicles: driver.fleetOwner ? fleet.vehiclesFor(doc.id) : [], fleetMine: fleet.mineFor });
       if (!verdict.ok) { skipLog.push(`${tag}: ${verdict.reason}`); return; }
 
-      if (driver.fcmToken) {
+      if (driver.fcmToken && staleToken.has(doc.id)) {
+        skipLog.push(`${tag}: push token now belongs to a newer driver record -> live-watch backup ring only (no push)`);
+        alerted.push(doc.id);
+      } else if (driver.fcmToken) {
         skipLog.push(`${tag}: SENDING push+ring`);
         alerted.push(doc.id);
         const ackKey = crypto.randomBytes(12).toString("hex");
@@ -516,6 +521,7 @@ async function escalateOneBooking(bookingId, load, tierIndex) {
   });
 
   const fleet = await loadFleetContext(ongoingSnap);
+  const staleToken = staleTokenMobiles(driversSnap.docs.map((d) => ({ id: d.id, ...d.data() }))); // owner 2026-12-26: see onDirectRequestBroadcast
   const alreadyAlerted = new Set([...(load.alertedDriverMobiles || []), ...(load.ringTargets || [])]);
   const newlyAlerted = [];
   const sends = [];
@@ -532,8 +538,8 @@ async function escalateOneBooking(bookingId, load, tierIndex) {
     const mine = [...(ongoingByDriver[doc.id] || []), ...(ongoingByDriver[`name:${driver.name}`] || [])];
     const verdict = evaluateNewLoadDriver(driver, load, { extended: tierIndex + 1, mine, hasLoadConflict, notificationLockHours, haversineKm, isAppOpen: (d) => isAppOpenNow(d, Date.now()), fleetVehicles: driver.fleetOwner ? fleet.vehiclesFor(doc.id) : [], fleetMine: fleet.mineFor });
     if (!verdict.ok) { skipLog.push(`${tag}: ${verdict.reason}`); return; }
-    if (!driver.fcmToken) {
-      // Same as the first ring (owner 2026-12-18): no push token = the live-watch backup ring only (alertedDriverMobiles, no push, no ringDeliveries entry).
+    if (!driver.fcmToken || staleToken.has(doc.id)) {
+      // Same as the first ring (owner 2026-12-18): no push token (or, owner 2026-12-26, a token a newer driver record owns) = the live-watch backup ring only (alertedDriverMobiles, no push, no ringDeliveries entry).
       skipLog.push(`${tag}: no fcmToken -> live-watch backup ring only (round ${tierIndex + 1})`);
       newlyAlerted.push(doc.id);
       return;
@@ -2037,10 +2043,18 @@ exports.adminRingDriver = onCall({ region: "asia-south1", timeoutSeconds: 60 }, 
   try {
     const ackKey = crypto.randomBytes(12).toString("hex");
     await db.collection("ringDeliveries").doc(`${bookingId}_${ringMobile}`).set({ bookingId, driverMobile: ringMobile, key: ackKey, sentAt: Date.now(), attempts: 1, ackAt: null }).catch((e) => console.error("[adminRingDriver] ringDeliveries", e.message));
-    await Promise.all([
-      sendDirectRequestAlert(driver.fcmToken, load, bookingId, ringMobile),
-      sendDirectRequestRingAlert(driver.fcmToken, load, bookingId, ringMobile, ackKey),
-    ]);
+    // Owner 2026-12-26: a token a NEWER driver record saved belongs to that driver's phone -- no push then (the live-watch backup below still rings the phone logged in AS this driver).
+    let tokenIsStale = false;
+    try {
+      const sameToken = await db.collection("drivers").where("fcmToken", "==", driver.fcmToken).get();
+      tokenIsStale = staleTokenMobiles(sameToken.docs.map((d) => ({ id: d.id, ...d.data() }))).has(ringMobile);
+    } catch (e) { console.error("[adminRingDriver] token owner check failed:", e.message); }
+    if (!tokenIsStale) {
+      await Promise.all([
+        sendDirectRequestAlert(driver.fcmToken, load, bookingId, ringMobile),
+        sendDirectRequestRingAlert(driver.fcmToken, load, bookingId, ringMobile, ackKey),
+      ]);
+    }
     await sleep(WATCHER_BACKUP_DELAY_MS);
   } finally {
     await ref.update({ alertedDriverMobiles: [ringMobile] }).catch((e) => console.error("[adminRingDriver] alertedDriverMobiles", e.message));

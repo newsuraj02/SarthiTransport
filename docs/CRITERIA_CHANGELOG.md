@@ -1536,3 +1536,10 @@ Every change to a rule, condition, function or config file the app depends on, n
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/adminCallLogic.js
 - added (1): code:src/adminCallLog.jsx
 - removed (12): code:src/adminCallLog.jsx#imports, code:src/adminCallLog.jsx#rows, code:src/adminCallLog.jsx#unsubscribe, code:src/adminCallLog.jsx#listeners, code:src/adminCallLog.jsx#ensureSubscription, code:src/adminCallLog.jsx#useAdminCallLog, code:src/adminCallLog.jsx#logAdminCall, code:src/adminCallLog.jsx#saveAdminCallNote, code:src/adminCallLog.jsx#NOTE_T, code:src/adminCallLog.jsx#CallNote, code:src/adminCallLog.jsx#CallChip, code:src/adminCallLog.jsx#CallChipLine
+
+## 2026-12-26 -- Ring: push token belongs to the driver record that saved it last (owner 2026-12-26 category mismatch report)
+- changed (12): fns:escalateOneBooking, fn:onDirectRequestBroadcast, fn:adminRingDriver, file:functions/tripLock.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/index.js#other, code:functions/index.js#fn:onDirectRequestBroadcast, code:functions/index.js#escalateOneBooking, code:functions/index.js#fn:adminRingDriver, code:functions/tripLock.js#exportsList, code:scripts/verifyInvariants.mjs#checks
+- added (4): code:functions/tripLock.js#tokenSavedAtMs, code:functions/tripLock.js#staleTokenMobiles, code:scripts/ringLeakAudit.js, code:scripts/serverTests/ringSharedToken.cjs
+
+## 2026-12-26 -- Ring: push token belongs to the driver record that saved it last (owner 2026-12-26 category mismatch report), contract wording
+- changed (2): code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks

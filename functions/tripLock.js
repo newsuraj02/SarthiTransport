@@ -141,4 +141,31 @@ function evaluateNewLoadDriver(driver, load, ctx) {
   return { ok: true };
 }
 
-module.exports = { RING_OFF_DUTY_MIN_LOAD_KG, RING_CATEGORY_MAX_KG, RING_CATEGORY_MEMBER_MAX_KG, LEGACY_RING_CATEGORY_MAX_KG, RING_EXTRA_CATEGORIES, RING_RADIUS_KM, categoryInRingRange, evaluateFleetOwnerVehicles, categoryIndexOfCapacity, loadCategoryIndex, evaluateNewLoadDriver };
+// PUSH TOKEN OWNERSHIP (owner 2026-12-26: "his vehicle is 500 kg and he got the load for 2000 kg"). A phone's push token is written to the driver who is logged in on it, but is never removed from the
+// driver who used the phone BEFORE, so two driver records can hold ONE token and a push meant for the old (2000 kg) driver rings the phone the new (500 kg) driver now uses. The record that saved the
+// token LAST is the phone's current user; every other record holding it is STALE. `drivers` = [{ id, fcmToken, fcmTokenSavedAt, fcmTokenUpdatedAt }] (millis numbers or Firestore timestamps).
+// Returns the Set of ids whose token must NOT be pushed to. A record with no save time loses to one with a time; when NOBODY has a time (or the newest time is tied) nobody is stale (fail-safe = the old behaviour).
+function tokenSavedAtMs(d) {
+  const f = (v) => (v && typeof v.toMillis === "function" ? v.toMillis() : Number(v) || 0);
+  return Math.max(f(d && d.fcmTokenSavedAt), f(d && d.fcmTokenUpdatedAt));
+}
+function staleTokenMobiles(drivers) {
+  const byToken = new Map();
+  for (const d of drivers || []) {
+    if (!d || !d.fcmToken || typeof d.fcmToken !== "string") continue;
+    if (!byToken.has(d.fcmToken)) byToken.set(d.fcmToken, []);
+    byToken.get(d.fcmToken).push(d);
+  }
+  const stale = new Set();
+  for (const group of byToken.values()) {
+    if (group.length < 2) continue;
+    const newest = Math.max(...group.map(tokenSavedAtMs));
+    if (newest <= 0) continue; // nobody can say who owns it
+    const owners = group.filter((d) => tokenSavedAtMs(d) === newest);
+    if (owners.length > 1) continue; // tie on the newest time: cannot tell, keep everyone
+    group.forEach((d) => { if (tokenSavedAtMs(d) !== newest) stale.add(d.id); });
+  }
+  return stale;
+}
+
+module.exports = { staleTokenMobiles, RING_OFF_DUTY_MIN_LOAD_KG, RING_CATEGORY_MAX_KG, RING_CATEGORY_MEMBER_MAX_KG, LEGACY_RING_CATEGORY_MAX_KG, RING_EXTRA_CATEGORIES, RING_RADIUS_KM, categoryInRingRange, evaluateFleetOwnerVehicles, categoryIndexOfCapacity, loadCategoryIndex, evaluateNewLoadDriver };
