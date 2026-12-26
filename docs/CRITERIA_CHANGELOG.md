@@ -1576,3 +1576,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-26 -- KYC tile keeps its Pending approval list; Status uses the KYC Complete (Approved) list (owner 2026-12-26)
 - changed (6): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminDriverList, code:src/driverTiles.js
+
+## 2026-12-26 -- Admin Drivers: Ready for loads funnel tile above Vehicle category (N135), display only
+- changed (6): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminDriverList, code:src/driverTiles.js

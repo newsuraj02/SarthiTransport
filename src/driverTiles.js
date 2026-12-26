@@ -14,3 +14,26 @@ export const driverHasSharedLocation = (d) => !!(d && d.lastKnownLocation && d.l
 
 // `bucket` is driverKycBucket(d) ("incomplete" | "pending" | "complete"): the Status tile takes only the KYC tile's Complete list (Approved), never Pending approval.
 export const driverInStatusTile = (d, bucket) => driverHasSharedLocation(d) && bucket === "complete";
+
+// READY-FOR-LOADS FUNNEL (owner 2026-12-26: "implement 1 only" -- one funnel instead of five overlapping counts). Every installed driver walks the six steps in order; a driver who fails a step is "lost here"
+// and never counted in a later step, so each number is a subset of the one before it and nothing is double-counted:
+//   installed -> KYC complete (Approved, every document) -> shared a location -> duty on -> has a push token -> location live now (last 2 minutes).
+// `rules` hands in the app's own rules (kycBucket = driverKycBucket, dutyBucket = driverDutyBucket, isLive = "location in the last 2 minutes"), so this file stays pure and the screen and the checks read ONE definition.
+export const FUNNEL_STEPS = ["installed", "kyc", "gps", "duty", "token", "live"];
+export const driverReachFunnel = (installed, rules) => {
+  const tests = {
+    installed: () => true,
+    kyc: (d) => rules.kycBucket(d) === "complete",
+    gps: (d) => driverHasSharedLocation(d),
+    duty: (d) => rules.dutyBucket(d) === "on",
+    token: (d) => !!d.fcmToken,
+    live: (d) => !!rules.isLive(d),
+  };
+  let pool = installed || [];
+  return FUNNEL_STEPS.map((key) => {
+    const pass = pool.filter(tests[key]);
+    const lost = pool.filter((d) => !tests[key](d));
+    pool = pass;
+    return { key, pass, lost };
+  });
+};

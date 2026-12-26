@@ -29,7 +29,7 @@ import AdminAiSensySettings from "./AdminAiSensySettings.jsx";
 import SettingsDropdown from "./SettingsDropdown.jsx";
 import SearchableList, { ListSearchBox, noMatchText } from "./AdminSearchableList.jsx";
 import { needsListSearch, filterByQuery, matchesQuery, personSearchText, bookingSearchText } from "./adminListSearch.js";
-import { driverHasSharedLocation, driverInStatusTile } from "./driverTiles.js";
+import { driverHasSharedLocation, driverInStatusTile, driverReachFunnel } from "./driverTiles.js";
 import AdminCustomerFlow from "./AdminCustomerFlow.jsx";
 import AdminWaitingRequests from "./AdminWaitingRequests.jsx";
 import AdminFunnelDaily from "./AdminFunnelDaily.jsx";
@@ -3367,6 +3367,8 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   useBackHandler(!!openBox, () => setOpenBox(null), 10);
   // Vehicle category screen (owner 2026-12-25): which category dropdown is open -- ONE at a time (the key is the category index, -1 = no vehicle weight).
   const [openCat, setOpenCat] = useState(null);
+  // Ready-for-loads funnel screen (owner 2026-12-26): which step's "lost here" list is open -- ONE at a time.
+  const [openStep, setOpenStep] = useState(null);
   // "Called this round" tracking for every driver card's Call button (see
   // renderRow) -- same round-robin pattern as detailPages.uninstalled in
   // AdminFleet (owner request, 2026-10-25): tapping Call disables that
@@ -3456,6 +3458,9 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   const statusLeftOut = totalInstalled.length - statusPool.length;
   const onlineSection = bySection(statusPool.filter((d) => driverDutyBucket(d) === "on"));
   const offDutySection = bySection(statusPool.filter((d) => driverDutyBucket(d) === "off"));
+  // READY-FOR-LOADS FUNNEL (owner 2026-12-26): installed -> KYC complete -> shared a location -> duty on -> push token -> location live now; each step is a subset of the one before (see src/driverTiles.js).
+  const funnelSteps = driverReachFunnel(totalInstalled, { kycBucket: driverKycBucket, dutyBucket: driverDutyBucket, isLive: (d) => !gpsStatus(d, lang).stale });
+  const funnelRingable = funnelSteps[4].pass; // duty on + KYC complete + a location + a push token = the drivers a new load can actually reach
   // Scoped to totalInstalled, same as the 4 sections above -- only active,
   // installed drivers are ever listed here, full stop. A blacklisted or
   // likely-uninstalled driver isn't findable from this screen at all
@@ -3663,6 +3668,11 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
     // Hidden FOR NOW (owner 2026-12-25: "remove the low wallet tile for now too"): the tile is not drawn, the list and its screen stay in the code so it can come back by deleting `hidden: true`.
     { key: "wallet", hidden: true, title: L3("Low wallet", "कमी वॉलेट", "कम वॉलेट"), list: lowWalletSection },
     { key: "notoken", title: L3("No push token", "पुश टोकन नाही", "पुश टोकन नहीं"), list: noTokenSection, sub: L3("Installed + uninstalled, can't be pushed", "इन्स्टॉल + अनइन्स्टॉल, पुश जात नाही", "इंस्टॉल + अनइंस्टॉल, पुश नहीं जाता"), note: L3("Every installed or uninstalled driver without a notification token (blocked drivers are not here). The ring cannot push them. Call them: ask them to open the app, log in and allow notifications. Uninstalled ones are tagged.", "नोटिफिकेशन टोकन नसलेले सर्व इन्स्टॉल किंवा अनइन्स्टॉल ड्रायव्हर (ब्लॉक केलेले इथे नाहीत). रिंग त्यांना पुश करू शकत नाही. त्यांना फोन करा: अ‍ॅप उघडून लॉगिन करायला आणि नोटिफिकेशन परवानगी द्यायला सांगा. अनइन्स्टॉल केलेल्यांवर टॅग आहे.", "बिना नोटिफिकेशन टोकन वाले सभी इंस्टॉल या अनइंस्टॉल ड्राइवर (ब्लॉक किए हुए यहाँ नहीं)। रिंग इन्हें पुश नहीं भेज सकती। इन्हें फोन करें: ऐप खोलकर लॉगिन करने और नोटिफिकेशन की अनुमति देने को कहें। अनइंस्टॉल वालों पर टैग है।") },
+    { key: "funnel", title: L3("Ready for loads", "लोडसाठी तयार", "लोड के लिए तैयार"), list: funnelRingable, color: C.success,
+      sub: funnelSteps.map((st) => st.pass.length).join(" \u2192 "),
+      note: L3("Every installed driver walked through six steps in order. Each number is part of the one before it, so nothing is counted twice. The last 'lost here' list of each step is who to call.",
+        "प्रत्येक इन्स्टॉल ड्रायव्हर सहा पायऱ्यांतून क्रमाने जातो. प्रत्येक आकडा आधीच्या आकड्याचा भाग आहे, म्हणून काहीही दोनदा मोजले जात नाही. प्रत्येक पायरीची 'येथे गळलेले' यादी म्हणजे कोणाला फोन करायचा.",
+        "हर इंस्टॉल ड्राइवर छह चरणों से क्रम में गुज़रता है। हर संख्या पिछली का हिस्सा है, इसलिए कुछ भी दो बार नहीं गिना जाता। हर चरण की 'यहाँ छूटे' सूची में वे हैं जिन्हें फोन करना है।") },
     { key: "category", title: L3("Vehicle category", "वाहन श्रेणी", "गाड़ी श्रेणी"), list: categoryPool, color: C.navy, sub: L3("Installed + uninstalled, by vehicle, nearest PCMC first", "इन्स्टॉल + अनइन्स्टॉल, वाहनानुसार, PCMC जवळचे आधी", "इंस्टॉल + अनइंस्टॉल, गाड़ी के हिसाब से, PCMC के पास वाले पहले") },
   ];
   const openDef = driverBoxes.find((b) => b.key === openBox);
@@ -3692,7 +3702,47 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
             })}
           </div>
         )}
-        {openBox === "category" ? (
+        {openBox === "funnel" ? (
+          <div data-funnel-screen className="space-y-2">
+            {(() => {
+              const total = funnelSteps[0].pass.length || 1;
+              const stepText = {
+                installed: { t: L3("Installed", "इन्स्टॉल", "इंस्टॉल"), lost: "" },
+                kyc: { t: L3("KYC complete (approved)", "KYC पूर्ण (मंजूर)", "KYC पूरी (अप्रूव्ड)"), lost: L3("KYC incomplete, waiting for approval or rejected", "KYC अपूर्ण, मंजुरीसाठी प्रलंबित किंवा नाकारलेले", "KYC अधूरी, अप्रूवल बाकी या रिजेक्ट") },
+                gps: { t: L3("Shared a location", "लोकेशन पाठवले", "लोकेशन भेजा"), lost: L3("KYC is complete but the app never sent a location: ask them to open the app and allow location", "KYC पूर्ण पण अ‍ॅपने कधीच लोकेशन पाठवले नाही: अ‍ॅप उघडून लोकेशन परवानगी द्यायला सांगा", "KYC पूरी पर लोकेशन कभी नहीं भेजा: ऐप खोलकर लोकेशन की अनुमति देने को कहें") },
+                duty: { t: L3("Duty on", "ड्युटी ऑन", "ड्यूटी ऑन"), lost: L3("Duty switch is off", "ड्युटी स्विच बंद आहे", "ड्यूटी स्विच बंद है") },
+                token: { t: L3("Has a push token", "पुश टोकन आहे", "पुश टोकन है"), lost: L3("No notification token: the ring cannot push them", "नोटिफिकेशन टोकन नाही: रिंग पुश करू शकत नाही", "नोटिफिकेशन टोकन नहीं: रिंग पुश नहीं कर सकती") },
+                live: { t: L3("Location live now (last 2 min)", "लोकेशन आत्ता लाईव्ह (गेल्या 2 मिनिटांत)", "लोकेशन अभी लाइव (पिछले 2 मिनट में)"), lost: L3("Last location is older than 2 minutes", "शेवटचे लोकेशन 2 मिनिटांपेक्षा जुने", "आखिरी लोकेशन 2 मिनट से पुराना") },
+              };
+              return funnelSteps.map((st, idx) => {
+                const info = stepText[st.key];
+                const open = openStep === st.key;
+                const canOpen = idx > 0 && st.lost.length > 0;
+                const pct = Math.max(2, Math.round((st.pass.length / total) * 100));
+                return (
+                  <div key={st.key} data-funnel-step={st.key} className="rounded-xl overflow-hidden" style={{ border: `2px solid ${open ? C.navy : C.line}`, background: C.paper }}>
+                    <button type="button" disabled={!canOpen} aria-expanded={open} data-funnel-toggle onClick={() => setOpenStep(open ? null : st.key)} className="w-full px-3 py-3 text-left">
+                      <div className="flex items-center gap-2">
+                        <span className="shrink-0 w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center text-white" style={{ background: C.navy }}>{idx + 1}</span>
+                        <span className="flex-1 min-w-0 text-sm font-extrabold break-words" style={{ color: C.ink }}>{info.t}</span>
+                        <span data-funnel-count className="shrink-0 text-xl font-extrabold leading-none" style={{ color: C.success }}>{st.pass.length}</span>
+                        {canOpen && <ChevronDown size={18} color={C.inkSoft} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />}
+                      </div>
+                      <div className="mt-2 h-2 rounded-full" style={{ background: C.bg }}><div className="h-2 rounded-full" style={{ width: `${pct}%`, background: C.success }} /></div>
+                      {idx > 0 && <div data-funnel-lost className="mt-1.5 text-[11px] font-bold" style={{ color: st.lost.length ? C.safety : C.inkSoft }}>{st.lost.length ? `\u2212${st.lost.length} ${L3("lost here", "येथे गळले", "यहाँ छूटे")}` : L3("nobody lost here", "इथे कोणी गळले नाही", "यहाँ कोई नहीं छूटा")}</div>}
+                    </button>
+                    {open && canOpen && (
+                      <div data-funnel-list className="px-2 pb-2">
+                        <div className="rounded-lg p-2 mb-2 text-[11px] font-bold" style={{ background: "#FFF6DB", border: `1px solid ${C.marigoldDeep}`, color: C.ink }}>{info.lost}</div>
+                        <SearchableList items={bySection(st.lost)} textOf={personSearchText} lang={lang} className="space-y-2" renderItem={renderRow} />
+                      </div>
+                    )}
+                  </div>
+                );
+              });
+            })()}
+          </div>
+        ) : openBox === "category" ? (
           <div data-category-screen className="space-y-2">
             {categoryGroups.length === 0 && <p className="text-xs text-center py-10" style={{ color: C.inkSoft }}>{L3("No driver here.", "इथे कोणताही ड्रायव्हर नाही.", "यहां कोई ड्राइवर नहीं है।")}</p>}
             {categoryGroups.map((g) => {
@@ -3771,6 +3821,18 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
         </div>
       ) : (
         <div className="space-y-2">
+          {/* READY FOR LOADS: one full-width horizontal funnel tile ABOVE the Vehicle category tile (owner 2026-12-26). */}
+          {driverBoxes.filter((box) => box.key === "funnel").map((box) => (
+            <button key={box.key} type="button" data-driver-funnel-tile onClick={() => { setOpenStep(null); setOpenBox(box.key); }} aria-label={box.title}
+              className="w-full rounded-xl p-3 shadow-sm flex items-center gap-3 text-left" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-extrabold uppercase tracking-wide" style={{ color: C.inkSoft }}>{box.title}</div>
+                <div data-funnel-chain className="text-[11px] font-bold mt-1 break-words" style={{ color: C.inkSoft }}>{box.sub}</div>
+              </div>
+              <div className="text-2xl font-extrabold leading-none shrink-0" style={{ color: box.color }}>{box.list.length}</div>
+              <ChevronRight size={18} color={C.inkSoft} className="shrink-0" />
+            </button>
+          ))}
           {/* VEHICLE CATEGORY: one full-width horizontal tile ABOVE the GPS / KYC tiles (owner 2026-12-25). */}
           {driverBoxes.filter((box) => box.key === "category").map((box) => (
             <button key={box.key} type="button" data-driver-category-tile onClick={() => { setOpenCat(null); setOpenBox(box.key); }} aria-label={box.title}
@@ -3784,7 +3846,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
             </button>
           ))}
         <div className="grid grid-cols-2 gap-2" data-driver-boxes>
-          {driverBoxes.filter((box) => box.key !== "category" && !box.hidden).map((box) => (
+          {driverBoxes.filter((box) => box.key !== "category" && box.key !== "funnel" && !box.hidden).map((box) => (
             <button key={box.key} type="button" onClick={() => { setOpenCat(null); setOpenBox(box.key); }} aria-label={box.title}
               className="rounded-xl p-3 text-left shadow-sm" style={{ background: C.paper, border: `1px solid ${C.line}` }}>
               <div className="flex items-center justify-between gap-2 mb-2">
