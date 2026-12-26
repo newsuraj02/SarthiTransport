@@ -1550,3 +1550,9 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-26 -- Ring records why each driver was rung (ringWhy), invariant import text
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-26 -- Driver data audit script (owner 2026-12-26)
+- added (17): code:scripts/driverDataAudit.js#path, code:scripts/driverDataAudit.js#fs, code:scripts/driverDataAudit.js#trip, code:scripts/driverDataAudit.js#aud, code:scripts/driverDataAudit.js#DAY, code:scripts/driverDataAudit.js#tsMs, code:scripts/driverDataAudit.js#CATEGORY_NAMES, code:scripts/driverDataAudit.js#catName, code:scripts/driverDataAudit.js#PLATE, code:scripts/driverDataAudit.js#MIN_SANE_KG, code:scripts/driverDataAudit.js#days, code:scripts/driverDataAudit.js#auditDrivers, code:scripts/driverDataAudit.js#csvCell, code:scripts/driverDataAudit.js#main, code:scripts/driverDataAudit.js#exportsList, code:scripts/driverDataAudit.js#other, code:scripts/serverTests/driverDataAudit.cjs
+
+## 2026-12-26 -- Driver data audit script (owner 2026-12-26)
+- changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks

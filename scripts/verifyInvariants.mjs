@@ -319,6 +319,11 @@ const checks = [
     const script = read("scripts/ringLeakAudit.js").includes("staleTokenMobiles") && read("scripts/ringLeakAudit.js").includes("READ-ONLY");
     return real && wired && rule && script;
   }],
+  ["DRIVER DATA AUDIT IS READ-ONLY AND FLAGS INCOMPLETE, INSANE, STALE AND SHARED-TOKEN DRIVERS (owner 2026-12-26: 'recheck every detail of every driver ... check the push token drivers too'; it proves records are complete / sane / consistent, NOT that a weight is true for the real vehicle)", () => {
+    let real = false; try { execFileSync(process.execPath, [join(root, "scripts", "serverTests", "driverDataAudit.cjs")], { stdio: "pipe" }); real = true; } catch (e) { console.error("   driverDataAudit test failed:\n" + String(e.stdout || "") + String(e.stderr || "")); }
+    const src = read("scripts/driverDataAudit.js");
+    return real && src.includes("READ-ONLY") && !/\.(set|update|delete|add)\(|\.batch\(|deleteUser|updateUser|createUser/.test(src.replace(/fs\.writeFileSync/g, ""));
+  }],
   ["RING SCREEN TAKES THE FARE OF A BIDDING LOAD: PICKUP, DROP, DISTANCE, FARE BOX, SEND QUOTE (owner 2026-12-18: 'show these things on the full-screen ring: Pickup and Drop, Distance, Enter Fare box, Send Quote button -- if done here no need to do it again in the app'; NATIVE, ships with the NEXT native build, NOT built, NOT compiled here, NOT tried on a phone)", () => {
     const act = read("android/app/src/main/java/com/apnatransport/app/RingingBookingActivity.java"), lay = read("android/app/src/main/res/layout/activity_ringing_booking.xml");
     const lw = read("android/app/src/main/java/com/apnatransport/app/LoadWatcher.java"), svc = read("android/app/src/main/java/com/apnatransport/app/AppFirebaseMessagingService.java"), fn = read("functions/index.js");
