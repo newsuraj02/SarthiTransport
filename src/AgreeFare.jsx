@@ -5,7 +5,7 @@
 //   (owner 2026-12-15: the "Fare Rs X, entered by ..." strip and its "Wrong fare" button were REMOVED from the customer and driver screens.)
 import { useState } from "react";
 import { Loader2, Phone } from "lucide-react";
-import { C, fmt, bookingCategoryText, formatTripKm } from "./App.jsx";
+import { C, bookingCategoryText, formatTripKm } from "./App.jsx";
 import { setAgreedFareCall, markFareCallCall } from "./firebaseClient";
 import { cleanFareInput, isFareInputValid } from "./agreedFareRules.js";
 

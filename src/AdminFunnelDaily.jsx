@@ -2,7 +2,7 @@
 // writes to `funnelDaily/{YYYY-MM-DD}` (functions/funnelSnapshot.js): per day, sign-ups, how many customers tried / reached Drop / pressed Send, the day's requests (got a fare, fare within
 // 10 minutes, median minutes to the first fare, booked, completed, nobody came) and how many drivers were on duty / live on GPS / reachable around each MIDC pocket. Read-only, no personal data.
 // It subscribes only while open (a closed dropdown reads nothing). The first row appears after 23:55 IST on the day the function is deployed; earlier days do not exist (that history was lost).
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { C } from "./App.jsx";
 import { subscribeRecent } from "./firestoreStore";

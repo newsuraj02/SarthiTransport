@@ -1,6 +1,5 @@
 // IN-APP NUMBER (owner 2026-11-25: "notification needs to be evident just like we add number outside, number needs to be inside the app too wherever the notification is").
 // ONE small red pill used next to the menu item / button / tab that the launcher-icon number (src/appBadge.js) counts. Shows nothing for 0, so a screen with nothing waiting is unchanged.
-import React from "react";
 
 export default function CountPill({ n, className = "", color = "#FF2A2A" }) {
   const c = Math.floor(Number(n) || 0);

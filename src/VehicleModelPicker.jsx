@@ -1,6 +1,5 @@
 // "Which vehicle do you drive?" -- (owner 2026-11-13: NO company dropdown any more -- ONE list of "Company Model" rows, each with its weight, and a search box; the same picker everywhere.) -- (the company's models show as a list with their weights below the company box, not a second dropdown) -- the ONE picker used by the Driver KYC form and by Admin's driver edit forms (owner 2026-11-10). Company -> Model, from the sheet
 // (src/vehicleModels.js); the weight is filled in from the sheet and shown read-only, there is NO weight box. (owner 2026-11-10: the "My model is not listed" option was removed -- a vehicle must be picked from the list.) It imports nothing from App.jsx (App and AdminPanel pass the colours, styles and category options in), so there is no import cycle.
-import React from "react";
 import { formatKgNumber } from "./kgFormat.js";
 import { VEHICLE_MODEL_CATALOG, VEHICLE_CHOICE_OTHER, vehicleModelChoice, looksLikeVehicleName, vehicleNameWithoutCompany } from "./vehicleModels.js";
 

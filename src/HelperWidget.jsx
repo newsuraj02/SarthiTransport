@@ -58,7 +58,7 @@ const QUICK = {
 const LOCALE = { en: "en-IN", hi: "hi-IN", mr: "mr-IN" };
 const tr = (key, lang) => (T[key] && (T[key][lang] || T[key].hi)) || "";
 
-export default function HelperWidget({ role, lang, phone, whatsapp }) {
+export default function HelperWidget({ role, lang, phone }) {
   const L = HELPER_NAME[lang] ? lang : "hi";
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState([]);

@@ -1,6 +1,5 @@
 // ADMIN -> SETTINGS -> the common "More settings" box (owner 2026-11-25: "3 needs to have separate dropdown for each in a common box; 4 and 5 under the dropdown").
 // ONE row = a header button (title + optional small badge + chevron) that opens / closes its content. The Settings screen keeps ONE `openRow` id, so only one row is open at a time.
-import React from "react";
 import { ChevronDown } from "lucide-react";
 import { C } from "./App.jsx";
 

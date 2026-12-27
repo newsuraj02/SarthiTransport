@@ -1,6 +1,6 @@
 // ADMIN LIST SEARCH BAR (owner 2026-11-23). One component for every Admin list: when the list has MORE THAN 20 entries (src/adminListSearch.js) a search box shows above it;
 // 20 or fewer = exactly the old list, no box. The search looks through the WHOLE list, not just what is on screen.
-import React, { useState } from "react";
+import { useState } from "react";
 import { C } from "./App.jsx";
 import { needsListSearch, filterByQuery } from "./adminListSearch.js";
 

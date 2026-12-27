@@ -1585,3 +1585,10 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-27 -- Admin driver rows: ring tick (N136); WhatsApp OTP default campaign OTP Login after otp_login_v3 was paused (N137)
 - changed (9): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/aisensy.js#DEFAULT_CAMPAIGN, code:scripts/serverTests/aisensy.cjs#DAY, code:scripts/verifyInvariants.mjs#checks, code:src/AdminAiSensySettings.jsx, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminDriverList, code:src/driverTiles.js
+
+## 2026-12-27 -- Dead-code clean-up #2 (owner 2026-12-27): unused imports / params / TWA helpers / the unmounted WhatsApp opt-in prompt file / dead website CSS removed; no rule changed (N138)
+- changed (30): code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminAiSensySettings.jsx, code:src/AdminBookForCustomer.jsx#imports, code:src/AdminBookForCustomer.jsx#AdminBookForCustomer, code:src/AdminCustomerFlow.jsx#imports, code:src/AdminFunnelDaily.jsx, code:src/AdminHelperLog.jsx#imports, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminFleet, code:src/AdminPanel.jsx#AdminDriverList, code:src/AdminPanel.jsx#AdminCustomers, code:src/AdminPanel.jsx#AdminFinance, code:src/AdminPanel.jsx#AdminPanel, code:src/AdminPickupOtp.jsx, code:src/AdminSearchableList.jsx, code:src/AdminSmsSettings.jsx, code:src/AdminSwitchRole.jsx, code:src/AdminWaitingRequests.jsx, code:src/AgreeFare.jsx, code:src/App.jsx#App, code:src/CountPill.jsx, code:src/FleetOwner.jsx#imports, code:src/HelperWidget.jsx#HelperWidget, code:src/SettingsDropdown.jsx, code:src/VehicleModelPicker.jsx, code:src/WhatsappOptIn.jsx, code:src/adminCallLog.jsx, code:src/googleMapsContext.jsx, code:website/assets/site.css
+- removed (4): code:src/App.jsx#TWA_PACKAGE_ID, code:src/App.jsx#isRunningInOwnTwa, code:src/App.jsx#androidSettingsBridgeUrl, code:src/WhatsappOptInPrompt.jsx
+
+## 2026-12-27 -- Dead-code clean-up #2 docs (N138)
+- changed (2): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md

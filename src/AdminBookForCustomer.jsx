@@ -4,7 +4,7 @@
 // (functions/index.js adminRingDriver; an ordinary driver's own phone, or the OWNER's for the ONE vehicle picked). He sends a fare, the fares show on his row, and Admin picks one
 // (adminAcceptBid) -- then the usual OTP flow. The customer pays the driver directly; the formula fare is computed only as the hidden background number the request carries.
 import { useBackHandler } from "./backButton.js";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Phone } from "lucide-react";
 import {
   C, LocationField, geocodeAddress, syncRouteDistance, buildRouteFareTable, categoryRouteFare, customerListCategoryOptions, vehicleCategoryText,
@@ -137,7 +137,6 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
   const mapsReady = mapsHasKey && mapsLoaded;
   // PREFILL (owner 2026-11-12): opened from Customer activity, the form starts with what the customer had entered (mobile, name, Pickup, Drop, vehicle category, day, Round trip).
   const pf = prefill || {};
-  const hasPrefill = !!prefill && !prefill.blank; // { blank: true } = "Book for Customer" at the top of Customer activity: a customer who called and started nothing
   const [customerMobile, setCustomerMobile] = useState(digitsOnly(pf.mobile || "", 10));
   const [customerName, setCustomerName] = useState(cleanNameInput(pf.name || ""));
   const [pickup, setPickup] = useState(pf.pickup || ""); const [pickupCoords, setPickupCoords] = useState(null); const [pickupPlaceId, setPickupPlaceId] = useState(null);

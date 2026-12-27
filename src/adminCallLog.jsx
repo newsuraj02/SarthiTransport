@@ -2,7 +2,7 @@
 // One shared live subscription to `adminCallLog` (Admin-only in firestore.rules); every Call button in the Admin Customers / Drivers / Uninstalled lists calls `logAdminCall`
 // when it is tapped, and `CallChip` shows "Called 3 h ago · 2 calls · wait 45 h" under the number. Nothing here blocks, delays or replaces the phone's own dialer:
 // a failed write is swallowed (the call still opens), and the existing round-robin "called" greying in those lists is untouched.
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { subscribeCollection, mergeDoc } from "./firestoreStore";
 import { callLogId, nextCallEntry, callStatus, callChipText } from "./adminCallLogic.js";
 
@@ -45,7 +45,7 @@ export function logAdminCall(role, mobile, name) {
 }
 
 // The small line under a person's number. Amber while the 48-hour notice is on, grey after.
-export function CallChip({ role, mobile, name, lang = "hi" }) {
+export function CallChip({ role, mobile, lang = "hi" }) {
   const map = useAdminCallLog();
   const status = callStatus(map[callLogId(role, mobile)]);
   return (

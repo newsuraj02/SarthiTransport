@@ -3,7 +3,7 @@
 // TEACH AI (owner 2026-11-25: "add a feature called teach AI to answer where some questions are not answered by AI so we will teach AI to answer properly"): every question has a "Teach AI" button; Admin
 // writes the correct answer once, it is saved in `helperTaught` and the helper (askHelper in functions/index.js) uses it from then on for that role ("Customers", "Partners" or "Both"). The "Taught" tab lists
 // every taught answer with Edit and Delete. Reads the newest 150 `helperLog` entries and the taught answers (both Admin-only by firestore.rules); the log entries carry no name or mobile.
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { C, genId } from "./App.jsx";
 import { subscribeRecent, subscribeCollection, createDoc, patchDoc, removeDoc } from "./firestoreStore";

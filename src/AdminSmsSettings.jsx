@@ -4,7 +4,7 @@
 // the Settings screen's single "Save Changes" calls save() through the ref below and learns of unsaved edits through onDirtyChange.)
 // Saved in Firestore `smsConfig/main` (Admin only, firestore.rules). The gateway LOGIN is two Firebase secrets (SMS_API_USER, SMS_API_PASSWORD), never kept here. "Send test SMS" shows the
 // gateway's own reply; the OTP switch stays locked until a test OTP SMS was sent successfully, so a wrong setup can never lock people out of login.
-import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { C } from "./App.jsx";
 import { subscribeDoc, mergeDoc } from "./firestoreStore";
 import { sendTestSms } from "./firebaseClient";

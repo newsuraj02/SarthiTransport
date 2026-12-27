@@ -3,7 +3,7 @@
 // learns of unsaved edits through onDirtyChange (N60). Saved in Firestore `aisensyConfig/main` (Admin only, firestore.rules). The API KEY is the Firebase secret AISENSY_API_KEY and is never kept or shown here.
 // "Send test WhatsApp" sends one message to the number typed here with the last SAVED settings and shows AiSensy's own reply; it works while the switch is still off. The OTP switch stays LOCKED until a test OTP
 // WhatsApp went through, so a wrong setup can never lock people out of login (they always fall back to SMS / Firebase).
-import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { C } from "./App.jsx";
 import { subscribeDoc, mergeDoc } from "./firestoreStore";
 import { sendTestWhatsapp } from "./firebaseClient";

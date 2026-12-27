@@ -2,7 +2,7 @@
 // is still waiting for a driver: each row = how long it has waited, how many fares are in, the route, the customer's name and a Call button, coloured amber after 5 minutes and red after
 // 15 minutes with NO fare. The owner can then phone the customer / ring a driver from "Book for a customer" within minutes. Display only (src/waitingRequests.js decides); it changes no booking.
 // Refreshes its clock every 20 seconds; the list itself is the live bookings the Admin app already holds.
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Phone, Clock } from "lucide-react";
 import { C, RouteLine, bookingCategoryText } from "./App.jsx";
 import { waitingRequests, needCallCount, ageText } from "./waitingRequests.js";

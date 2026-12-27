@@ -3074,28 +3074,6 @@ function useAnnouncementPlayingUrl() {
   return url;
 }
 
-// A direct intent:// link to a system "android.settings.*" screen (tried
-// earlier) is silently blocked by Chrome on a real device — no toast, no
-// app switch, nothing. That's a deliberate Chrome anti-phishing
-// restriction on web content specifically, not fixable from pure web
-// code. This instead links to a small native Activity built into the
-// Android app itself (see twa/patch-project.js, wired into
-// .github/workflows/build-twa.yml) via a custom, app-specific intent
-// action rather than a system one — Chrome has no reason to block a link
-// to this app's own declared action, and that native Activity has no
-// restriction on calling a real Settings intent on itself. Only resolves
-// to anything when actually running inside the installed Play Store app
-// (that Activity doesn't exist anywhere else), so gated behind
-// isRunningInOwnTwa(); a plain browser tab, iOS, or desktop falls back to
-// plain instructional text.
-const TWA_PACKAGE_ID = "com.apnatransport.app";
-function isRunningInOwnTwa() {
-  return typeof document !== "undefined" && document.referrer.startsWith(`android-app://${TWA_PACKAGE_ID}`);
-}
-function androidSettingsBridgeUrl(target) {
-  return `intent:#Intent;package=${TWA_PACKAGE_ID};action=${TWA_PACKAGE_ID}.OPEN_SETTINGS;S.target=${target};end`;
-}
-
 // Capacitor's Android app (android/ — the wrapper this app is migrating
 // to; see capacitor.config.ts) carries its own SettingsBridgeActivity,
 // ported 1:1 from the TWA's (see android/app/.../SettingsBridgeActivity.java
@@ -3103,7 +3081,7 @@ function androidSettingsBridgeUrl(target) {
 // same "target" extra. It's reached differently, though: Capacitor's
 // WebView (com.getcapacitor.Bridge), unlike Chrome/Custom Tabs (what the
 // TWA actually runs on), has no special handling for "intent:" scheme
-// links — an <a href={androidSettingsBridgeUrl(...)}> just silently fails
+// links (an "intent:" <a href>) just silently fails
 // there too, the same failure this whole mechanism exists to route around.
 // So the web side instead calls a tiny custom native plugin
 // (android/app/.../SettingsBridgePlugin.java) directly through Capacitor's
@@ -12910,7 +12888,7 @@ export default function App() {
 
   // Commission cut on any confirmed broadcast accept — split out of
   // driverRespondBooking in case other accept paths need it later.
-  const finishAcceptSideEffects = (b, bookingId) => {
+  const finishAcceptSideEffects = (b) => {
     // Commission cut on confirm — held credit from a past cancellation
     // offsets first; 0% while this driver is still inside their own trial.
     // Deliberately held at 0 regardless of commissionPct/bonusPct: fare is a
@@ -13008,7 +12986,7 @@ export default function App() {
     // Taking on ANY job (return load or not) ends this driver's own
     // return-mode window early, same as the guide's `free` flag.
     if (driver.mobile) patchDoc("drivers", driver.mobile, clearReturnModePatch()).catch((e) => console.error("[return mode clear]", e));
-    finishAcceptSideEffects(b, bookingId);
+    finishAcceptSideEffects(b);
     return null;
   };
 
@@ -13036,7 +13014,7 @@ export default function App() {
     }
     if (!result.ok) return lang === "en" ? "This load has already been taken by another driver." : lang === "mr" ? "हा लोड आधीच दुसऱ्या ड्रायव्हरने घेतला आहे." : "यह लोड पहले ही किसी दूसरे ड्राइवर ने ले लिया है।";
     if (driver.mobile) patchDoc("drivers", driver.mobile, clearReturnModePatch()).catch((e) => console.error("[return mode clear]", e));
-    finishAcceptSideEffects(b, b.id);
+    finishAcceptSideEffects(b);
     setFleetAssign(null);
     // The owner drives this vehicle himself (his own vehicle from "Add new vehicle"): there is nobody to message, his own trip screen has the OTP.
     if (priv.driverMobile && priv.driverMobile === driver.mobile) return null;
@@ -13514,9 +13492,9 @@ export default function App() {
         )}
         {/* IN-APP HELPER (owner 2026-11-24): the helper ("Your Helper" / "अपना मददगार" / "आपला मददगार"), bottom right of every signed-in Customer / Driver screen (not Admin). Mounted once here, so no screen's own code is edited. */}
         {HELPER_WIDGET_ENABLED && ((role === "customer" && customerAuth.verified) || (role === "driver" && driverAuth.verified)) && (
-          <Suspense fallback={null}><HelperWidget role={role} lang={lang} phone={ADMIN_PHONE} whatsapp={ADMIN_WHATSAPP} /></Suspense>
+          <Suspense fallback={null}><HelperWidget role={role} lang={lang} phone={ADMIN_PHONE} /></Suspense>
         )}
-        {/* WHATSAPP OPT-IN PROMPT: NOT MOUNTED any more (owner 2026-12-21: default YES for everybody, "I do not want the opinion of the user"). src/WhatsappOptInPrompt.jsx stays in the repo, unused. */}
+        {/* WHATSAPP OPT-IN PROMPT: removed (owner 2026-12-21: default YES for everybody, "I do not want the opinion of the user"). */}
         {kickedNotice && (
           <div data-session-kicked className="fixed inset-0 z-[70] flex items-center justify-center p-6" style={{ background: "rgba(15,27,45,0.55)" }}>
             <div className="w-full max-w-sm rounded-2xl p-5 text-center shadow-md" style={{ background: C.paper }}>

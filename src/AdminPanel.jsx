@@ -28,8 +28,8 @@ import AdminSmsSettings from "./AdminSmsSettings.jsx";
 import AdminAiSensySettings from "./AdminAiSensySettings.jsx";
 import SettingsDropdown from "./SettingsDropdown.jsx";
 import SearchableList, { ListSearchBox, noMatchText } from "./AdminSearchableList.jsx";
-import { needsListSearch, filterByQuery, matchesQuery, personSearchText, bookingSearchText } from "./adminListSearch.js";
-import { driverHasSharedLocation, driverInStatusTile, driverReachFunnel, driverIsRingReady } from "./driverTiles.js";
+import { needsListSearch, filterByQuery, personSearchText, bookingSearchText } from "./adminListSearch.js";
+import { driverHasSharedLocation, driverInStatusTile, driverReachFunnel } from "./driverTiles.js";
 import AdminCustomerFlow from "./AdminCustomerFlow.jsx";
 import AdminWaitingRequests from "./AdminWaitingRequests.jsx";
 import AdminFunnelDaily from "./AdminFunnelDaily.jsx";
@@ -917,7 +917,7 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
               </div>
               <div className="text-[10px] flex items-center gap-1.5" style={{ color: C.inkSoft, fontFamily: monoFont }}>{d.mobile}</div>
               <div className="text-[11px]" style={{ color: C.inkSoft, fontFamily: monoFont }}>{driverPlateText(d, lang)}</div>
-              <CallChip role="driver" mobile={d.mobile} name={d.name} lang={lang} />
+              <CallChip role="driver" mobile={d.mobile} lang={lang} />
             </div>
             {d.blacklisted ? (
               <button onClick={() => toggleBlacklist(d.mobile || d.id)} className="shrink-0 text-xs font-bold px-3 py-2 rounded-lg text-white" style={{ background: C.success }}>
@@ -3512,7 +3512,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
           <div className="flex-1 min-w-0">
             <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{d.name || "—"}{isRingReady(d) && <span data-ring-tick title={L3("Phone rings for new loads", "नवीन लोडसाठी फोन वाजतो", "नए लोड पर फोन बजता है")} aria-label={L3("Phone rings for new loads", "नवीन लोडसाठी फोन वाजतो", "नए लोड पर फोन बजता है")} className="inline-flex align-middle ml-1.5 w-4 h-4 rounded-full items-center justify-center" style={{ background: C.success }}><Check size={11} color="#FFFFFF" strokeWidth={4} /></span>}</div>
             <div className="text-[10px] font-bold flex items-center gap-1.5" style={{ color: C.ink, fontFamily: monoFont }}>{d.mobile}</div>
-            <CallChip role="driver" mobile={d.mobile} name={d.name} lang={lang} />
+            <CallChip role="driver" mobile={d.mobile} lang={lang} />
           </div>
           {called ? (
             <div onDoubleClick={() => unmarkDriverCalled(d.mobile)} className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: "#9AA3B0" }}>
@@ -3966,7 +3966,7 @@ function AdminCustomers({ customers, bookings, lang, deleteCustomer, toggleCusto
                 <div className="flex-1 min-w-0">
                   <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{c.name || "—"}</div>
                   <div className="text-[10px] font-bold" style={{ color: C.ink, fontFamily: monoFont }}>{c.mobile}</div>
-                  <CallChip role="customer" mobile={c.mobile} name={c.name} lang={lang} />
+                  <CallChip role="customer" mobile={c.mobile} lang={lang} />
                 </div>
                 {called ? (
                   <div onDoubleClick={() => unmarkCustomerCalled(c.mobile)} className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: "#9AA3B0" }}>
@@ -4453,7 +4453,7 @@ function AdminSettings({ drivers, customers, bookings = [], latestVersionCode, s
   );
 }
 
-function AdminFinance({ commissionPct, setCommissionPct, bonusPct, setBonusPct, minWallet, setMinWallet, tripLog, bookings, expenses, expenseCategories, addExpense, addExpenseCategory, lang }) {
+function AdminFinance({ commissionPct, setCommissionPct, bonusPct, setBonusPct, minWallet, setMinWallet, tripLog, expenses, expenseCategories, addExpense, addExpenseCategory, lang }) {
   // Commission/Bonus/Min-wallet System Settings form -- moved here from
   // AdminSettings (see that component's own comment) with its own
   // independent draft/dirty/Save, same fields/validation/setters as
@@ -4881,7 +4881,7 @@ export function AdminPanel({ fareRoutes, routeAverages, toggleCustomerBlock, flo
               <Truck size={16} /> {lang === "en" ? "All Transporters" : lang === "mr" ? "सर्व ट्रान्सपोर्टर" : "सभी ट्रांसपोर्टर"} ({groupTransporters(fleetVehicles).length})
             </button>} />)}
       {tab === "customers" && <AdminCustomers customers={customers} bookings={bookings} lang={lang} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock} />}
-      {tab === "finance" && <><AdminMoneyRequests withdrawals={withdrawals} approveWithdrawal={approveWithdrawal} rechargeRequests={rechargeRequests} approveRecharge={approveRecharge} rejectRecharge={rejectRecharge} lang={lang} /><AdminFinance commissionPct={commissionPct} setCommissionPct={setCommissionPct} bonusPct={bonusPct} setBonusPct={setBonusPct} minWallet={minWallet} setMinWallet={setMinWallet} tripLog={tripLog} bookings={bookings} expenses={expenses} expenseCategories={expenseCategories} addExpense={addExpense} addExpenseCategory={addExpenseCategory} lang={lang} /></>}
+      {tab === "finance" && <><AdminMoneyRequests withdrawals={withdrawals} approveWithdrawal={approveWithdrawal} rechargeRequests={rechargeRequests} approveRecharge={approveRecharge} rejectRecharge={rejectRecharge} lang={lang} /><AdminFinance commissionPct={commissionPct} setCommissionPct={setCommissionPct} bonusPct={bonusPct} setBonusPct={setBonusPct} minWallet={minWallet} setMinWallet={setMinWallet} tripLog={tripLog} expenses={expenses} expenseCategories={expenseCategories} addExpense={addExpense} addExpenseCategory={addExpenseCategory} lang={lang} /></>}
       {tab === "rates" && <AdminRatesDiesel fareRoutes={fareRoutes} routeAverages={routeAverages} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} routeFares={routeFares} adminRouteFares={adminRouteFares} adminRouteFaresError={adminRouteFaresError} fareTiers={fareTiers} drivers={drivers} returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} lang={lang} dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre} />}
       {tab === "changelog" && <AdminBugTracker bugs={bugs} setBugStatus={setBugStatus} addBug={addBug} lang={lang} />}
       {tab === "notify" && <AdminNotify drivers={drivers} customers={customers} adminNotifications={adminNotifications} deleteAdminNotification={deleteAdminNotification} lang={lang} />}

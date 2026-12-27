@@ -2,7 +2,7 @@
 // taps Accept, picks ONE free vehicle, and the driver gets the trip on WhatsApp. Data: `fleetVehicles` (public: capacity, kyc, active) + `fleetVehiclePrivate` (driver name +
 // phone, vehicle number, document photos -- owner + Admin only). Rules: firestore.rules. Logic of who is rung / listed: functions/tripLock.js + fleetPseudoDrivers (App.jsx).
 // Loaded lazily from App.jsx / AdminPanel.jsx (they import from here, this imports from App.jsx -- lazy keeps the cycle harmless).
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { ChevronDown, Phone, Camera, Loader2 } from "lucide-react";
 import { C, uploadPhoto, customerListCategoryOptions, vehicleCategoryText, PhotoPicker } from "./App.jsx";
 import { createDoc, patchDoc, removeDoc } from "./firestoreStore";

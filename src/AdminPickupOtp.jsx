@@ -2,7 +2,7 @@
 // The pickup OTP (bookingOtps/{id}, made by the server) is readable only by the customer's OWN app (firestore.rules) -- a customer Admin booked for who has no account / no app could never
 // tell the driver the code, so the ride could not start. Admin may read it (the rules always allowed that), so the code is now shown here: Admin tells the customer on the phone, the customer
 // tells the driver, or Admin tells the driver. Shown only while the pickup OTP is still needed (Ongoing, loading not started) and only for a trip Admin made (`adminBooked`).
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { subscribeDoc } from "./firestoreStore";
 
 const T = (lang, en, hi, mr) => (lang === "en" ? en : lang === "mr" ? (mr || hi) : hi);

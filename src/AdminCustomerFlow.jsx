@@ -5,7 +5,7 @@
 // and steps. ONE ENTRY PER CUSTOMER, ONE TRY PER ENTRY (owner 2026-12-16: "all the attempts, failed, etc removed and narrow down all the attempts in one which reach the furthest"):
 // a customer's entry shows only the try that got furthest (`best`) -- no try counts, no "not finished" / failed labels, no list of tries; one customer open at a time.
 import { useBackHandler } from "./backButton.js";
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Phone, ChevronDown, Trash2 } from "lucide-react";
 import { C, vehicleCategoryText } from "./App.jsx";
 import { FLOW_GROUP_KEYS, groupSessionsByCustomer, calledAdmin, bookingPrefillFromTries, journeyStage } from "./customerFlow.js";

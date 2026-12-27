@@ -2,7 +2,6 @@
 // Saved as `whatsappOptIn` (true / false) + `whatsappOptInAt` + `whatsappOptOutAt` (ms, or null) on the customer's / driver's own profile. The server (functions/aisensy.js `optInVerdict`) sends booking-confirmed, new-load and
 // booking-confirmed / new-load WhatsApp messages to EVERY profile except those that switched it off (whatsappOptOutAt); the login OTP is the person's own request and needs no stored consent.
 // One component + one text table, shared by the customer sign-up, the driver sign-up and both profile screens, so the wording cannot drift.
-import React from "react";
 // (No import of the colour tokens from App.jsx: App.jsx imports THIS file, and a statically imported component must not import App back. Same values as C.paper / C.line / C.inkSoft.)
 
 export const WA_OPT_IN_TEXT = {
