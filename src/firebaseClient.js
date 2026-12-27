@@ -245,6 +245,20 @@ export async function adminDeleteAccount(mobile, role, force = false) {
   }
 }
 
+// DELETE ALL RIDES (owner 2026-12-27; functions/index.js adminDeleteAllRides, logic in functions/rideDelete.js): Admin only, needs the typed words. Never throws: { ok, deleted?, reason?, code?, message? }.
+export async function adminDeleteAllRides(confirm) {
+  const functions = functionsByRole[activeRole];
+  if (!functions) return { ok: false, reason: "not_configured" };
+  try {
+    const call = httpsCallable(functions, "adminDeleteAllRides");
+    const result = await call({ confirm });
+    return result.data;
+  } catch (e) {
+    console.error("[adminDeleteAllRides] callable failed", e);
+    return { ok: false, reason: "error", code: String(e?.code || ""), message: String(e?.message || "").slice(0, 200) };
+  }
+}
+
 // "Add new vehicle" in My Profile (owner 2026-11-09): asks the server to turn this driver into a fleet owner (functions/index.js: convertDriverToFleetOwner). Never throws:
 // { ok, already?, vehicleId?, reason? } -- reason is "trip-running" / "no-vehicle" / "blocked" / "no-profile" or a short error code.
 export async function convertToFleetOwner() {

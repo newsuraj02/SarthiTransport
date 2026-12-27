@@ -4,6 +4,7 @@ const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const crypto = require("crypto");
 const { ringWeightText, formatScheduledFor } = require("./ringText");
 const { isUnmatchedExpired, expiryPatch } = require("./unmatchedExpiry");
+const { deleteBookingsCascade } = require("./rideDelete");
 const { buildDaySnapshot, istDayRange } = require("./funnelSnapshot");
 const { evaluateNewLoadDriver, RING_EXTRA_CATEGORIES, staleTokenMobiles, categoryIndexOfCapacity } = require("./tripLock");
 const { planSixteenWheelerRepair, RIGHT_CAPACITY_KG } = require("./vehicleSpecRepair");
@@ -1883,6 +1884,24 @@ exports.adminDeleteAccount = onCall({ region: "asia-south1", timeoutSeconds: 300
   }
 });
 
+
+// DELETE ALL RIDES (owner 2026-12-27: "Add the delete all rides / booking button in the Admin panel"; this is the ONE way a ride can be deleted -- firestore.rules still refuse every client-side
+// booking delete, individual deletes stay gone, and the 1-hour expiry still only CANCELS). Admin-only, and only with the exact typed words, so a stray call can never wipe anything. It removes EVERY ride
+// of EVERY status (open requests and trips running right now included) together with what hangs off them (pickup OTP, extras, ring receipts, bids, uploaded bills, the Booked customer-activity tries);
+// logic in functions/rideDelete.js. A count-only record of who did it and when stays in `ridesWipeLog` (server-written, nobody reads it from a client).
+exports.adminDeleteAllRides = onCall({ region: "asia-south1", timeoutSeconds: 540, memory: "512MiB" }, async (request) => {
+  if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
+  if ((request.data || {}).confirm !== "DELETE EVERYTHING") throw new HttpsError("invalid-argument", "The confirmation words are missing.");
+  try {
+    const result = await deleteBookingsCascade({ db, bucket: getStorage().bucket(), mode: "all", ids: null });
+    console.log("[adminDeleteAllRides]", JSON.stringify(result));
+    try { await db.collection("ridesWipeLog").add({ at: FieldValue.serverTimestamp(), by: String(request.auth.uid || ""), deleted: result.deleted }); } catch (e) { console.error("[adminDeleteAllRides] log:", e.message); }
+    return { ok: true, ...result };
+  } catch (e) {
+    console.error("[adminDeleteAllRides] failed:", e.message);
+    return { ok: false, reason: "error", message: String(e.message || "").slice(0, 200) };
+  }
+});
 
 // ADMIN BOOKS ON BEHALF OF A CUSTOMER (owner 2026-11-12): Admin phones a driver; if the driver agrees, Admin presses Book. The trip is created ALREADY ASSIGNED to that
 // driver (status Ongoing, driver + vehicle filled in, pickup OTP made -- what the driver's own Accept would produce), so nobody else is rung and the ring code is not

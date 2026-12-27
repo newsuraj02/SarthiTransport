@@ -1592,3 +1592,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-27 -- Dead-code clean-up #2 docs (N138)
 - changed (2): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md
+
+## 2026-12-27 -- Admin Delete all rides button: adminDeleteAllRides callable + rideDelete.js restored behind the typed phrase; rules still refuse client deletes (N139)
+- changed (7): file:src/firebaseClient.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/index.js#other, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminBookings
+- added (6): fn:adminDeleteAllRides, code:functions/index.js#fn:adminDeleteAllRides, code:src/firebaseClient.js#adminDeleteAllRides, code:functions/rideDelete.js, code:scripts/serverTests/rideDelete.cjs, code:src/AdminDeleteAllRides.jsx

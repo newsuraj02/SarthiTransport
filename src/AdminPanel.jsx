@@ -31,6 +31,7 @@ import SearchableList, { ListSearchBox, noMatchText } from "./AdminSearchableLis
 import { needsListSearch, filterByQuery, personSearchText, bookingSearchText } from "./adminListSearch.js";
 import { driverHasSharedLocation, driverInStatusTile, driverReachFunnel } from "./driverTiles.js";
 import AdminCustomerFlow from "./AdminCustomerFlow.jsx";
+import AdminDeleteAllRides from "./AdminDeleteAllRides.jsx";
 import AdminWaitingRequests from "./AdminWaitingRequests.jsx";
 import AdminFunnelDaily from "./AdminFunnelDaily.jsx";
 import AdminHelperLog from "./AdminHelperLog.jsx";
@@ -1721,6 +1722,8 @@ function AdminBookings({ flowSessions, deleteCustomerFlowSessions, bookings, tri
       })}
       {/* DAILY FUNNEL (owner 2026-12-25): the nightly count-only record -- closed by default, reads nothing until opened. */}
       <AdminFunnelDaily lang={lang} />
+      {/* DELETE ALL RIDES (owner 2026-12-27): the only ride deletion in the app -- typed words, server-side. */}
+      <AdminDeleteAllRides bookings={bookings} lang={lang} />
     </div>
   );
 }
