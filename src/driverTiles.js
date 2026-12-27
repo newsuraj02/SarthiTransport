@@ -20,15 +20,20 @@ export const driverInStatusTile = (d, bucket) => driverHasSharedLocation(d) && b
 //   installed -> KYC complete (Approved, every document) -> shared a location -> duty on -> has a push token -> location live now (last 2 minutes).
 // `rules` hands in the app's own rules (kycBucket = driverKycBucket, dutyBucket = driverDutyBucket, isLive = "location in the last 2 minutes"), so this file stays pure and the screen and the checks read ONE definition.
 export const FUNNEL_STEPS = ["installed", "kyc", "gps", "duty", "token", "live"];
+const funnelTests = (rules) => ({
+  installed: () => true,
+  kyc: (d) => rules.kycBucket(d) === "complete",
+  gps: (d) => driverHasSharedLocation(d),
+  duty: (d) => rules.dutyBucket(d) === "on",
+  token: (d) => !!d.fcmToken,
+  live: (d) => !!rules.isLive(d),
+});
+// THE TICK ON EVERY DRIVER ROW (owner 2026-12-27: "add a tick to every driver whose phone rings in the drivers list"): a driver "whose phone rings" = he passes the first FIVE funnel steps (KYC complete, shared a
+// location, duty on, has a push token). One definition with the funnel, so a ticked row is always counted in the funnel tile's big number. It is a ceiling for any one load, not a promise (a driver on a trip, in
+// another category or outside the radius of a particular booking is not rung for that booking).
+export const driverIsRingReady = (d, rules) => { if (!d) return false; const t = funnelTests(rules); return FUNNEL_STEPS.slice(0, 5).every((k) => t[k](d)); };
 export const driverReachFunnel = (installed, rules) => {
-  const tests = {
-    installed: () => true,
-    kyc: (d) => rules.kycBucket(d) === "complete",
-    gps: (d) => driverHasSharedLocation(d),
-    duty: (d) => rules.dutyBucket(d) === "on",
-    token: (d) => !!d.fcmToken,
-    live: (d) => !!rules.isLive(d),
-  };
+  const tests = funnelTests(rules);
   let pool = installed || [];
   return FUNNEL_STEPS.map((key) => {
     const pass = pool.filter(tests[key]);

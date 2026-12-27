@@ -1582,3 +1582,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-26 -- Customer vehicle list: weight tag bigger and bolder (owner request 2026-12-26), look only
 - changed (2): code:CLAUDE.md, code:src/App.jsx#CustomerBooking
+
+## 2026-12-27 -- Admin driver rows: ring tick (N136); WhatsApp OTP default campaign OTP Login after otp_login_v3 was paused (N137)
+- changed (9): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/aisensy.js#DEFAULT_CAMPAIGN, code:scripts/serverTests/aisensy.cjs#DAY, code:scripts/verifyInvariants.mjs#checks, code:src/AdminAiSensySettings.jsx, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminDriverList, code:src/driverTiles.js

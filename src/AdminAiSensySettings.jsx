@@ -10,7 +10,7 @@ import { sendTestWhatsapp } from "./firebaseClient";
 import SettingsDropdown from "./SettingsDropdown.jsx";
 
 const KINDS = [
-  { k: "otp", en: "Sign-up / login OTP", hi: "साइन-अप / लॉगिन OTP", mr: "साइन-अप / लॉगिन OTP", cat: "Authentication", campaign: "otp_login_v3" },
+  { k: "otp", en: "Sign-up / login OTP", hi: "साइन-अप / लॉगिन OTP", mr: "साइन-अप / लॉगिन OTP", cat: "Authentication", campaign: "OTP Login" },
   { k: "bookingConfirmed", en: "Booking confirmed (to the customer)", hi: "बुकिंग कन्फर्म (ग्राहक को)", mr: "बुकिंग कन्फर्म (ग्राहकाला)", cat: "Utility", campaign: "booking_confirmed_v2" },
   { k: "newLoad", en: "New load (to drivers)", hi: "नया लोड (ड्राइवर को)", mr: "नवीन लोड (ड्रायव्हरला)", cat: "Utility", campaign: "driver_new_load_v2" },
 ];

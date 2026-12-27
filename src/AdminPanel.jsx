@@ -10,7 +10,7 @@ import { useAppBadge, badgeTotal } from "./appBadge.js";
 import { RATE_TOOLS_ACTIVE } from "./rateTools.js";
 import CountPill from "./CountPill.jsx";
 import {
-  Activity, AlertTriangle, BarChart3, Bell, Calculator, CalendarCheck, Camera, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock,
+  Activity, AlertTriangle, BarChart3, Bell, Calculator, CalendarCheck, Camera, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock,
   ClipboardList, Download, Eye, EyeOff, Fuel, History, LayoutDashboard, MapPin, MapPinned,
   MessageCircle, Phone, Plus, Settings2, Truck, UserCircle2, Users,
   Wallet, XCircle,
@@ -29,7 +29,7 @@ import AdminAiSensySettings from "./AdminAiSensySettings.jsx";
 import SettingsDropdown from "./SettingsDropdown.jsx";
 import SearchableList, { ListSearchBox, noMatchText } from "./AdminSearchableList.jsx";
 import { needsListSearch, filterByQuery, matchesQuery, personSearchText, bookingSearchText } from "./adminListSearch.js";
-import { driverHasSharedLocation, driverInStatusTile, driverReachFunnel } from "./driverTiles.js";
+import { driverHasSharedLocation, driverInStatusTile, driverReachFunnel, driverIsRingReady } from "./driverTiles.js";
 import AdminCustomerFlow from "./AdminCustomerFlow.jsx";
 import AdminWaitingRequests from "./AdminWaitingRequests.jsx";
 import AdminFunnelDaily from "./AdminFunnelDaily.jsx";
@@ -3461,6 +3461,9 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
   // READY-FOR-LOADS FUNNEL (owner 2026-12-26): installed -> KYC complete -> shared a location -> duty on -> push token -> location live now; each step is a subset of the one before (see src/driverTiles.js).
   const funnelSteps = driverReachFunnel(totalInstalled, { kycBucket: driverKycBucket, dutyBucket: driverDutyBucket, isLive: (d) => !gpsStatus(d, lang).stale });
   const funnelRingable = funnelSteps[4].pass; // duty on + KYC complete + a location + a push token = the drivers a new load can actually reach
+  // The tick on every driver row (owner 2026-12-27): the drivers whose phone rings = exactly the funnel's first five steps (src/driverTiles.js `driverIsRingReady`).
+  const ringReadyIds = new Set(funnelRingable.map((d) => d.id || d.mobile));
+  const isRingReady = (d) => ringReadyIds.has(d.id || d.mobile);
   // Scoped to totalInstalled, same as the 4 sections above -- only active,
   // installed drivers are ever listed here, full stop. A blacklisted or
   // likely-uninstalled driver isn't findable from this screen at all
@@ -3507,7 +3510,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
           <span className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold" style={{ background: C.bg, color: C.inkSoft }}>{i + 1}</span>
           <SafeImage src={d.photo?.url || d.docs?.photo?.url} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" fallback={<div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ background: C.marigoldDeep }}><UserCircle2 size={20} color="#FFFFFF" /></div>} />
           <div className="flex-1 min-w-0">
-            <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{d.name || "—"}</div>
+            <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{d.name || "—"}{isRingReady(d) && <span data-ring-tick title={L3("Phone rings for new loads", "नवीन लोडसाठी फोन वाजतो", "नए लोड पर फोन बजता है")} aria-label={L3("Phone rings for new loads", "नवीन लोडसाठी फोन वाजतो", "नए लोड पर फोन बजता है")} className="inline-flex align-middle ml-1.5 w-4 h-4 rounded-full items-center justify-center" style={{ background: C.success }}><Check size={11} color="#FFFFFF" strokeWidth={4} /></span>}</div>
             <div className="text-[10px] font-bold flex items-center gap-1.5" style={{ color: C.ink, fontFamily: monoFont }}>{d.mobile}</div>
             <CallChip role="driver" mobile={d.mobile} name={d.name} lang={lang} />
           </div>
@@ -3688,6 +3691,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
         </button>
         <h2 className="text-lg font-extrabold mb-3" style={{ color: C.ink }}>{shownTitle}</h2>
         {openDef?.note && <div data-driver-tile-note className="rounded-lg p-2.5 mb-3 text-[11px] font-bold" style={{ background: "#FFF6DB", border: `1px solid ${C.marigoldDeep}`, color: C.ink }}>{openDef.note}</div>}
+        <div data-ring-tick-legend className="flex items-center gap-1.5 mb-3 text-[11px] font-bold" style={{ color: C.inkSoft }}><span className="inline-flex w-4 h-4 rounded-full items-center justify-center shrink-0" style={{ background: C.success }}><Check size={11} color="#FFFFFF" strokeWidth={4} /></span><span>{L3("= the phone rings for new loads (KYC complete, location shared, duty on, push token)", "= नवीन लोडसाठी फोन वाजतो (KYC पूर्ण, लोकेशन पाठवले, ड्युटी ऑन, पुश टोकन)", "= नए लोड पर फोन बजता है (KYC पूरी, लोकेशन भेजा, ड्यूटी ऑन, पुश टोकन)")}</span></div>
         {kycNote && <div data-driver-kyc-note className="rounded-lg p-2.5 mb-3 text-[11px] font-bold" style={{ background: "#FFF6DB", border: `1px solid ${C.marigoldDeep}`, color: C.ink }}>{kycNote}</div>}
         {openDef?.opts && (
           <div data-driver-kyc-toggle className={`grid ${openDef.opts.length === 3 ? "grid-cols-3" : "grid-cols-2"} gap-1 rounded-xl p-1 mb-3`} style={{ background: C.bg, border: `1px solid ${C.line}` }}>

@@ -14,8 +14,9 @@
 // The API KEY is only ever the Firebase secret AISENSY_API_KEY -- never in Firestore, never in this file, never in a log (`redact`).
 
 const KINDS = ["otp", "bookingConfirmed", "newLoad"];
-// The campaign names are the template names (owner: "template has the same name").
-const DEFAULT_CAMPAIGN = { otp: "otp_login_v3", bookingConfirmed: "booking_confirmed_v2", newLoad: "driver_new_load_v2" };
+// The campaign names are the template names (owner: "template has the same name") -- EXCEPT the OTP (2026-12-27): the old API campaign `otp_login_v3` is "TEMPLATE PAUSED" in AiSensy (so every WhatsApp OTP failed and the app fell back to Firebase, which
+// shows the "I'm not a robot" check); the live one is the API campaign "OTP Login" (template otp_login_v4, Authentication, copy-code button). AiSensy wants the CAMPAIGN name, not the template name.
+const DEFAULT_CAMPAIGN = { otp: "OTP Login", bookingConfirmed: "booking_confirmed_v2", newLoad: "driver_new_load_v2" };
 // How many {{n}} variables each template carries (owner): OTP 1 (the code), booking confirmed 2 (driver name, vehicle number), new load 2 (pickup, drop).
 const VAR_COUNT = { otp: 1, bookingConfirmed: 2, newLoad: 2 };
 // Meta's category of each template (what the owner told us). Only the opt-in rule below depends on it.
