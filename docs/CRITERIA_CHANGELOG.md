@@ -1596,3 +1596,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-27 -- Admin Delete all rides button: adminDeleteAllRides callable + rideDelete.js restored behind the typed phrase; rules still refuse client deletes (N139)
 - changed (7): file:src/firebaseClient.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/index.js#other, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminBookings
 - added (6): fn:adminDeleteAllRides, code:functions/index.js#fn:adminDeleteAllRides, code:src/firebaseClient.js#adminDeleteAllRides, code:functions/rideDelete.js, code:scripts/serverTests/rideDelete.cjs, code:src/AdminDeleteAllRides.jsx
+
+## 2026-12-28 -- Admin WhatsApp button (no pre-filled text) on every customer / driver row; in-app support WhatsApp links carry no default text (N140)
+- changed (16): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminBookForCustomer.jsx#imports, code:src/AdminBookForCustomer.jsx#AdminBookForCustomer, code:src/AdminCustomerFlow.jsx#imports, code:src/AdminCustomerFlow.jsx#AdminCustomerFlow, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminFleet, code:src/AdminPanel.jsx#AdminBookings, code:src/AdminPanel.jsx#AdminDriverList, code:src/AdminPanel.jsx#AdminCustomers, code:src/AdminWaitingRequests.jsx, code:src/FleetOwner.jsx#imports, code:src/FleetOwner.jsx#AdminFleetVehicles, code:src/supportWhatsapp.js
+- added (1): code:src/AdminWhatsappButton.jsx

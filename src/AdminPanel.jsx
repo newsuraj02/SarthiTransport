@@ -37,6 +37,7 @@ import AdminFunnelDaily from "./AdminFunnelDaily.jsx";
 import AdminHelperLog from "./AdminHelperLog.jsx";
 import AdminSwitchRole from "./AdminSwitchRole.jsx";
 import { logAdminCall, CallChip } from "./adminCallLog.jsx";
+import AdminWhatsappButton from "./AdminWhatsappButton.jsx";
 import { buildContactRows, contactsToCsv } from "./contactsExport.js";
 import { adminFirebaseAuth, sendAdminNotification, resolveChangeLogEntry, createCsvDownloadLink, runHealthCheckNow } from "./firebaseClient";
 import { createDoc, removeDoc, removeDocFields, subscribeDoc } from "./firestoreStore";
@@ -835,7 +836,7 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
         <div className="text-[11px] mt-0.5" style={{ color: C.inkSoft, fontFamily: monoFont }}>{d.mobile}{driverPlateText(d, lang) && driverPlateText(d, lang) !== "—" ? ` · ${driverPlateText(d, lang)}` : ""}<span className="ml-1.5 align-middle"></span></div>
         {reasonText ? <div className="text-[10px] font-bold mt-0.5" style={{ color: reasonColor }}>{reasonText}</div> : null}
       </div>
-      {d.mobile && <a href={`tel:${d.mobile}`} className="shrink-0 p-2 rounded-full" style={{ background: C.navy }} aria-label="Call"><Phone size={14} color="#FFFFFF" /></a>}
+      {d.mobile && <><AdminWhatsappButton mobile={d.mobile} compact /><a href={`tel:${d.mobile}`} className="shrink-0 p-2 rounded-full" style={{ background: C.navy }} aria-label="Call"><Phone size={14} color="#FFFFFF" /></a></>}
     </div>
   );
   // Owner 2026-12-17: the Live Dashboard install pages list the lightest vehicle first (the weight the driver entered; no weight = last; ties keep their order).
@@ -920,6 +921,7 @@ function AdminFleet({ drivers, customers, bookings, tripLog, expenses, minWallet
               <div className="text-[11px]" style={{ color: C.inkSoft, fontFamily: monoFont }}>{driverPlateText(d, lang)}</div>
               <CallChip role="driver" mobile={d.mobile} lang={lang} />
             </div>
+            <AdminWhatsappButton mobile={d.mobile} compact />
             {d.blacklisted ? (
               <button onClick={() => toggleBlacklist(d.mobile || d.id)} className="shrink-0 text-xs font-bold px-3 py-2 rounded-lg text-white" style={{ background: C.success }}>
                 {lang === "en" ? "Unblock" : lang === "mr" ? "अनब्लॉक करा" : "अनब्लॉक करें"}
@@ -1590,9 +1592,10 @@ function AdminBookings({ flowSessions, deleteCustomerFlowSessions, bookings, tri
           <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{b.customerName || (lang === "en" ? "Customer" : lang === "mr" ? "ग्राहक" : "ग्राहक")}</div>
           <div className="text-[11px]" style={{ color: C.inkSoft }}>{b.customerMobile || "—"}</div>
         </div>
-        {b.customerMobile && (
+        {b.customerMobile && (<>
+          <AdminWhatsappButton mobile={b.customerMobile} />
           <a href={`tel:+91${b.customerMobile}`} data-live-booking-call className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: C.success, color: "#FFFFFF" }} aria-label="Call"><Phone size={16} /></a>
-        )}
+        </>)}
       </div>
       <div className="text-[11px] mt-1" style={{ color: C.inkSoft }}>
         {b.scheduledFor ? `${b.scheduledFor} · ` : ""}{b.driverName || (lang === "en" ? "No driver yet" : lang === "mr" ? "ड्रायव्हर अजून नाही" : "अभी ड्राइवर नहीं")}{fleetTag(b)}{fareKmText(b, lang) ? ` · ${fareKmText(b, lang)}` : ""} · {statusMeta[b.status]?.label || (b.status === "AwaitingDriver" ? (lang === "en" ? "Searching" : lang === "mr" ? "शोधत आहे" : "खोज जारी") : b.status)}
@@ -3517,6 +3520,7 @@ function AdminDriverList({ drivers, toggleBlacklist, deleteDriver, updateDriverV
             <div className="text-[10px] font-bold flex items-center gap-1.5" style={{ color: C.ink, fontFamily: monoFont }}>{d.mobile}</div>
             <CallChip role="driver" mobile={d.mobile} lang={lang} />
           </div>
+          <AdminWhatsappButton mobile={d.mobile} />
           {called ? (
             <div onDoubleClick={() => unmarkDriverCalled(d.mobile)} className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: "#9AA3B0" }}>
               <Phone size={16} color="#FFFFFF" />
@@ -3971,6 +3975,7 @@ function AdminCustomers({ customers, bookings, lang, deleteCustomer, toggleCusto
                   <div className="text-[10px] font-bold" style={{ color: C.ink, fontFamily: monoFont }}>{c.mobile}</div>
                   <CallChip role="customer" mobile={c.mobile} lang={lang} />
                 </div>
+                <AdminWhatsappButton mobile={c.mobile} />
                 {called ? (
                   <div onDoubleClick={() => unmarkCustomerCalled(c.mobile)} className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: "#9AA3B0" }}>
                     <Phone size={16} color="#FFFFFF" />

@@ -7,6 +7,7 @@
 import { useBackHandler } from "./backButton.js";
 import { useMemo, useState } from "react";
 import { Phone, ChevronDown, Trash2 } from "lucide-react";
+import AdminWhatsappButton from "./AdminWhatsappButton.jsx";
 import { C, vehicleCategoryText } from "./App.jsx";
 import { FLOW_GROUP_KEYS, groupSessionsByCustomer, calledAdmin, bookingPrefillFromTries, journeyStage } from "./customerFlow.js";
 import AdminSwitchRole from "./AdminSwitchRole.jsx";
@@ -99,6 +100,7 @@ export default function AdminCustomerFlow({ sessions, bookings, lang, onBookFor,
             <div className="text-[11px] font-semibold" style={{ color: C.inkSoft }}>{c.mobile}</div>
             {(() => { const kg = best.categoryKg || bookingPrefillFromTries(c).categoryKg; return kg ? <div data-flow-customer-vehicle className="text-[11px] font-bold" style={{ color: C.navy }}>🚚 {vehicleCategoryText(Math.min(kg, 35000), lang)}</div> : null; })()}
           </div>
+          <AdminWhatsappButton mobile={c.mobile} />
           <a href={`tel:+91${c.mobile}`} data-flow-call className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: C.success, color: "#FFFFFF" }} aria-label="Call"><Phone size={16} /></a>
           <button type="button" data-flow-toggle aria-expanded={open} onClick={() => setOpenMobile(open ? null : c.mobile)} className="shrink-0 p-2 rounded-lg" style={{ background: C.bg, border: `1px solid ${C.line}` }} aria-label="Details">
             <ChevronDown size={16} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
