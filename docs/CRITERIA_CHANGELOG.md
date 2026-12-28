@@ -1613,3 +1613,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-28 -- Track the how-it-works video + poster files (N141)
 - added (2): code:website/assets/how-it-works-poster.jpg, code:website/assets/how-it-works.mp4
+
+## 2026-12-28 -- How-it-works video: the 300 Rs bonus section cut out (N141)
+- changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:website/assets/how-it-works.mp4, code:website/build.mjs#VIDEO, code:website/build.mjs#videoBlock
