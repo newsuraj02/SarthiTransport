@@ -64,3 +64,40 @@ export function callChipText(status, lang = "hi") {
   if (status.coolingDown) parts.push(l.wait(status.waitHours));
   return parts.join(" · ");
 }
+
+// ---- WHATSAPP 24-HOUR LOCK (owner 2026-12-28: "if whatsapp'd once cant message again for next 24 hours") ----
+// The Admin WhatsApp button (src/AdminWhatsappButton.jsx) records the TAP in the same adminCallLog/{role}_{mobile} document (waLastAt / waCount) and then stays LOCKED for that person for
+// WHATSAPP_LOCK_HOURS. It records the tap that opened the chat, not whether a message was typed or sent (the app cannot see inside WhatsApp). Unlike the 48-hour call notice this one is a lock;
+// a double tap on the greyed button lifts it (the same escape the Call buttons have), so a mis-tap never costs a whole day.
+export const WHATSAPP_LOCK_HOURS = 24;
+
+export function whatsappStatus(entry, now = Date.now()) {
+  const at = Number(entry && entry.waLastAt) || 0;
+  if (!(at > 0)) return null;
+  const ageMs = Math.max(0, now - at);
+  const locked = ageMs < WHATSAPP_LOCK_HOURS * HOUR;
+  return { lastAt: at, ageMs, locked, waitHours: locked ? Math.ceil(WHATSAPP_LOCK_HOURS - ageMs / HOUR) : 0, count: Number(entry.waCount) || 0 };
+}
+
+// The fields to merge into the stored entry after one WhatsApp tap.
+export function nextWhatsappEntry(prev, { role, mobile, name }, now = Date.now()) {
+  return {
+    role: role === "customer" ? "customer" : "driver",
+    mobile: String(mobile || "").replace(/\D/g, "").slice(-10),
+    name: String(name || "").slice(0, 60),
+    waLastAt: now,
+    waCount: (Number(prev && prev.waCount) || 0) + 1,
+  };
+}
+
+export function whatsappChipText(status, lang = "hi") {
+  if (!status) return "";
+  const L = {
+    en: { done: "WhatsApp'd", wait: (h) => `wait ${h} h` },
+    hi: { done: "व्हाट्सएप किया", wait: (h) => `${h} घंटे रुकें` },
+    mr: { done: "व्हॉट्सअ‍ॅप केले", wait: (h) => `${h} तास थांबा` },
+  }[lang] || { done: "व्हाट्सएप किया", wait: (h) => `${h} घंटे रुकें` };
+  const parts = [`${L.done} ${agoText(status.ageMs, lang)}`];
+  if (status.locked) parts.push(L.wait(status.waitHours));
+  return parts.join(" · ");
+}

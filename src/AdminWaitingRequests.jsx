@@ -36,7 +36,7 @@ export default function AdminWaitingRequests({ bookings, lang }) {
                   <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{b.customerName || T(lang, "Customer", "ग्राहक", "ग्राहक")}</div>
                   <div className="text-[11px]" style={{ color: C.inkSoft }}>{b.customerMobile || "—"}{cat ? ` · ${cat}` : ""}</div>
                 </div>
-                {b.customerMobile && <AdminWhatsappButton mobile={b.customerMobile} />}
+                {b.customerMobile && <AdminWhatsappButton mobile={b.customerMobile} role="customer" name={b.customerName} lang={lang} />}
                 {b.customerMobile && <a href={`tel:+91${b.customerMobile}`} data-waiting-call className="shrink-0 p-2.5 rounded-lg flex items-center justify-center" style={{ background: C.success, color: "#FFFFFF" }} aria-label="Call"><Phone size={16} /></a>}
               </div>
               <div className="flex flex-wrap items-center gap-1.5 mt-1.5">

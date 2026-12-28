@@ -1600,3 +1600,9 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-28 -- Admin WhatsApp button (no pre-filled text) on every customer / driver row; in-app support WhatsApp links carry no default text (N140)
 - changed (16): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminBookForCustomer.jsx#imports, code:src/AdminBookForCustomer.jsx#AdminBookForCustomer, code:src/AdminCustomerFlow.jsx#imports, code:src/AdminCustomerFlow.jsx#AdminCustomerFlow, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminFleet, code:src/AdminPanel.jsx#AdminBookings, code:src/AdminPanel.jsx#AdminDriverList, code:src/AdminPanel.jsx#AdminCustomers, code:src/AdminWaitingRequests.jsx, code:src/FleetOwner.jsx#imports, code:src/FleetOwner.jsx#AdminFleetVehicles, code:src/supportWhatsapp.js
 - added (1): code:src/AdminWhatsappButton.jsx
+
+## 2026-12-28 -- Admin WhatsApp button: 24-hour per-person lock (waLastAt in adminCallLog, double tap lifts) (N140)
+- changed (13): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminBookForCustomer.jsx#AdminBookForCustomer, code:src/AdminCustomerFlow.jsx#AdminCustomerFlow, code:src/AdminPanel.jsx#AdminFleet, code:src/AdminPanel.jsx#AdminBookings, code:src/AdminPanel.jsx#AdminDriverList, code:src/AdminPanel.jsx#AdminCustomers, code:src/AdminWaitingRequests.jsx, code:src/AdminWhatsappButton.jsx, code:src/FleetOwner.jsx#AdminFleetVehicles, code:src/adminCallLog.jsx, code:src/adminCallLogic.js
+
+## 2026-12-28 -- Contract N140 text: WhatsApp 24-hour lock described
+- changed (1): code:docs/SYSTEM_CONTRACTS.md

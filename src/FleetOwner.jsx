@@ -283,7 +283,7 @@ export function AdminFleetVehicles({ fleetVehicles, fleetPrivate, drivers, lang,
                 <div className="text-sm font-extrabold break-words min-w-0" style={{ color: C.ink }}>{o.name}</div>
                 <div className="text-xs font-semibold" style={{ color: C.inkSoft }}>{o.mobile} · {T(lang, `${o.vehicles.length} vehicle(s)`, `${o.vehicles.length} गाड़ी`, `${o.vehicles.length} गाडी`)}{o.pending > 0 && <span className="font-bold" style={{ color: C.marigoldDeep }}> · {T(lang, `${o.pending} pending`, `${o.pending} लंबित`, `${o.pending} प्रलंबित`)}</span>}</div>
               </div>
-              <AdminWhatsappButton mobile={o.mobile} compact />
+              <AdminWhatsappButton mobile={o.mobile} role="driver" name={o.name} lang={lang} compact />
               <a href={`tel:+91${o.mobile}`} aria-label="Call" className="shrink-0 p-2 rounded-full" style={{ background: C.navy }}><Phone size={14} color="#FFFFFF" /></a>
               <button type="button" data-fleet-owner-toggle aria-expanded={open} aria-label={T(lang, "Show vehicles", "गाड़ियाँ दिखाएँ", "गाड्या दाखवा")} onClick={() => setOpenOwner(open ? null : o.mobile)} className="shrink-0 p-2 rounded-full" style={{ background: C.bg, border: `1px solid ${C.line}` }}>
                 <ChevronDown size={16} color={C.ink} style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
@@ -303,7 +303,7 @@ export function AdminFleetVehicles({ fleetVehicles, fleetPrivate, drivers, lang,
                           <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{p.driverName || "-"}</div>
                           <div data-fleet-driver-phone className="text-xs font-semibold" style={{ color: C.inkSoft }}>{p.driverMobile || "-"}</div>
                         </div>
-                        {p.driverMobile && <><AdminWhatsappButton mobile={p.driverMobile} compact /><a href={`tel:+91${p.driverMobile}`} aria-label="Call driver" className="shrink-0 p-2 rounded-full" style={{ background: C.navy }}><Phone size={14} color="#FFFFFF" /></a></>}
+                        {p.driverMobile && <><AdminWhatsappButton mobile={p.driverMobile} role="driver" lang={lang} compact /><a href={`tel:+91${p.driverMobile}`} aria-label="Call driver" className="shrink-0 p-2 rounded-full" style={{ background: C.navy }}><Phone size={14} color="#FFFFFF" /></a></>}
                       </div>
                       <div className="flex gap-2 mt-2 items-center">
                         {[p.driverPhotoUrl, p.dlPhotoUrl].filter(Boolean).map((u, i) => <a key={i} href={u} target="_blank" rel="noopener noreferrer"><img src={u} alt="" style={{ width: 44, height: 44, objectFit: "cover", borderRadius: 8, border: `1px solid ${C.line}` }} /></a>)}

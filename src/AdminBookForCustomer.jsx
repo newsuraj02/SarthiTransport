@@ -371,7 +371,7 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <AdminWhatsappButton mobile={d.mobile} />
+                        <AdminWhatsappButton mobile={d.mobile} role="driver" name={d.name} lang={lang} />
                         <a href={`tel:+91${d.mobile}`} data-admin-book-call className="p-2.5 rounded-lg flex items-center justify-center" style={{ background: C.success, color: "#fff" }} aria-label="Call"><Phone size={16} /></a>
                         {sendButton(target)}
                       </div>
