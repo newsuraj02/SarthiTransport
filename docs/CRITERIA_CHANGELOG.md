@@ -1606,3 +1606,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-28 -- Contract N140 text: WhatsApp 24-hour lock described
 - changed (1): code:docs/SYSTEM_CONTRACTS.md
+
+## 2026-12-28 -- How-it-works video on the website (home + /how-it-works) and a menu entry in the customer and driver apps (N141)
+- changed (9): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#imports, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#CustomerApp, code:src/App.jsx#DriverApp, code:website/assets/site.css, code:website/build.mjs#other
+- added (4): code:src/App.jsx#howItWorksVideoUrl, code:website/build.mjs#VIDEO, code:website/build.mjs#videoBlock, code:website/build.mjs#videoSchema

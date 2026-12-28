@@ -53,6 +53,12 @@ const CAT_GROUPS = [
   { from: 10, to: 17, en: "Heavy vehicles", hi: "भारी गाड़ियाँ", rEn: "12,000 kg and above", rHi: "12,000 kg और ऊपर" },
 ];
 const HERO_ART = `<img class="scene" src="/assets/hero-trucks.jpg" width="612" height="409" alt="Yellow goods trucks driving in a convoy on an open highway" fetchpriority="high" decoding="async">`;
+// ---- HOW-IT-WORKS VIDEO (owner 2026-12-28: "use this video on our website"; owner confirmed its claims). Self-hosted, no third-party player, no autoplay, nothing loads until Play is tapped.
+// The Gemini Notebook end card and corner mark were cut / cropped out of the file; the video is in Hindi, so the caption says so on the English pages too.
+const VIDEO = { src: "/assets/how-it-works.mp4", poster: "/assets/how-it-works-poster.jpg", w: 1280, h: 688, seconds: 317, uploadDate: "2026-12-28" };
+const videoBlock = (t) => `<figure class="vid" id="video"><video controls preload="none" playsinline poster="${VIDEO.poster}" width="${VIDEO.w}" height="${VIDEO.h}" aria-label="${t("Apna Transport: how it works (video, in Hindi)", "अपना ट्रांसपोर्ट कैसे काम करता है (वीडियो)")}"><source src="${VIDEO.src}" type="video/mp4"><a href="${VIDEO.src}">${t("Watch the video", "वीडियो देखें")}</a></video><figcaption>${t("Watch the whole process in about 5 minutes. The video is in Hindi.", "पूरा प्रोसेस लगभग 5 मिनट में देखें। वीडियो हिंदी में है।")}</figcaption></figure>`;
+const videoSchema = (lang) => [{ "@context": "https://schema.org", "@type": "VideoObject", name: lang === "hi" ? "अपना ट्रांसपोर्ट कैसे काम करता है" : "How Apna Transport works", description: lang === "hi" ? "पुणे में माल गाड़ी बुक करने का पूरा प्रोसेस: पिकअप, गाड़ी, ड्रॉप, भाड़ा चुनें, OTP और ट्रैकिंग।" : "The full process of booking a goods vehicle in Pune: pickup, vehicle, drop, choose a fare, OTP and tracking. In Hindi.", thumbnailUrl: SITE.base + VIDEO.poster, uploadDate: VIDEO.uploadDate, duration: `PT${Math.floor(VIDEO.seconds / 60)}M${VIDEO.seconds % 60}S`, contentUrl: SITE.base + VIDEO.src, inLanguage: "hi" }];
+
 // ---- HOME
 P({
   path: "/", crumb: ["Home", "होम"], cta: "general",
@@ -83,6 +89,7 @@ P({
     <div class="card"><span class="n">2</span><h3>${t("Add drop, drivers send fares", "ड्रॉप डालें, ड्राइवर भाड़ा भेजें")}</h3><p>${t("Drop anywhere in India. Nearby drivers send their fares; you pick one.", "ड्रॉप पूरे भारत में। पास के ड्राइवर भाड़ा भेजते हैं; आप एक चुनें।")}</p></div>
     <div class="card"><span class="n">3</span><h3>${t("Choose a fare, go", "भाड़ा चुनें, चलें")}</h3><p>${t("Pick a driver's fare, share the OTP, track live.", "ड्राइवर का भाड़ा चुनें, OTP दें, लाइव ट्रैक करें।")}</p></div>
   </div>
+  ${videoBlock(t)}
   <p class="cta-row"><a class="btn ghost" href="${u("/how-it-works")}">${t("Full process", "पूरा प्रोसेस")}</a></p>
 </div></section>
 
@@ -159,11 +166,13 @@ function ctaBlock(t, u, kind) {
 // ---- HOW IT WORKS
 P({
   path: "/how-it-works", cta: "general", crumb: ["How it works", "कैसे काम करता है"],
+  schema: videoSchema,
   title: ["How Apna Transport Works – Booking a Goods Vehicle Step by Step", "अपना ट्रांसपोर्ट कैसे काम करता है – माल गाड़ी बुकिंग स्टेप बाय स्टेप"],
   desc: ["How Apna Transport works for customers and drivers: pickup, vehicle, drop, drivers send fares, you choose one, pickup OTP, live tracking.", "ग्राहकों और ड्राइवरों के लिए अपना ट्रांसपोर्ट कैसे काम करता है: पिकअप, गाड़ी, ड्रॉप, ड्राइवरों का भाड़ा भेजना, आपका एक चुनना, पिकअप OTP, लाइव ट्रैकिंग।"],
   body: (t, u, lang) => `
 <section class="wrap page"><h1>${t("How Apna Transport works", "अपना ट्रांसपोर्ट कैसे काम करता है")}</h1>
 <p class="lead">${t("From the first tap to delivery.", "पहले टैप से डिलीवरी तक।")}</p>
+${videoBlock(t)}
 <p class="jump"><a class="chip" href="#customers">${t("For customers", "ग्राहकों के लिए")}</a> <a class="chip" href="#drivers">${t("For drivers", "ड्राइवरों के लिए")}</a></p>
 <h2 id="customers">${t("For customers", "ग्राहकों के लिए")}</h2>
 ${stepList([

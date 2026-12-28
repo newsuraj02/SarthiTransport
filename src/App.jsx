@@ -27,6 +27,7 @@ import {
   ClipboardList, Siren, Menu, ChevronLeft, ChevronDown, Eye, EyeOff, Loader2, RefreshCw,
   FileText, X, Upload, ArrowRight, Languages, Smartphone, Weight, LocateFixed,
   AlertTriangle, Volume2, Square, Plus, Mic,
+  PlayCircle,
 } from "lucide-react";
 import {
   firestoreReady, subscribeCollection, subscribeDoc, getOrCreateDoc, createDoc, replaceDoc, patchDoc, removeDoc, seedIfEmpty, bulkDeleteDocs,
@@ -4555,6 +4556,8 @@ function StarRating({ value, onRate }) {
 const ADMIN_PHONE = "+917972399892";
 // The public website (owner 2026-12-14); shown as "Our website" in the customer and driver hamburger menus. Same host as website/content.mjs SITE.base (pinned by an invariant).
 const WEBSITE_URL = "https://apnatransportapp.in";
+// "How it works" video entry of the same two menus (owner 2026-12-28): the website page that holds the self-hosted video (Hindi). The site has English + Hindi only, so Marathi opens the Hindi page.
+const howItWorksVideoUrl = (lang) => `${WEBSITE_URL}${lang === "en" ? "" : "/hi"}/how-it-works#video`;
 const ADMIN_WHATSAPP = SUPPORT_WHATSAPP; // owner 2026-12-18: the chat-support number +91 79723 99892 (src/supportWhatsapp.js)
 
 // Best-effort phone-brand sniff from the User-Agent string, purely to
@@ -8855,6 +8858,9 @@ function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cance
               <button data-website-link onClick={() => { window.open(WEBSITE_URL, "_blank", "noopener,noreferrer"); setMenuOpen(false); }} className="w-full flex items-center gap-3 px-5 py-4 text-base font-semibold text-left" style={{ color: C.ink, borderBottom: `1px solid ${C.line}` }}>
                 <Globe size={16} color={C.marigoldDeep} /> {lang === "en" ? "Our Website" : lang === "mr" ? "आमची वेबसाइट" : "हमारी वेबसाइट"}
               </button>
+              <button data-how-video-link onClick={() => { window.open(howItWorksVideoUrl(lang), "_blank", "noopener,noreferrer"); setMenuOpen(false); }} className="w-full flex items-center gap-3 px-5 py-4 text-base font-semibold text-left" style={{ color: C.ink, borderBottom: `1px solid ${C.line}` }}>
+                <PlayCircle size={16} color={C.marigoldDeep} /> {lang === "en" ? "How it works (video)" : lang === "mr" ? "कसे काम करते (व्हिडिओ)" : "कैसे काम करता है (वीडियो)"}
+              </button>
               <button onClick={() => { onOpenTerms(); setMenuOpen(false); }} className="w-full flex items-center gap-3 px-5 py-4 text-base font-semibold text-left" style={{ color: C.ink, borderBottom: `1px solid ${C.line}` }}>
                 <ClipboardList size={16} color={C.marigoldDeep} /> {lang === "en" ? "Terms & Conditions" : lang === "mr" ? "नियम व अटी" : "नियम व शर्तें"}
               </button>
@@ -11772,6 +11778,9 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
               </button>
               <button data-website-link onClick={() => { window.open(WEBSITE_URL, "_blank", "noopener,noreferrer"); setMenuOpen(false); }} className="w-full flex items-center gap-3 px-5 py-4 text-base font-semibold text-left" style={{ color: C.ink, borderBottom: `1px solid ${C.line}` }}>
                 <Globe size={16} color={C.marigoldDeep} /> {lang === "en" ? "Our Website" : lang === "mr" ? "आमची वेबसाइट" : "हमारी वेबसाइट"}
+              </button>
+              <button data-how-video-link onClick={() => { window.open(howItWorksVideoUrl(lang), "_blank", "noopener,noreferrer"); setMenuOpen(false); }} className="w-full flex items-center gap-3 px-5 py-4 text-base font-semibold text-left" style={{ color: C.ink, borderBottom: `1px solid ${C.line}` }}>
+                <PlayCircle size={16} color={C.marigoldDeep} /> {lang === "en" ? "How it works (video)" : lang === "mr" ? "कसे काम करते (व्हिडिओ)" : "कैसे काम करता है (वीडियो)"}
               </button>
               <button onClick={() => { onOpenTerms(); setMenuOpen(false); }} className="w-full flex items-center gap-3 px-5 py-4 text-base font-semibold text-left" style={{ color: C.ink, borderBottom: `1px solid ${C.line}` }}>
                 <ClipboardList size={16} color={C.marigoldDeep} /> {lang === "en" ? "Terms & Conditions" : lang === "mr" ? "नियम व अटी" : "नियम व शर्तें"}

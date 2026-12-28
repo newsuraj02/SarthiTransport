@@ -289,3 +289,8 @@ tr.grp th{background:var(--blue-l);font-family:var(--display);text-align:left;pa
 @media(max-width:340px){.bar-r .bk{display:none}.sticky .stk-bk,.sticky .play{font-size:.78rem;padding:11px 4px}}
 @media(min-width:1000px) and (max-width:1380px){.nav{margin-left:6px}.nav a{padding:8px 6px;font-size:.86rem}.bar{gap:8px}.bar-r{gap:6px}}
 @media(min-width:1000px) and (max-width:1119px){.bar-r .bk{display:none}}
+
+/* HOW-IT-WORKS VIDEO (owner 2026-12-28): self-hosted player, 1280x688 */
+.vid{max-width:820px;margin:22px auto}
+.vid video{display:block;width:100%;height:auto;aspect-ratio:1280/688;border-radius:14px;background:#0b1c3a;box-shadow:0 10px 30px rgba(7,23,53,.18)}
+.vid figcaption{margin-top:8px;font-size:.9rem;color:var(--ink2);text-align:center}

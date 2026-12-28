@@ -7,7 +7,7 @@
 // Deliberately plain text/count checks, not an import of App.jsx (JSX plus
 // Firebase can't be loaded in bare Node) -- each one pins the exact source
 // text of a rule that was hard-won and verified on real devices.
-import { readFileSync as rawReadFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync as rawReadFileSync, existsSync, readdirSync, statSync } from "node:fs";
 // Windows checkouts (git autocrlf) turn every newline into CRLF; the checks below
 // match multi-line snippets, so read everything with plain LF line endings.
 const readFileSync = (p, enc) => { const v = rawReadFileSync(p, enc); return typeof v === "string" ? v.replace(/\r\n/g, "\n") : v; };
@@ -929,6 +929,22 @@ const checks = [
   }],
 
   ["WHATSAPP SUPPORT USES THE SUPPORT NUMBER 7972399892, ONBOARDING STAYS ON THE AISENSY NUMBER 9185220988 (owner 2026-12-18, was the AiSensy number 2026-12-03): one number (src/supportWhatsapp.js, NO pre-filled text since 2026-12-28) feeds the Helpline button, the driver-home link and the AI helper's 'talk to a person'; the /wa/customer and /wa/driver redirects use the same number; the voice-call number is unchanged", () => { const sw = read("src/supportWhatsapp.js"); const app = read("src/App.jsx"); const hw = read("src/HelperWidget.jsx"); const lc = read("functions/leadClick.js"); return /SUPPORT_WHATSAPP = "917972399892"/.test(sw) && !/Hi, I need help with a booking/.test(sw) && !/\?text=/.test(sw) && !/encodeURIComponent\(/.test(sw) && (app.match(/href=\{supportWhatsappUrl\(lang\)\}/g) || []).length === 2 && /ADMIN_WHATSAPP = SUPPORT_WHATSAPP/.test(app) && /supportWhatsappUrl\(lang\)/.test(hw) && /WHATSAPP_NUMBER = "919185220988"/.test(lc) && /ADMIN_PHONE = "\+917972399892"/.test(app) && !/wa\.me\/\$\{ADMIN_WHATSAPP\}/.test(app); }],
+  ["HOW-IT-WORKS VIDEO ON THE WEBSITE + A MENU ENTRY IN THE APP (owner 2026-12-28: 'use this video on our website', 'implement these plans in the app too', 'remove the Gemini Notebook logo ... crop it'): the website serves ONE self-hosted Hindi video (website/assets/how-it-works.mp4, H.264 / AAC, under 8 MB, the Gemini Notebook end card cut and its corner mark cropped out) on the home page and on /how-it-works in English and Hindi: a plain <video controls preload=none playsinline> with a poster, NO autoplay, no third-party player, no extra script, a VideoObject on /how-it-works; the customer and driver hamburger menus have a 'How it works (video)' entry that opens that page's #video section (Marathi opens the Hindi page)", async () => {
+    const dir = join(root, "website", "assets"); const mp4 = join(dir, "how-it-works.mp4"), jpg = join(dir, "how-it-works-poster.jpg");
+    if (!existsSync(mp4) || !existsSync(jpg)) return false;
+    const head = readFileSync(mp4).subarray(0, 12); const sz = statSync(mp4).size;
+    const fileOk = head.subarray(4, 8).toString() === "ftyp" && sz > 500000 && sz < 8 * 1024 * 1024 && statSync(jpg).size < 300000;
+    execFileSync(process.execPath, [join(root, "website/build.mjs")], { stdio: "pipe" });
+    const dist = join(root, "website", "dist");
+    const pages = ["index.html", "hi/index.html", "how-it-works.html", "hi/how-it-works.html"].map((f) => readFileSync(join(dist, f), "utf8"));
+    const tagOk = pages.every((h) => /<video controls preload="none" playsinline poster="\/assets\/how-it-works-poster\.jpg"/.test(h) && h.includes('src="/assets/how-it-works.mp4"') && !/autoplay/i.test(h) && !/<iframe/i.test(h));
+    const ldOk = pages.slice(2).every((h) => h.includes('"@type":"VideoObject"') && h.includes("how-it-works.mp4"));
+    const oneScript = pages.every((h) => [...h.matchAll(/<script[^>]*>/g)].every((m) => /ld\+json/.test(m[0]) || /^<script defer src="\/assets\/site\.js\?v=[0-9-]+">$/.test(m[0])));
+    const app = read("src/App.jsx");
+    const menus = (app.match(/data-how-video-link onClick=\{\(\) => \{ window\.open\(howItWorksVideoUrl\(lang\), "_blank", "noopener,noreferrer"\); setMenuOpen\(false\); \}\}/g) || []).length === 2 && app.includes("PlayCircle,")
+      && app.includes('const howItWorksVideoUrl = (lang) => `${WEBSITE_URL}${lang === "en" ? "" : "/hi"}/how-it-works#video`;');
+    return fileOk && tagOk && ldOk && oneScript && menus;
+  }],
   ["ADMIN WHATSAPP BUTTON ON EVERY CUSTOMER / DRIVER ROW, WITH NO PRE-FILLED MESSAGE; THE IN-APP SUPPORT BUTTONS CARRY NO DEFAULT TEXT EITHER (owner 2026-12-28): src/AdminWhatsappButton.jsx opens wa.me/91<10 digits> with no ?text=, and sits beside the Call button of the Admin Customers list, every Drivers list, the Live Dashboard install / uninstalled pages, Customer activity, transporter owners (+ their vehicle drivers), the Book-for-a-customer driver rows, the waiting-for-a-driver and live-booking customer rows; the customer Helpline, driver home and AI-helper support links open the support number with no text; (owner 2026-12-28) a person who was WhatsApp'd once is LOCKED for 24 hours: the tap is stored in adminCallLog/{role}_{mobile} (waLastAt / waCount, also on this device), the button turns grey and stops opening WhatsApp, the row chip says \"WhatsApp'd 3 h ago · wait 21 h\", a double tap lifts it", async () => {
     const M = await import(pathToFileURL(join(root, "src", "AdminWhatsappButton.jsx")).href).catch(() => null);
     const btn = read("src/AdminWhatsappButton.jsx"), sw = read("src/supportWhatsapp.js");
