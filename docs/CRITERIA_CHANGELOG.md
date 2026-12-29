@@ -1700,3 +1700,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: one combined permission question for the three lock-screen steps
 - changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#DriverHome, code:src/PermissionAsk.jsx
+
+## 2026-12-29 -- Owner 2026-12-29: shorter permission question text
+- changed (2): code:CLAUDE.md, code:src/PermissionAsk.jsx

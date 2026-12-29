@@ -17,9 +17,9 @@ const Q = {
     mr: ["अपना ट्रान्सपोर्टला तुम्हाला नोटिफिकेशन पाठवण्याची परवानगी द्यायची का?", "नवीन लोडची घंटी वाजवण्यासाठी आवश्यक. पुढच्या स्क्रीनवर Notifications ON करा."],
   },
   ring: {
-    en: ["Allow Apna Transport to ring for new loads, even when the phone is locked?", "Next you will see up to 3 phone screens. Turn Apna Transport ON in each and press Back."],
-    hi: ["क्या अपना ट्रांसपोर्ट को फ़ोन लॉक होने पर भी नए लोड की घंटी बजाने की अनुमति दें?", "आगे 3 तक फ़ोन स्क्रीन आएँगी। हर एक में Apna Transport को ON करें और Back दबाएँ।"],
-    mr: ["अपना ट्रान्सपोर्टला फोन लॉक असतानाही नवीन लोडची घंटी वाजवण्याची परवानगी द्यायची का?", "पुढे 3 पर्यंत फोन स्क्रीन येतील. प्रत्येकात Apna Transport ON करा आणि Back दाबा."],
+    en: ["Allow Apna Transport to ring for new loads?", "Turn it ON on each screen that opens, then press Back."],
+    hi: ["क्या अपना ट्रांसपोर्ट को नए लोड की घंटी बजाने की अनुमति दें?", "जो स्क्रीन खुले उसमें ON करें, फिर Back दबाएँ।"],
+    mr: ["अपना ट्रान्सपोर्टला नवीन लोडची घंटी वाजवण्याची परवानगी द्यायची का?", "उघडणाऱ्या स्क्रीनवर ON करा, मग Back दाबा."],
   },
 };
 const BTN = { allow: { en: "Allow", hi: "अनुमति दें", mr: "परवानगी द्या" }, deny: { en: "Don't allow", hi: "अनुमति न दें", mr: "परवानगी देऊ नका" } };
