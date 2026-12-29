@@ -49,7 +49,8 @@ export function EstimateTagChip({ estimate, fare, lang }) {
 }
 
 export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = {}, lang, onDecline, declining = false }) {
-  const [value, setValue] = useState("");
+  // Owner 2026-12-29: the fare box opens PRE-FILLED with the calculated estimate (the middle figure of the trip range); the driver edits it or taps Send to accept it as it is.
+  const [value, setValue] = useState(() => { const m = b.estimate && Number(b.estimate.mid); return Number.isFinite(m) && m > 0 ? String(Math.round(m)) : ""; });
   const [vehicleId, setVehicleId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -119,7 +120,7 @@ export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = 
       )}
       <div className="flex items-center rounded-lg px-3" style={{ background: C.paper, border: `2px solid ${C.marigoldDeep}` }}>
         <span className="text-lg font-black mr-1" style={{ color: C.navy }}>₹</span>
-        <input ref={inputRef} data-bid-input value={value} onChange={(e) => setValue(cleanFareInput(e.target.value))} inputMode="numeric" maxLength={6}
+        <input ref={inputRef} data-bid-input value={value} onChange={(e) => setValue(cleanFareInput(e.target.value))} onFocus={(e) => e.target.select()} inputMode="numeric" maxLength={6}
           placeholder={L(lang, "Enter fare", "भाड़ा डालें", "भाडे टाका")} className="w-full py-1.5 text-xl font-black outline-none bg-transparent" style={{ color: C.ink }} />
       </div>
       {error && <div className="text-xs font-bold text-center" style={{ color: C.safety }}>{error}</div>}
