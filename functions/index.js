@@ -236,9 +236,26 @@ const MSG91_WHATSAPP_NAMESPACE = defineSecret("MSG91_WHATSAPP_NAMESPACE");
 // ignores this extra data message the same way it always would have, and
 // keeps getting the original alert exactly as before. Only once a driver's
 // app has actually updated does this second message start doing anything.
+// Owner 2026-12-29 ("implement the same on the driver full ring screen"): the new ring screen's fare box opens pre-filled with the middle of the trip estimate (nearest 10), like the app's load card.
+// The estimate is stamped on the booking by `stampBookingEstimate` a moment after creation, so when it is not there yet it is worked out here from the same rule (`planEstimateStamp`). Information only: null = the box opens empty.
+let ringRatesCache = { at: 0, rates: null };
+async function ringEstimateMid(load) {
+  try {
+    if (!load || load.bidding !== true) return null;
+    const round10 = (n) => (Number.isFinite(Number(n)) && Number(n) > 0 ? Math.round(Number(n) / 10) * 10 : null);
+    if (load.estimate && round10(load.estimate.mid)) return round10(load.estimate.mid);
+    if (Date.now() - ringRatesCache.at > 60 * 1000) {
+      const s = await db.collection("settings").doc("main").get();
+      ringRatesCache = { at: Date.now(), rates: s.exists ? (s.data() || {}).estimateRates : null };
+    }
+    const est = require("./estimateFare").estimateFareRange({ rates: ringRatesCache.rates, categoryKg: load.listCategoryKg, distanceKm: (Number(load.distance) || 0) * (load.returnTrip === true ? 2 : 1) });
+    return est ? round10(est.mid) : null;
+  } catch (e) { return null; }
+}
 async function sendDirectRequestRingAlert(token, load, bookingId, driverMobile, ackKey = null) {
   if (!token) return;
   try {
+    const estimateMid = await ringEstimateMid(load);
     await getMessaging().send({
       token,
       android: { priority: "high", ttl: 120 * 1000 },
@@ -257,6 +274,7 @@ async function sendDirectRequestRingAlert(token, load, bookingId, driverMobile, 
         ...(load.scheduledFor ? { advanceText: formatScheduledFor(load.scheduledFor) } : {}),
         roundTrip: load.returnTrip ? "1" : "0",
         ...(Number(load.distance) > 0 ? { distance: String(Math.round(Number(load.distance))) } : {}),
+        ...(estimateMid ? { estimateMid: String(estimateMid) } : {}),
         // Delivery receipt (see ringAck below): the phone posts these back
         // the moment it starts ringing. Older app builds just ignore them.
         ...(ackKey ? { ackKey, driverMobile, ackUrl: RING_ACK_URL } : {}),

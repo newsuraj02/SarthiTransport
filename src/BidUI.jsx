@@ -10,7 +10,7 @@ import { submitBidCall, withdrawBidCall, acceptBidCall, autoBookNowCall } from "
 import { formatKgNumber } from "./kgFormat.js";
 import { cleanFareInput, isFareInputValid } from "./agreedFareRules.js";
 import { openBidsFor, bidReasonText } from "./biddingRules.js";
-import { estimateTag, estimateTooHigh, liveEstimate } from "./estimateFare.js";
+import { estimateTag, estimateTooHigh } from "./estimateFare.js";
 
 const L = (lang, en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
 
@@ -24,18 +24,6 @@ export function EstimateRange({ estimate, lang, compact = false, roundTrip = fal
       <div className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{L(lang, "Expected fare range", "अनुमानित भाड़ा रेंज", "अपेक्षित भाडे रेंज")}{roundTrip ? L(lang, " · Round trip (both ways)", " · राउंड ट्रिप (आना-जाना)", " · राउंड ट्रिप (जाणे-येणे)") : ""}</div>
       <div data-estimate-amount className={compact ? "text-lg font-black" : "text-2xl font-black"} style={{ color: C.ink }}>{fmt(estimate.low)} – {fmt(estimate.high)}</div>
       <div className="text-[11px] font-semibold" style={{ color: C.inkSoft }}>{L(lang, "Estimate only. Drivers will send their own fares and you choose.", "सिर्फ़ अंदाज़ा। ड्राइवर अपना भाड़ा भेजेंगे, चुनाव आपका।", "फक्त अंदाज. ड्रायव्हर स्वतःचे भाडे पाठवतील, निवड तुमची.")}</div>
-    </div>
-  );
-}
-// "Base fare" box (owner 2026-12-29, N145): the ONLY price a customer sees -- the EXACT base fare of the first 3 km (owner 2026-12-29: no range) of the vehicle's category (never the trip's range). `inline` = one slim row (the driver's card).
-export function BasePriceBox({ categoryKg, lang, inline = false, pillColor = null }) {
-  const r = Number.isFinite(Number(categoryKg)) ? liveEstimate(Number(categoryKg), 3) : null;
-  if (!r) return null;
-  const pill = <span className="inline-block rounded-md px-2 py-0.5 text-sm font-black" style={{ color: "#FFFFFF", background: pillColor || C.navy }}>{L(lang, "Base fare", "बेस भाड़ा", "बेस भाडे")}</span>;
-  return (
-    <div data-base-price className={inline ? "rounded-lg px-2 py-1.5 flex items-center justify-center gap-2" : "rounded-xl text-center px-3 py-2"} style={{ background: "#FFF6CC", border: "2px solid #E0A800" }}>
-      {pill}
-      <span data-base-price-amount className={inline ? "text-lg font-black" : "block mt-1 text-2xl font-black"} style={{ color: C.ink }}>{fmt(r.base)}</span>
     </div>
   );
 }
@@ -104,7 +92,6 @@ export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = 
           )
       )}
       <div data-bid-label className="bid-label-blink rounded-md px-2 py-1 text-[13px] font-black" style={{ background: "#FFE680", color: C.ink }}>{L(lang, "Enter the trip fare at the market rate", "ट्रिप के लिए भाड़ा मार्केट रेट से डालें", "ट्रिपसाठी भाडे मार्केट रेटने टाका")}</div>
-      <BasePriceBox categoryKg={est && est.categoryKg} lang={lang} inline />
       <div className="flex items-center rounded-lg px-3" style={{ background: C.paper, border: `2px solid ${C.marigoldDeep}` }}>
         <span className="text-lg font-black mr-1" style={{ color: C.navy }}>₹</span>
         <input ref={inputRef} data-bid-input value={value} onChange={(e) => setValue(cleanFareInput(e.target.value))} onFocus={(e) => e.target.select()} inputMode="numeric" maxLength={6}
@@ -211,13 +198,11 @@ export function BidsPanel({ booking: b, lang }) {
       <div data-bids-waiting className="rounded-xl p-3 text-center text-sm font-bold flex items-center justify-center gap-2" style={{ background: C.paper, border: `1.5px solid ${C.line}`, color: C.inkSoft }}>
         <Clock3 size={16} color={C.inkSoft} />{L(lang, "Waiting for fares from drivers…", "ड्राइवरों के भाड़े का इंतज़ार…", "ड्रायव्हर्सच्या भाड्यांची वाट पाहत आहे…")}
       </div>
-      <BasePriceBox categoryKg={b.estimate && b.estimate.categoryKg} lang={lang} />
       </div>
     );
   }
   return (
     <div data-bids-panel className="space-y-2">
-      <BasePriceBox categoryKg={b.estimate && b.estimate.categoryKg} lang={lang} />
       <div className="text-sm font-black text-center" style={{ color: C.ink }}>
         {L(lang, `${list.length} fare${list.length > 1 ? "s" : ""} received — choose one`, `${list.length} भाड़े मिले — एक चुनें`, `${list.length} भाडी मिळाली — एक निवडा`)}
       </div>

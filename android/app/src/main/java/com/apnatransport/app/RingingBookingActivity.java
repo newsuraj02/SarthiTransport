@@ -96,7 +96,7 @@ public class RingingBookingActivity extends AppCompatActivity {
         findViewById(R.id.ringingAcceptButton).setOnClickListener(v -> respond(bookingId, true));
         findViewById(R.id.ringingRejectButton).setOnClickListener(v -> respond(bookingId, false));
 
-        if (biddingLoad) setUpQuoteBox(bookingId, intent.getStringExtra("distance"), intent.getStringExtra("customerName"), intent.getStringExtra("advanceText"), "1".equals(intent.getStringExtra("roundTrip")));
+        if (biddingLoad) setUpQuoteBox(bookingId, intent.getStringExtra("estimateMid"), intent.getStringExtra("distance"), intent.getStringExtra("customerName"), intent.getStringExtra("advanceText"), "1".equals(intent.getStringExtra("roundTrip")));
 
         // The full-screen-intent notification itself already served its
         // purpose (waking/launching this screen) -- clear it here so it
@@ -197,7 +197,7 @@ public class RingingBookingActivity extends AppCompatActivity {
     // A bidding load has no fare yet and an Accept only opens the app, so this screen shows: pickup, drop, distance, a fare box and "Send quote". The quote goes to the SAME server
     // function the app uses (submitBid, which re-checks every ring rule), signed in with the driver's native Firebase session -- no new library, and no WebView needed.
     // Owner 2026-12-18 ("keep the things that are in the current screen in the new one too"): the same details the installed screen shows -- Advance date, Round trip, customer, distance and weight -- each in its own block with a divider.
-    private void setUpQuoteBox(String bookingId, String distance, String customerName, String advanceText, boolean roundTrip) {
+    private void setUpQuoteBox(String bookingId, String estimateMid, String distance, String customerName, String advanceText, boolean roundTrip) {
         findViewById(R.id.ringingBidBox).setVisibility(View.VISIBLE);
         findViewById(R.id.ringingAcceptButton).setVisibility(View.GONE);
         StringBuilder tags = new StringBuilder();
@@ -226,6 +226,8 @@ public class RingingBookingActivity extends AppCompatActivity {
         // The keyboard must not hide the fare box; and the ringtone stops the moment the driver starts typing a fare.
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         EditText fare = findViewById(R.id.ringingFareInput);
+        // Owner 2026-12-29: opens pre-filled with the middle of the trip estimate (like the app's load card); the driver edits it or taps Send quote. Selected on focus so typing replaces it.
+        if (estimateMid != null && estimateMid.matches("\\d{2,6}")) { fare.setText(estimateMid); fare.setSelectAllOnFocus(true); }
         fare.setOnFocusChangeListener((v, has) -> { if (has) stopRinging(); });
         Button send = findViewById(R.id.ringingSendQuoteButton);
         send.setOnClickListener(v -> sendQuote(bookingId, fare, send));

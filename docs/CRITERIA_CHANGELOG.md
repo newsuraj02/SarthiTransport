@@ -1670,3 +1670,14 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: vehicle-list Base fare pill softer teal
 - changed (2): code:CLAUDE.md, code:src/App.jsx#CustomerBooking
+
+## 2026-12-29 -- Owner 2026-12-29: Base fare box removed from driver card + waiting screen, Estimate fare label, ring screen fare box pre-filled (N148, native next build)
+- changed (12): fns:sendDirectRequestRingAlert, code:CLAUDE.md, code:android/app/src/main/java/com/apnatransport/app/AppFirebaseMessagingService.java, code:android/app/src/main/java/com/apnatransport/app/LoadWatcher.java, code:android/app/src/main/java/com/apnatransport/app/RingingBookingActivity.java, code:docs/SYSTEM_CONTRACTS.md, code:functions/index.js#sendDirectRequestRingAlert, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking, code:src/BidUI.jsx#imports, code:src/BidUI.jsx#BidBox, code:src/BidUI.jsx#BidsPanel
+- added (2): code:functions/index.js#ringRatesCache, code:functions/index.js#ringEstimateMid
+- removed (1): code:src/BidUI.jsx#BasePriceBox
+
+## 2026-12-29 -- Owner 2026-12-29: est km above Pickup/Drop on driver load card (N149)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#DriverHome
+
+## 2026-12-29 -- Owner 2026-12-29: est km line on driver load card, km chip kept (N149)
+- changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:src/App.jsx#DriverHome

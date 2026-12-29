@@ -115,6 +115,15 @@ final class LoadWatcher {
         data.put("bidding", Boolean.TRUE.equals(doc.getBoolean("bidding")) ? "1" : "0");
         Object km = doc.get("distance");
         if (km instanceof Number) data.put("distance", String.valueOf(Math.round(((Number) km).doubleValue())));
+        // Owner 2026-12-29: the fare box opens pre-filled with the middle of the trip estimate (nearest 10), stamped on the booking by the server; absent = empty box.
+        Object est = doc.get("estimate");
+        if (est instanceof Map) {
+            Object mid = ((Map<?, ?>) est).get("mid");
+            if (mid instanceof Number) {
+                long m = Math.round(((Number) mid).doubleValue() / 10.0) * 10L;
+                if (m > 0) data.put("estimateMid", String.valueOf(m));
+            }
+        }
         // Same extra blocks as the push (customer, Advance date, Round trip) for the new ring screen.
         Object cn = doc.get("customerName");
         if (cn != null && !String.valueOf(cn).trim().isEmpty()) data.put("customerName", String.valueOf(cn).trim());

@@ -7021,10 +7021,10 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                 <div data-est-km className="text-xl font-black min-w-0 break-words" style={{ color: C.ink }}>
                   {estKm != null && `${lang === "en" ? "Distance:" : lang === "mr" ? "अंतर:" : "दूरी:"} ${estKm} ${lang === "en" ? "km" : "किमी"}`}
                 </div>
-                {/* Owner 2026-12-29: "Estimate total fare" at the right end of the km line -- ONE figure (the middle of the trip estimate, nearest 10; a Round trip = both ways), shown once a vehicle is picked. */}
+                {/* Owner 2026-12-29: "Estimate fare" (was Estimate total fare) at the right end of the km line -- ONE figure (the middle of the trip estimate, nearest 10; a Round trip = both ways), shown once a vehicle is picked. */}
                 {(() => { const tot = selectedCategory != null && estKm != null ? liveEstimate(customerListCategoryLimitKg(selectedCategory), returnTrip ? distance * 2 : estKm) : null; return tot ? (
                   <div data-est-total-fare className="shrink-0 text-right leading-tight">
-                    <div className="text-sm font-extrabold" style={{ color: C.inkSoft }}>{lang === "en" ? "Estimate total fare" : lang === "mr" ? "अंदाजे एकूण भाडे" : "अनुमानित कुल भाड़ा"}</div>
+                    <div className="text-sm font-extrabold" style={{ color: C.inkSoft }}>{lang === "en" ? "Estimate fare" : lang === "mr" ? "अंदाजे भाडे" : "अनुमानित भाड़ा"}</div>
                     <div className="text-2xl font-black" style={{ color: C.ink }}>{fmt(Math.round(tot.mid / 10) * 10)}</div>
                   </div>
                 ) : null; })()}
@@ -9098,6 +9098,8 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
                   </div>
                 )}
                 <RideTypeBanner booking={b} lang={lang} compact={bidLoad} />
+                {/* Owner 2026-12-29: the estimated trip km, just above Pickup / Drop (same whole-km figure the customer sees; the km chip beside the category tag stays, owner rule: every category tag carries its km). */}
+                {b.distance != null && <div data-load-est-km className="mb-1 text-base font-black" style={{ color: C.ink }}>{lang === "en" ? "Est. distance:" : lang === "mr" ? "अंदाजे अंतर:" : "अनुमानित दूरी:"} {formatTripKm(b.distance, lang)}</div>}
                 <div className={bidLoad ? "mb-1.5" : "mb-2"}>
                   <div className={bidLoad ? "pb-1.5" : "pb-2.5"} style={{ color: C.ink, borderBottom: `2px solid ${C.navy}` }}><span className={bidLoad ? "text-sm font-black" : "text-lg font-black"} style={{ color: C.navy }}>{lang === "en" ? "Pickup" : "पिकअप"}: </span><span className={bidLoad ? "text-sm font-normal" : "text-base font-normal"}>{b.pickup}</span></div>
                   <div className={bidLoad ? "pt-1.5" : "pt-2.5"} style={{ color: C.ink }}><span className={bidLoad ? "text-sm font-black" : "text-lg font-black"} style={{ color: C.navy }}>{lang === "en" ? "Drop" : "ड्रॉप"}: </span><span className={bidLoad ? "text-sm font-normal" : "text-base font-normal"}>{b.drop}</span></div>

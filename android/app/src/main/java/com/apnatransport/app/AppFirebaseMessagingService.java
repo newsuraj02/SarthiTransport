@@ -118,6 +118,7 @@ public class AppFirebaseMessagingService extends MessagingService {
         // Owner 2026-12-18: quote box on the ring screen for a bidding load (see RingingBookingActivity). Absent on an older push = the screen looks exactly as before.
         fullScreenIntent.putExtra("bidding", data.get("bidding"));
         fullScreenIntent.putExtra("distance", data.get("distance"));
+        fullScreenIntent.putExtra("estimateMid", data.get("estimateMid"));
         fullScreenIntent.putExtra("weightPlain", data.get("weightPlain"));
         fullScreenIntent.putExtra("customerName", data.get("customerName"));
         fullScreenIntent.putExtra("advanceText", data.get("advanceText"));
