@@ -1630,3 +1630,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 - changed (9): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminBookForCustomer.jsx#failText, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminRatesDiesel, code:src/AdminPanel.jsx#AdminPanel, code:src/App.jsx#EN_LABELS, code:src/App.jsx#App
 - added (1): code:src/AdminCompletedTrips.jsx
 - removed (2): code:src/AdminPanel.jsx#AdminFareRoutes, code:src/AdminPanel.jsx#AdminRouteAverages
+
+## 2026-12-29 -- Windows fix: estimateFare server test imports the app copy through a file URL (the owner's Windows machine failed the invariant)
+- changed (1): code:scripts/serverTests/estimateFare.cjs

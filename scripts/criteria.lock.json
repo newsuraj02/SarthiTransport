@@ -904,7 +904,7 @@
   "code:scripts/serverTests/bidding.cjs#as": "f7d620748ff892e1",
   "code:scripts/serverTests/bidding.cjs#seed": "38617b8da50fbbd9",
   "code:scripts/serverTests/driverDataAudit.cjs": "1712910e10567699",
-  "code:scripts/serverTests/estimateFare.cjs": "67218680469e61b5",
+  "code:scripts/serverTests/estimateFare.cjs": "15125e87baad7ee7",
   "code:scripts/serverTests/funnelSnapshot.cjs": "e3f7e73d3ca0833b",
   "code:scripts/serverTests/helper.cjs#Module": "f5ee1697084d9bd4",
   "code:scripts/serverTests/helper.cjs#path": "6b7d0275f974a07f",
@@ -1003,6 +1003,7 @@
   "code:src/AdminBookForCustomer.jsx#RING_TONES": "6d92931742518176",
   "code:src/AdminBookForCustomer.jsx#AdminBidPicker": "c42ffb17c0198cc3",
   "code:src/AdminBookForCustomer.jsx#AdminBookForCustomer": "f5f2e899ed2b4d6c",
+  "code:src/AdminCompletedTrips.jsx": "3ec81425dbac5090",
   "code:src/AdminCustomerFlow.jsx#imports": "23e1c2178b9dd90b",
   "code:src/AdminCustomerFlow.jsx#T": "0d8d50f8dafcc495",
   "code:src/AdminCustomerFlow.jsx#pad": "d40324a097e36d95",
@@ -1710,7 +1711,6 @@
   "code:website/build.mjs#render": "44e10fdd3d7adb5c",
   "code:website/build.mjs#urls": "57edd8415f277ec3",
   "code:website/build.mjs#sm": "7e6429b49ea9acd0",
-  "code:website/content.mjs": "3f38aad6f6b3b311",
-  "code:src/AdminCompletedTrips.jsx": "3ec81425dbac5090"
+  "code:website/content.mjs": "3f38aad6f6b3b311"
  }
 }

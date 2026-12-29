@@ -8,7 +8,7 @@ const ok = (n, c) => { if (!c) bad++; console.log(`${c ? "ok  " : "FAIL"}  ${n}`
 const mid = (rates, kg, km) => (E.estimateFareRange({ rates, categoryKg: kg, distanceKm: km }) || {}).mid;
 
 (async () => {
-  const App = await import(path.join(__dirname, "../../src/estimateFare.js"));
+  const App = await import(require("url").pathToFileURL(path.join(__dirname, "../../src/estimateFare.js")).href);
 
   // --- the owner's list: 13 rows x 4 distances (his own worked-example table, one row per vehicle)
   const OWNER = [ // [category limit it maps to, base, perKm, mids at 3 / 10 / 25 / 50 km from the owner's table]
