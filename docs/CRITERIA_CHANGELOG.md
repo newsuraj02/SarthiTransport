@@ -1661,3 +1661,9 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: review-screen Price 0-3km pill orange
 - changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking, code:src/BidUI.jsx#BasePriceBox
+
+## 2026-12-29 -- Owner 2026-12-29: review screen shows Estimate total fare on the km line, Price 0-3km box removed (N147)
+- changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#CustomerBooking
+
+## 2026-12-29 -- Owner 2026-12-29: Price 0-3km renamed Base fare everywhere in the app
+- changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking, code:src/BidUI.jsx#BasePriceBox

@@ -51,7 +51,7 @@ import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessag
 import { agreeFareNeeded } from "./agreedFareRules.js";
 import { AgreeFare } from "./AgreeFare.jsx";
 import { isBidLoad, myBidFor, isAdminRingBidForOther } from "./biddingRules.js";
-import { BidBox, BidWaiting, BidLostToast, BidsPanel, BasePriceBox } from "./BidUI.jsx";
+import { BidBox, BidWaiting, BidLostToast, BidsPanel } from "./BidUI.jsx";
 import { setLiveEstimateRates, liveEstimate } from "./estimateFare.js"; // ESTIMATE FARE RANGE (owner 2026-12-29, N142)
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, sendTestRing, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress } from "./firebaseClient";
@@ -7018,9 +7018,16 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
               )}
               {selectedVehicleCardEl}
               <div data-confirm-route-row className="flex items-center justify-between gap-3">
-                <div data-est-km className="text-base font-extrabold min-w-0 break-words" style={{ color: C.ink }}>
+                <div data-est-km className="text-xl font-black min-w-0 break-words" style={{ color: C.ink }}>
                   {estKm != null && `${lang === "en" ? "Distance:" : lang === "mr" ? "अंतर:" : "दूरी:"} ${estKm} ${lang === "en" ? "km" : "किमी"}`}
                 </div>
+                {/* Owner 2026-12-29: "Estimate total fare" at the right end of the km line -- ONE figure (the middle of the trip estimate, nearest 10; a Round trip = both ways), shown once a vehicle is picked. */}
+                {(() => { const tot = selectedCategory != null && estKm != null ? liveEstimate(customerListCategoryLimitKg(selectedCategory), returnTrip ? distance * 2 : estKm) : null; return tot ? (
+                  <div data-est-total-fare className="shrink-0 text-right leading-tight">
+                    <div className="text-sm font-extrabold" style={{ color: C.inkSoft }}>{lang === "en" ? "Estimate total fare" : lang === "mr" ? "अंदाजे एकूण भाडे" : "अनुमानित कुल भाड़ा"}</div>
+                    <div className="text-2xl font-black" style={{ color: C.ink }}>{fmt(Math.round(tot.mid / 10) * 10)}</div>
+                  </div>
+                ) : null; })()}
               </div>
               {dayButtonsEl}
               {advance && placesReady && !scheduleReady && (
@@ -7046,8 +7053,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                   {lang === "en" ? "No online vehicle of this type is available near this pickup right now — choose another vehicle." : lang === "mr" ? "सध्या या पिकअपजवळ या प्रकारची ऑनलाइन गाडी उपलब्ध नाही — दुसरी गाडी निवडा." : "अभी इस पिकअप के पास इस तरह की कोई ऑनलाइन गाड़ी उपलब्ध नहीं है — दूसरी गाड़ी चुनें।"}
                 </p>
               )}
-              {/* ESTIMATE FARE RANGE (owner 2026-12-29, N142): an estimate only, owner 2026-12-29: the customer sees ONLY the 0-3 km price (Price 0-3km), never the trip range; shown once Pickup, Drop and the vehicle are chosen. */}
-              {placesReady && selectedCategory != null && !typingField && <BasePriceBox categoryKg={customerListCategoryLimitKg(selectedCategory)} lang={lang} pillColor="#C2410C" />}
+              {/* ESTIMATE FARE RANGE (owner 2026-12-29, N142): an estimate only, owner 2026-12-29: the customer sees ONLY the base fare (Base fare), never the trip range; shown once Pickup, Drop and the vehicle are chosen. */}
               {(() => { const bookReady = canBook && !typingField && !!selectedTopEntry && !sendingKey; return (
                 <button type="button" data-confirm-book disabled={!bookReady} onClick={() => selectedTopEntry && bookDriver(selectedTopEntry, selectedCategory)}
                   className="w-full rounded-2xl py-4 font-extrabold text-base flex items-center justify-center gap-2"
@@ -7098,7 +7104,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                       </div>
                       {(() => { const base3 = liveEstimate(customerListCategoryLimitKg(grp.index), 3); return base3 ? (
                         <div data-category-base-range className="shrink-0 text-right leading-tight rounded-lg px-2.5 py-1.5" style={{ color: C.ink, background: "#FFF6CC", border: "2px solid #E0A800" }}>
-                          <div className="mb-1 inline-block rounded-md px-2 py-0.5 text-sm font-black" style={{ color: "#FFFFFF", background: "#C2410C" }}>{lang === "en" ? "Price 0-3km" : lang === "mr" ? "किंमत 0-3 किमी" : "कीमत 0-3 किमी"}</div>
+                          <div className="mb-1 inline-block rounded-md px-2 py-0.5 text-sm font-black" style={{ color: "#FFFFFF", background: "#C2410C" }}>{lang === "en" ? "Base fare" : lang === "mr" ? "बेस भाडे" : "बेस भाड़ा"}</div>
                           <div className="text-lg font-black">{fmt(base3.base)}</div>
                         </div>
                       ) : <span />; })()}
