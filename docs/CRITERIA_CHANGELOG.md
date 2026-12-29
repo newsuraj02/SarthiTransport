@@ -1687,3 +1687,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: booking stores estimateFare (the customer's shown Estimate fare); driver fare box opens with it
 - changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#App, code:src/BidUI.jsx#BidBox
+
+## 2026-12-29 -- Owner 2026-12-29: Base fare renamed 0-3km Fare (wording)
+- changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminEstimateRates.jsx#AdminEstimateRates, code:src/App.jsx#CustomerBooking
