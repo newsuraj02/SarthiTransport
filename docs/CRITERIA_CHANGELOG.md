@@ -1655,3 +1655,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: no trip range on screen; Price 0-3km shows the exact base fare
 - changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking, code:src/BidUI.jsx#imports, code:src/BidUI.jsx#BasePriceBox, code:src/BidUI.jsx#BidBox
+
+## 2026-12-29 -- Owner 2026-12-29: vehicle-list Price 0-3km pill orange so it does not mix with the weight chip
+- changed (2): code:CLAUDE.md, code:src/App.jsx#CustomerBooking
