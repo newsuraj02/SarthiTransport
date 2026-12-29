@@ -7047,7 +7047,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                 </p>
               )}
               {/* ESTIMATE FARE RANGE (owner 2026-12-29, N142): an estimate only, owner 2026-12-29: the customer sees ONLY the 0-3 km price (Price 0-3km), never the trip range; shown once Pickup, Drop and the vehicle are chosen. */}
-              {placesReady && selectedCategory != null && !typingField && <BasePriceBox categoryKg={customerListCategoryLimitKg(selectedCategory)} lang={lang} />}
+              {placesReady && selectedCategory != null && !typingField && <BasePriceBox categoryKg={customerListCategoryLimitKg(selectedCategory)} lang={lang} pillColor="#C2410C" />}
               {(() => { const bookReady = canBook && !typingField && !!selectedTopEntry && !sendingKey; return (
                 <button type="button" data-confirm-book disabled={!bookReady} onClick={() => selectedTopEntry && bookDriver(selectedTopEntry, selectedCategory)}
                   className="w-full rounded-2xl py-4 font-extrabold text-base flex items-center justify-center gap-2"

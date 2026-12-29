@@ -1658,3 +1658,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: vehicle-list Price 0-3km pill orange so it does not mix with the weight chip
 - changed (2): code:CLAUDE.md, code:src/App.jsx#CustomerBooking
+
+## 2026-12-29 -- Owner 2026-12-29: review-screen Price 0-3km pill orange
+- changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking, code:src/BidUI.jsx#BasePriceBox

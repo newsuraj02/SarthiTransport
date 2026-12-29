@@ -28,10 +28,10 @@ export function EstimateRange({ estimate, lang, compact = false, roundTrip = fal
   );
 }
 // "Price 0-3km" box (owner 2026-12-29, N145): the ONLY price a customer sees -- the EXACT base fare of the first 3 km (owner 2026-12-29: no range) of the vehicle's category (never the trip's range). `inline` = one slim row (the driver's card).
-export function BasePriceBox({ categoryKg, lang, inline = false }) {
+export function BasePriceBox({ categoryKg, lang, inline = false, pillColor = null }) {
   const r = Number.isFinite(Number(categoryKg)) ? liveEstimate(Number(categoryKg), 3) : null;
   if (!r) return null;
-  const pill = <span className="inline-block rounded-md px-2 py-0.5 text-sm font-black" style={{ color: "#FFFFFF", background: C.navy }}>{L(lang, "Price 0-3km", "कीमत 0-3 किमी", "किंमत 0-3 किमी")}</span>;
+  const pill = <span className="inline-block rounded-md px-2 py-0.5 text-sm font-black" style={{ color: "#FFFFFF", background: pillColor || C.navy }}>{L(lang, "Price 0-3km", "कीमत 0-3 किमी", "किंमत 0-3 किमी")}</span>;
   return (
     <div data-base-price className={inline ? "rounded-lg px-2 py-1.5 flex items-center justify-center gap-2" : "rounded-xl text-center px-3 py-2"} style={{ background: "#FFF6CC", border: "2px solid #E0A800" }}>
       {pill}
