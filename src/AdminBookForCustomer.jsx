@@ -39,7 +39,6 @@ function failText(res, lang) {
     driver_not_approved: T(lang, "That driver's KYC is not Approved.", "उस ड्राइवर का KYC अप्रूव्ड नहीं है।", "त्या ड्रायव्हरचा KYC मंजूर नाही."),
     driver_blocked: T(lang, "That driver is blocked.", "वह ड्राइवर ब्लॉक है।", "तो ड्रायव्हर ब्लॉक आहे."),
     driver_is_transporter: T(lang, "That is a transporter (owner). Use one of his vehicles in the Transporters list below.", "यह ट्रांसपोर्टर (मालिक) है। नीचे ट्रांसपोर्टर की सूची में उसकी गाड़ी चुनें।", "हा ट्रान्सपोर्टर (मालक) आहे. खालील ट्रान्सपोर्टर यादीतील त्याचे वाहन निवडा."),
-    bidding_off: T(lang, "Bidding needs the Agreed fare mode (Admin -> Saved Routes). It is OFF, so nobody can be sent this request.", "बोली के लिए एग्रीड फेयर मोड चालू होना चाहिए (एडमिन -> सेव्ड रूट्स)। वह बंद है, इसलिए यह रिक्वेस्ट किसी को नहीं भेजी जा सकती।", "बोलीसाठी अ‍ॅग्रीड फेअर मोड चालू हवा (अ‍ॅडमिन -> सेव्ह्ड रूट्स). तो बंद आहे, म्हणून ही विनंती कोणालाही पाठवता येत नाही."),
     driver_no_vehicle: T(lang, "That driver has no vehicle saved.", "उस ड्राइवर की गाड़ी सेव नहीं है।", "त्या ड्रायव्हरचे वाहन सेव्ह नाही."),
     driver_busy: T(lang, "That driver is already on a trip at that time.", "वह ड्राइवर उस समय पहले से ट्रिप पर है।", "तो ड्रायव्हर त्या वेळी आधीच ट्रिपवर आहे."),
     driver_not_found: T(lang, "That driver was not found.", "वह ड्राइवर नहीं मिला।", "तो ड्रायव्हर सापडला नाही."),

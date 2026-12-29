@@ -33,6 +33,7 @@ import AdminCustomerFlow from "./AdminCustomerFlow.jsx";
 import AdminDeleteAllRides from "./AdminDeleteAllRides.jsx";
 import AdminWaitingRequests from "./AdminWaitingRequests.jsx";
 import AdminFunnelDaily from "./AdminFunnelDaily.jsx";
+import AdminCompletedTrips from "./AdminCompletedTrips.jsx"; // COMPLETED TRIPS log with Balanced / Low / High tags (owner 2026-12-29, N144)
 import AdminEstimateRates from "./AdminEstimateRates.jsx"; // ESTIMATE FARE RANGE rates (owner 2026-12-29, N142)
 import AdminHelperLog from "./AdminHelperLog.jsx";
 import AdminSwitchRole from "./AdminSwitchRole.jsx";
@@ -2031,166 +2032,7 @@ function judgeRate(driverQuote, systemRate) {
 }
 const JUDGE_COLOR = { ok: C.success, warn: C.marigoldDeep, bad: C.safety };
 
-// THE NEW SAVED ROUTES (owner 2026-12-13: "Create a new Saved Route (Admin) to save the route fare prices that we are going to fetch from the bookings and average those to save the rate in
-// database"): one row per route + vehicle category = the average of the newest (up to) 5 completed agreed-fare trips (at least 3; the server, functions/agreedFare.js planRouteAverage).
-// For Admin's information ONLY: no fare reads this list. Remove = deletes the row; the next completed trip on that route writes it again.
-// FARE ROUTES (owner 2026-12-13: "a separate saved route for the new fare system which grasps every fare price entered during the booking ... a single entry for same / similar pickup drop
-// location and under it different price applied to it under the dropdown"): ONE row per route (pickup AND drop each within 3 km), a dropdown with EVERY agreed fare filed under it --
-// written only by the server (recordAgreedFareRoute); Admin may delete a route or remove a single typo fare. Information only: no fare calculation reads it.
-function AdminFareRoutes({ fareRoutes, lang }) {
-  const T = (en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
-  const [boxOpen, setBoxOpen] = useState(false); // the whole list sits in one closed box (owner 2026-12-12: the list got too long)
-  const [openId, setOpenId] = useState(null);
-  const [confirm, setConfirm] = useState(null); // `route:<id>` or `fare:<id>:<bookingId>`
-  const rows = [...(fareRoutes || [])].filter((r) => r && r.fares && Object.keys(r.fares).length > 0).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  const entriesOf = (r) => Object.entries(r.fares || {}).map(([bookingId, e]) => ({ bookingId, ...e })).sort((x, y) => (y.at || 0) - (x.at || 0));
-  const when = (ms) => { if (!ms) return ""; const d = new Date(ms); const p2 = (n) => String(n).padStart(2, "0"); return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
-  return (
-    <div data-fare-routes className="mb-6 rounded-2xl" style={{ background: C.paper, border: `2px solid ${C.line}` }}>
-      <button type="button" data-fare-routes-toggle onClick={() => setBoxOpen((o) => !o)} className="w-full flex items-center justify-between gap-2 p-3 text-left">
-        <span className="text-base font-extrabold" style={{ color: C.ink }}>{T("Agreed fare", "तय किराया", "ठरलेले भाडे")} · {rows.length}</span>
-        <ChevronDown size={20} color={C.inkSoft} className="shrink-0" style={{ transform: boxOpen ? "rotate(180deg)" : "none" }} />
-      </button>
-      {boxOpen && (
-      <div data-fare-routes-body className="px-3 pb-3">
-      <p className="text-[11px] mb-3" style={{ color: C.inkSoft }}>
-        {T("Every fare agreed on a call is filed here, one row per route (same or similar Pickup and Drop, within 3 km). Open a row to see the different prices applied to it. For information only -- it does not set any price.",
-          "कॉल पर तय हुआ हर किराया यहाँ दर्ज होता है, हर रूट की एक पंक्ति (एक जैसे पिकअप और ड्रॉप, 3 किमी के भीतर)। उस पर लगे अलग-अलग भाव देखने के लिए पंक्ति खोलें। सिर्फ़ जानकारी के लिए -- यह कोई भाव तय नहीं करता।",
-          "कॉलवर ठरलेले प्रत्येक भाडे येथे नोंदवले जाते, प्रत्येक रूटची एक ओळ (सारखे पिकअप आणि ड्रॉप, 3 किमीच्या आत). त्यावर लावलेले वेगवेगळे दर पाहण्यासाठी ओळ उघडा. फक्त माहितीसाठी -- हे कोणताही दर ठरवत नाही.")}
-      </p>
-      {rows.length === 0 ? (
-        <p data-fare-routes-empty className="text-xs text-center py-8 rounded-xl" style={{ color: C.inkSoft, background: C.paper, border: `1px solid ${C.line}` }}>
-          {T("No fare filed yet. A route appears here as soon as a customer and a driver agree a fare on a new booking.", "अभी कोई किराया दर्ज नहीं है। नई बुकिंग पर ग्राहक और ड्राइवर के किराया तय करते ही रूट यहाँ दिखेगा।", "अजून कोणतेही भाडे नोंदवलेले नाही. नवीन बुकिंगवर ग्राहक आणि ड्रायव्हरने भाडे ठरवताच रूट येथे दिसेल.")}
-        </p>
-      ) : (
-        <SearchableList items={rows} lang={lang}
-          placeholder={T("Search by pickup or drop...", "पिकअप या ड्रॉप से खोजें...", "पिकअप किंवा ड्रॉपने शोधा...")}
-          textOf={(r) => [r.pickupName, r.dropName].filter(Boolean).join(" ")}
-          renderItem={(r) => {
-            const list = entriesOf(r), fares = list.map((e) => e.fare), open = openId === r.id;
-            return (
-              <div key={r.id} data-fare-route-row className="rounded-xl mb-2" style={{ background: C.paper, border: `1.5px solid ${C.line}` }}>
-                <button type="button" data-fare-route-toggle onClick={() => { setOpenId(open ? null : r.id); setConfirm(null); }} className="w-full flex items-start justify-between gap-2 p-3 text-left">
-                  <span className="min-w-0">
-                    <span className="block text-xs font-bold break-words" style={{ color: C.ink }}>{r.pickupName}</span>
-                    <span className="block text-xs font-bold break-words" style={{ color: C.ink }}>→ {r.dropName}</span>
-                    <span className="block text-[11px] mt-0.5" style={{ color: C.inkSoft }}>
-                      {list.length} {T(list.length === 1 ? "fare" : "fares", "किराये", "भाडी")} · {fmt(Math.min(...fares))}{Math.min(...fares) !== Math.max(...fares) ? ` – ${fmt(Math.max(...fares))}` : ""}{r.estimatedKm != null ? ` · ${formatTripKm(r.estimatedKm, lang)}` : ""}
-                    </span>
-                  </span>
-                  <ChevronDown size={18} color={C.inkSoft} className="shrink-0 mt-1" style={{ transform: open ? "rotate(180deg)" : "none" }} />
-                </button>
-                {open && (
-                  <div data-fare-route-fares className="px-3 pb-3 space-y-1.5">
-                    {list.map((e) => {
-                      const key = `fare:${r.id}:${e.bookingId}`;
-                      return (
-                        <div key={e.bookingId} data-fare-route-fare className="rounded-lg px-2.5 py-2" style={{ background: C.bg, border: `1px solid ${C.line}` }}>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-base font-black" style={{ color: C.navy }}>{fmt(e.fare)}</span>
-                            <span className="text-[11px] font-semibold text-right break-words min-w-0" style={{ color: C.inkSoft }}>{when(e.at)}</span>
-                          </div>
-                          <div className="text-[11px] mt-0.5 break-words" style={{ color: C.inkSoft }}>
-                            {(e.categoryKg || e.tierMaxKg) ? vehicleCategoryText(e.categoryKg || e.tierMaxKg, lang) : ""}
-                            {" · "}{T("entered by", "डाला", "टाकले")} {e.by === "customer" ? T("customer", "ग्राहक ने", "ग्राहकाने") : T("driver", "ड्राइवर ने", "ड्रायव्हरने")}
-                            {e.returnTrip ? ` · ${T("Round trip", "राउंड ट्रिप", "राउंड ट्रिप")}` : ""}{e.adminBooked ? ` · ${T("Admin booked", "एडमिन ने बुक किया", "अ‍ॅडमिनने बुक केले")}` : ""}
-                          </div>
-                          <div className="flex items-center justify-end gap-2 mt-1">
-                            {confirm === key ? (
-                              <>
-                                <button onClick={() => { removeDocFields("fareRoutes", r.id, [`fares.${e.bookingId}`]).catch((err) => console.error(err)); setConfirm(null); }} className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg" style={{ background: C.safety, color: "#fff" }}>{T("Yes, remove this fare", "हाँ, यह किराया हटाएँ", "होय, हे भाडे काढा")}</button>
-                                <button onClick={() => setConfirm(null)} className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg" style={{ background: "#E5EAF2", color: C.ink }}>{T("No", "नहीं", "नाही")}</button>
-                              </>
-                            ) : (
-                              <button onClick={() => setConfirm(key)} className="text-[11px] font-bold px-2.5 py-1 rounded-lg" style={{ color: C.safety, border: `1px solid ${C.safety}` }}>{T("Remove fare", "किराया हटाएँ", "भाडे काढा")}</button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                    <div className="flex items-center justify-end gap-2 pt-1">
-                      {confirm === `route:${r.id}` ? (
-                        <>
-                          <button onClick={() => { removeDoc("fareRoutes", r.id).catch((err) => console.error(err)); setConfirm(null); setOpenId(null); }} className="text-xs font-bold px-3 py-2 rounded-lg" style={{ background: C.safety, color: "#fff" }}>{T("Yes, delete this route", "हाँ, यह रूट हटाएँ", "होय, हा रूट काढा")}</button>
-                          <button onClick={() => setConfirm(null)} className="text-xs font-bold px-3 py-2 rounded-lg" style={{ background: "#E5EAF2", color: C.ink }}>{T("No", "नहीं", "नाही")}</button>
-                        </>
-                      ) : (
-                        <button onClick={() => setConfirm(`route:${r.id}`)} className="text-xs font-bold px-3 py-1.5 rounded-lg" style={{ color: C.safety, border: `1px solid ${C.safety}` }}>{T("Delete route", "रूट हटाएँ", "रूट काढा")}</button>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          }} />
-      )}
-      </div>
-      )}
-    </div>
-  );
-}
 
-function AdminRouteAverages({ routeAverages, fareTiers, lang }) {
-  const T = (en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
-  const [confirmId, setConfirmId] = useState(null);
-  const rows = [...(routeAverages || [])].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  const when = (ms) => { if (!ms) return ""; const d = new Date(ms); return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`; };
-  return (
-    <div data-route-averages>
-      <div className="flex items-center justify-between mb-1">
-        <h3 className="text-base font-extrabold" style={{ color: C.ink }}>{T("Saved Routes", "सेव किए रूट्स", "सेव्ह केलेले रूट्स")} · {rows.length}</h3>
-      </div>
-      <p className="text-[11px] mb-3" style={{ color: C.inkSoft }}>
-        {T("Average of the agreed fares of the last 5 completed trips on the same route and vehicle category (needs at least 3 trips). For information only -- it does not set any price.",
-          "एक ही रूट और गाड़ी की श्रेणी की पिछली 5 पूरी हुई ट्रिप के तय किराये का औसत (कम से कम 3 ट्रिप चाहिए)। सिर्फ जानकारी के लिए — इससे कोई भाड़ा तय नहीं होता।",
-          "एकाच रूट आणि गाडी श्रेणीच्या शेवटच्या 5 पूर्ण ट्रिपच्या ठरलेल्या भाड्याची सरासरी (किमान 3 ट्रिप लागतात). फक्त माहितीसाठी — यामुळे कोणताही दर ठरत नाही.")}
-      </p>
-      {rows.length === 0 ? (
-        <p data-route-averages-empty className="text-xs text-center py-8 rounded-xl" style={{ color: C.inkSoft, background: C.paper, border: `1px solid ${C.line}` }}>
-          {T("No route saved yet. A route appears after 3 completed trips with an agreed fare on it.", "अभी कोई रूट सेव नहीं है। किसी रूट पर तय किराये वाली 3 पूरी ट्रिप होने पर वह यहाँ दिखेगा।", "अजून कोणताही रूट सेव्ह नाही. तय भाड्याच्या 3 पूर्ण ट्रिप झाल्यावर रूट येथे दिसेल.")}
-        </p>
-      ) : (
-        <SearchableList items={rows} lang={lang}
-          placeholder={T("Search by pickup or drop...", "पिकअप या ड्रॉप से खोजें...", "पिकअप किंवा ड्रॉपने शोधा...")}
-          textOf={(r) => [r.pickupName, r.dropName].filter(Boolean).join(" ")}
-          renderItem={(r) => (
-            <div key={r.id} data-route-average-row className="rounded-xl p-3 mb-2" style={{ background: C.paper, border: `1.5px solid ${C.line}` }}>
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-xs font-bold break-words" style={{ color: C.ink }}>{r.pickupName}</div>
-                  <div className="text-xs font-bold break-words" style={{ color: C.ink }}>→ {r.dropName}</div>
-                  <div className="text-[11px] mt-0.5 break-words" style={{ color: C.inkSoft }}>{savedRateCategoryText(r, fareTiers, lang)}{r.estimatedKm != null ? ` · ${formatTripKm(r.estimatedKm, lang)}` : ""}</div>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className="text-lg font-black" style={{ color: C.navy }}>{fmt(r.avgFare)}</div>
-                  <div className="text-[10px] font-bold" style={{ color: C.inkSoft }}>{T("average", "औसत", "सरासरी")}</div>
-                </div>
-              </div>
-              <div className="text-[11px] mt-1.5" style={{ color: C.inkSoft }}>
-                {T(`Average of ${r.tripCount} agreed fares`, `${r.tripCount} तय किरायों का औसत`, `${r.tripCount} ठरलेल्या भाड्यांची सरासरी`)} · {T("lowest", "सबसे कम", "सर्वात कमी")} {fmt(r.minFare)} · {T("highest", "सबसे ज़्यादा", "सर्वात जास्त")} {fmt(r.maxFare)}
-                {r.updatedAt ? ` · ${when(r.updatedAt)}` : ""}
-              </div>
-              <div className="flex items-center justify-end gap-2 mt-2">
-                {confirmId === r.id ? (
-                  <>
-                    <button onClick={() => { removeDoc("routeAverages", r.id).catch((e) => console.error(e)); setConfirmId(null); }} className="text-xs font-bold px-3 py-2 rounded-lg" style={{ color: "#fff", background: C.safety }}>{T("Remove", "हटाएं", "काढा")}</button>
-                    <button onClick={() => setConfirmId(null)} className="text-xs font-bold px-3 py-2 rounded-lg" style={{ color: C.inkSoft, background: C.paper, border: `1px solid ${C.line}` }}>{T("Cancel", "रद्द करें", "रद्द करा")}</button>
-                  </>
-                ) : (
-                  <button onClick={() => setConfirmId(r.id)} className="text-[11px] font-bold px-3 py-2 rounded-lg" style={{ color: C.safety, background: C.paper, border: `1px solid ${C.safety}` }}>{T("Remove", "हटाएं", "काढा")}</button>
-                )}
-              </div>
-            </div>
-          )} />
-      )}
-    </div>
-  );
-}
-
-// Rates & Diesel tab -- the diesel price control (moved out of the Live
-// Dashboard's "Driver Ride Entries" drill-down tile, see AdminFleet) plus
-// AdminRouteFares below it. Persistent tab now, not a drill-down, so no
-// Back button here.
 // AGREED FARE (owner 2026-12-12, contract N87): the Admin-only view of a booking's fares while the "agree the fare" mode is on -- the hidden system fare, the typical fare of the last 5 comparable
 // trips, the fare the customer / driver agreed on, and the flags (far above / below the typical fare; the "wrong fare reported" tag was removed 2026-12-12). Nothing is shown for a booking made the normal way.
 function AdminFareInfo({ b, lang }) {
@@ -2209,14 +2051,13 @@ function AdminFareInfo({ b, lang }) {
   );
 }
 
-// ADMIN -> RATES (the tab is called "Saved Routes"). Owner 2026-12-29: the old hidden pricing formula, the Rate Calculator, the old Saved Routes list, the Diesel control, the Market rate change and the
-// Agreed-fare switch were DELETED. What is left: the estimate range editor (the only price in the app), the agreed-fare route list and the averages list (information only).
-function AdminRatesDiesel({ fareRoutes, routeAverages, fareTiers, lang }) {
+// ADMIN -> COMPLETED TRIPS (the tab key is still "rates"). Owner 2026-12-29: the old hidden pricing formula, Rate Calculator, Saved Routes, Diesel, Market change and the agreed-fare route lists are
+// GONE. What is here: the estimate range editor (the only price in the app, N142) and the log of every completed trip with its price tagged Balanced / Low / High against its estimate (N144).
+function AdminRatesDiesel({ bookings, lang }) {
   return (
     <div>
+      <AdminCompletedTrips bookings={bookings} lang={lang} />
       <AdminEstimateRates lang={lang} />
-      <AdminFareRoutes fareRoutes={fareRoutes} lang={lang} />
-      <AdminRouteAverages routeAverages={routeAverages} fareTiers={fareTiers} lang={lang} />
     </div>
   );
 }
@@ -3868,7 +3709,7 @@ function AdminExpenses({ expenses, expenseCategories, addExpense, addExpenseCate
   );
 }
 
-export function AdminPanel({ fareRoutes, routeAverages, toggleCustomerBlock, flowSessions, deleteCustomerFlowSessions, drivers, customers, updateDriverKyc, updateDriverVehicleSpec, bookings, tripLog, toggleBlacklist, deleteDriver, deleteCustomer, commissionPct, setCommissionPct, minWallet, setMinWallet, bonusPct, setBonusPct, latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, fareTiers, lang, onLogout, withdrawals, approveWithdrawal, rechargeRequests, approveRecharge, rejectRecharge, vehicleTypes, addVehicleType, expenses, expenseCategories, addExpense, addExpenseCategory, adminNotifications, deleteAdminNotification, bugs, setBugStatus, addBug, systemHealth, fleetVehicles, fleetPrivate, setFleetKyc }) {
+export function AdminPanel({ toggleCustomerBlock, flowSessions, deleteCustomerFlowSessions, drivers, customers, updateDriverKyc, updateDriverVehicleSpec, bookings, tripLog, toggleBlacklist, deleteDriver, deleteCustomer, commissionPct, setCommissionPct, minWallet, setMinWallet, bonusPct, setBonusPct, latestVersionCode, setLatestVersionCode, updateUrl, setUpdateUrl, fareTiers, lang, onLogout, withdrawals, approveWithdrawal, rechargeRequests, approveRecharge, rejectRecharge, vehicleTypes, addVehicleType, expenses, expenseCategories, addExpense, addExpenseCategory, adminNotifications, deleteAdminNotification, bugs, setBugStatus, addBug, systemHealth, fleetVehicles, fleetPrivate, setFleetKyc }) {
   const [tab, setTab] = useState("fleet");
   useBackHandler(tab !== "fleet", () => setTab("fleet"), 0); // Android Back from any Admin tab = the Live Dashboard
   // Launcher-icon number (owner 2026-11-25): pending withdrawal / recharge requests + drivers waiting for KYC approval + live bookings. Needs the native badge plugin.
@@ -3886,7 +3727,7 @@ export function AdminPanel({ fareRoutes, routeAverages, toggleCustomerBlock, flo
   // "kyc" is deliberately not in this list -- KYC review lives inside the
   // "drivers" tab now (see AdminDriverList), not its own top-level tab or
   // a separate "Pending KYC approvals" tile.
-  const tabs = [["fleet", "लाइव डैशबोर्ड", MapPinned], ["bookings", "बुकिंग्स", CalendarCheck], ["drivers", "ड्राइवर", ClipboardList], ["customers", "कस्टमर", UserCircle2], ["finance", "फायनान्स", BarChart3], ["rates", "सेव किए रूट्स", ClipboardList], ["changelog", "चेंज लॉग", History], ["notify", "सूचना भेजें", Bell], ["settings", "सिस्टम सेटिंग्स", Settings2]];
+  const tabs = [["fleet", "लाइव डैशबोर्ड", MapPinned], ["bookings", "बुकिंग्स", CalendarCheck], ["drivers", "ड्राइवर", ClipboardList], ["customers", "कस्टमर", UserCircle2], ["finance", "फायनान्स", BarChart3], ["rates", "पूरी हुई ट्रिप्स", ClipboardList], ["changelog", "चेंज लॉग", History], ["notify", "सूचना भेजें", Bell], ["settings", "सिस्टम सेटिंग्स", Settings2]];
   return (
     <div className="p-5">
       <div className="flex items-center justify-between mb-4">
@@ -3920,7 +3761,7 @@ export function AdminPanel({ fareRoutes, routeAverages, toggleCustomerBlock, flo
             </button>} />)}
       {tab === "customers" && <AdminCustomers customers={customers} bookings={bookings} lang={lang} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock} />}
       {tab === "finance" && <><AdminMoneyRequests withdrawals={withdrawals} approveWithdrawal={approveWithdrawal} rechargeRequests={rechargeRequests} approveRecharge={approveRecharge} rejectRecharge={rejectRecharge} lang={lang} /><AdminFinance commissionPct={commissionPct} setCommissionPct={setCommissionPct} bonusPct={bonusPct} setBonusPct={setBonusPct} minWallet={minWallet} setMinWallet={setMinWallet} tripLog={tripLog} expenses={expenses} expenseCategories={expenseCategories} addExpense={addExpense} addExpenseCategory={addExpenseCategory} lang={lang} /></>}
-      {tab === "rates" && <AdminRatesDiesel fareRoutes={fareRoutes} routeAverages={routeAverages}  fareTiers={fareTiers} drivers={drivers}  lang={lang}  />}
+      {tab === "rates" && <AdminRatesDiesel bookings={bookings} lang={lang} />}
       {tab === "changelog" && <AdminBugTracker bugs={bugs} setBugStatus={setBugStatus} addBug={addBug} lang={lang} />}
       {tab === "notify" && <AdminNotify drivers={drivers} customers={customers} adminNotifications={adminNotifications} deleteAdminNotification={deleteAdminNotification} lang={lang} />}
       {tab === "settings" && <AdminSettings drivers={drivers} customers={customers} bookings={bookings} latestVersionCode={latestVersionCode} setLatestVersionCode={setLatestVersionCode} updateUrl={updateUrl} setUpdateUrl={setUpdateUrl} lang={lang} />}

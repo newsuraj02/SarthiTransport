@@ -297,7 +297,7 @@ function advanceDayLabel(offset, lang) {
 export const EN_LABELS = {
   fleet: "Live Dashboard", drivers: "Drivers", settings: "Settings",
   finance: "Finance", notify: "Notify", customers: "Customers",
-  bookings: "Bookings", rates: "Saved Routes", changelog: "Change Log",
+  bookings: "Bookings", rates: "Completed Trips", changelog: "Change Log",
 };
 export const MR_LABELS = {
   fleet: "लाइव्ह डॅशबोर्ड", drivers: "ड्रायव्हर", settings: "सेटिंग्स",
@@ -11349,11 +11349,6 @@ export default function App() {
   // Only Admin needs the full customer list (profile/address oversight).
   const [allCustomers, setAllCustomers] = useState([]);
   useEffect(() => (firestoreReady && role === "admin" && adminAuth ? subscribeCollection("customers", setAllCustomers, null) : undefined), authDeps);
-  // The NEW Saved Routes list (owner 2026-12-13): average agreed fares per route, written by the server, read only by Admin (display only -- no fare reads it).
-  const [routeAverages, setRouteAverages] = useState([]);
-  const [fareRoutes, setFareRoutes] = useState([]);
-  useEffect(() => (firestoreReady && role === "admin" && adminAuth ? subscribeCollection("fareRoutes", setFareRoutes, null) : undefined), authDeps);
-  useEffect(() => (firestoreReady && role === "admin" && adminAuth ? subscribeCollection("routeAverages", setRouteAverages, null) : undefined), authDeps);
   // Customer flow sessions (owner 2026-11-12): every tap / step the customers make, newest 400 sessions, Admin only (see src/customerFlow.js).
   const [flowSessions, setFlowSessions] = useState([]);
   useEffect(() => (firestoreReady && role === "admin" && adminAuth ? subscribeRecent("customerFlow", setFlowSessions, "updatedAt", 400) : undefined), authDeps);
@@ -12334,8 +12329,8 @@ export default function App() {
         {role === "admin" && adminAuth && (!isNativeApp || adminUnlocked) && (
           <div className="flex-1 overflow-y-auto">
             <Suspense fallback={<AdminLoadingFallback />}>
-              <AdminPanel fareRoutes={fareRoutes} flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} drivers={drivers} customers={allCustomers} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} bookings={bookings} tripLog={tripLog} toggleBlacklist={toggleBlacklist} deleteDriver={deleteDriver} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock}
-                commissionPct={commissionPct} setCommissionPct={setCommissionPct} minWallet={minWallet} setMinWallet={setMinWallet}  routeAverages={routeAverages} 
+              <AdminPanel flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} drivers={drivers} customers={allCustomers} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} bookings={bookings} tripLog={tripLog} toggleBlacklist={toggleBlacklist} deleteDriver={deleteDriver} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock}
+                commissionPct={commissionPct} setCommissionPct={setCommissionPct} minWallet={minWallet} setMinWallet={setMinWallet}  
                 bonusPct={bonusPct} setBonusPct={setBonusPct} latestVersionCode={settings.latestVersionCode} setLatestVersionCode={setLatestVersionCode} updateUrl={settings.updateUrl} setUpdateUrl={setUpdateUrl}
                
                 fareTiers={fareTiers} lang={lang} onLogout={logout}
