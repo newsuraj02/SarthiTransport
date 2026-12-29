@@ -1667,3 +1667,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: Price 0-3km renamed Base fare everywhere in the app
 - changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking, code:src/BidUI.jsx#BasePriceBox
+
+## 2026-12-29 -- Owner 2026-12-29: vehicle-list Base fare pill softer teal
+- changed (2): code:CLAUDE.md, code:src/App.jsx#CustomerBooking
