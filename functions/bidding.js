@@ -14,6 +14,7 @@
  */
 const { evaluateNewLoadDriver } = require("./tripLock");
 const { parseFare, planSetFare, referenceFare } = require("./agreedFare");
+const { bidEstimateFields } = require("./estimateFare"); // ESTIMATE (owner 2026-12-29, N142): every quote records the estimate it was made against
 
 const BID_COLLECTION = "bookingBids";
 const bidDocId = (bookingId, driverMobile) => `${bookingId}__${driverMobile}`;
@@ -104,6 +105,7 @@ function planSubmitBid({ booking: b, driver, driverMobile, fare: rawFare, fleetV
     vehicleNumber: isFleet ? String((fleetPrivate && fleetPrivate.vehicleNumber) || "") || null : String(spec.vehicleNumber || "") || null,
     distanceKm: km == null ? null : Math.round(km * 10) / 10, etaMin: km == null ? null : etaMinutes(km),
     ...(isFleet ? { fleetVehicleId: vehicle.id, ownerName: String(driver.name || "") } : {}),
+    ...bidEstimateFields(b, fare),
     updatedAt: now,
   };
   return { ok: true, id: bidDocId(b.id, driverMobile), doc, fare };

@@ -494,6 +494,13 @@ service cloud.firestore {
       allow read, create, update, delete: if isAdmin();
     }
 
+    // Estimate-rate change history (owner 2026-12-29, N142): Admin writes one line per saved change of settings/main.estimateRates and may read them; a line can never be edited or deleted.
+    match /estimateRatesLog/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin();
+      allow update, delete: if false;
+    }
+
     // Daily funnel counts (owner 2026-12-25): written ONLY by the scheduled Cloud Function funnelDailySnapshot (Admin SDK, not governed by rules); Admin may read them. Count-only, no personal data.
     match /funnelDaily/{day} {
       allow read: if isAdmin();

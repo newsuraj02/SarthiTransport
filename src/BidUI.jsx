@@ -10,8 +10,31 @@ import { submitBidCall, withdrawBidCall, acceptBidCall, autoBookNowCall } from "
 import { formatKgNumber } from "./kgFormat.js";
 import { cleanFareInput, isFareInputValid } from "./agreedFareRules.js";
 import { openBidsFor, bidReasonText } from "./biddingRules.js";
+import { estimateTag, estimateTooHigh, estimateChips } from "./estimateFare.js";
 
 const L = (lang, en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
+
+// ESTIMATE FARE RANGE (owner 2026-12-29, contract N142). An ESTIMATE only -- never a fixed / final / guaranteed fare (no such wording anywhere): drivers send their own fares and the customer chooses.
+// <EstimateRange> is the customer's box (review screen before Send, and the waiting screen); the driver's version lives inside <BidBox>. `estimate` = { low, mid, high, ... } (booking.estimate, or the live one before booking).
+const ESTIMATE_TAG_STYLE = { within: { bg: "#E8F7EE", fg: "#0B7A3B" }, below: { bg: "#E6F0FF", fg: "#0052CC" }, above: { bg: "#FFF1E0", fg: "#B45309" } };
+export function EstimateRange({ estimate, lang, compact = false }) {
+  if (!estimate || !Number.isFinite(Number(estimate.low)) || !Number.isFinite(Number(estimate.high))) return null;
+  return (
+    <div data-estimate-range className="rounded-xl text-center" style={{ background: "#FFF8E1", border: `1.5px solid ${C.marigoldDeep}`, padding: compact ? "6px 10px" : "10px 12px" }}>
+      <div className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{L(lang, "Expected fare range", "अनुमानित भाड़ा रेंज", "अपेक्षित भाडे रेंज")}</div>
+      <div data-estimate-amount className={compact ? "text-lg font-black" : "text-2xl font-black"} style={{ color: C.ink }}>{fmt(estimate.low)} – {fmt(estimate.high)}</div>
+      <div className="text-[11px] font-semibold" style={{ color: C.inkSoft }}>{L(lang, "Estimate only. Drivers will send their own fares and you choose.", "सिर्फ़ अंदाज़ा। ड्राइवर अपना भाड़ा भेजेंगे, चुनाव आपका।", "फक्त अंदाज. ड्रायव्हर स्वतःचे भाडे पाठवतील, निवड तुमची.")}</div>
+    </div>
+  );
+}
+// "Within / Below / Above estimate" chip on a driver's fare card (customer waiting screen).
+export function EstimateTagChip({ estimate, fare, lang }) {
+  const t = estimateTag(estimate, fare);
+  if (!t) return null;
+  const st = ESTIMATE_TAG_STYLE[t];
+  const txt = t === "within" ? L(lang, "Within estimate", "अंदाज़े के अंदर", "अंदाजात") : t === "below" ? L(lang, "Below estimate", "अंदाज़े से कम", "अंदाजापेक्षा कमी") : L(lang, "Above estimate", "अंदाज़े से ऊपर", "अंदाजापेक्षा जास्त");
+  return <span data-estimate-tag={t} className="inline-block text-[10px] font-black px-2 py-0.5 rounded-full" style={{ background: st.bg, color: st.fg }}>{txt}</span>;
+}
 
 export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = {}, lang, onDecline, declining = false }) {
   const [value, setValue] = useState("");
@@ -32,8 +55,15 @@ export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = 
   }, [b.id]);
   const noVehicle = isFleet && !chosen;
   const valid = isFareInputValid(value) && !noVehicle && !busy;
+  // ESTIMATE SIGNAL (owner 2026-12-29): the same range the customer was shown; chips fill the box; a fare far above it asks "send anyway?" once. Nothing is ever blocked.
+  const est = b.estimate && Number.isFinite(Number(b.estimate.low)) && Number.isFinite(Number(b.estimate.high)) ? b.estimate : null;
+  const chips = estimateChips(est);
+  const [warned, setWarned] = useState(false);
+  const tooHigh = !!est && isFareInputValid(value) && estimateTooHigh(est, Number(cleanFareInput(value)));
+  useEffect(() => { setWarned(false); }, [value]);
   const send = async () => {
     if (!valid) return;
+    if (tooHigh && !warned) { setWarned(true); return; } // first tap: soft warning; "Send anyway" / a second tap sends
     setBusy(true); setError("");
     const r = await submitBidCall(b.id, Number(cleanFareInput(value)), isFleet ? chosen.fleetVehicleId : null);
     setBusy(false);
@@ -62,12 +92,33 @@ export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = 
           )
       )}
       <div data-bid-label className="bid-label-blink rounded-md px-2 py-1 text-[13px] font-black" style={{ background: "#FFE680", color: C.ink }}>{L(lang, "Enter the trip fare at the market rate", "ट्रिप के लिए भाड़ा मार्केट रेट से डालें", "ट्रिपसाठी भाडे मार्केट रेटने टाका")}</div>
+      {est && (
+        <div data-estimate-signal className="rounded-lg px-2 py-1.5" style={{ background: "#FFF8E1", border: `1.5px solid ${C.marigoldDeep}` }}>
+          <div className="text-[11px] font-bold text-center" style={{ color: C.inkSoft }}>{L(lang, "Customer was shown an estimate of", "ग्राहक को अंदाज़ा दिखाया गया है", "ग्राहकाला अंदाज दाखवला आहे")}</div>
+          <div data-estimate-amount className="text-lg font-black text-center" style={{ color: C.ink }}>{fmt(est.low)} – {fmt(est.high)}</div>
+          <div className="flex gap-1.5 mt-1">
+            {chips.map((c) => (
+              <button key={c} type="button" data-estimate-chip={c} onClick={() => setValue(String(c))} className="flex-1 rounded-md py-1 text-sm font-black" style={{ background: C.paper, border: `1.5px solid ${C.navy}`, color: C.navy }}>{fmt(c)}</button>
+            ))}
+          </div>
+          <div className="text-[10px] font-semibold text-center mt-1" style={{ color: C.inkSoft }}>{L(lang, "Estimate only — quote your own fare.", "सिर्फ़ अंदाज़ा — अपना भाड़ा खुद बताएँ।", "फक्त अंदाज — तुमचे भाडे स्वतः सांगा.")}</div>
+        </div>
+      )}
       <div className="flex items-center rounded-lg px-3" style={{ background: C.paper, border: `2px solid ${C.marigoldDeep}` }}>
         <span className="text-lg font-black mr-1" style={{ color: C.navy }}>₹</span>
         <input ref={inputRef} data-bid-input value={value} onChange={(e) => setValue(cleanFareInput(e.target.value))} inputMode="numeric" maxLength={6}
           placeholder={L(lang, "Enter fare", "भाड़ा डालें", "भाडे टाका")} className="w-full py-1.5 text-xl font-black outline-none bg-transparent" style={{ color: C.ink }} />
       </div>
       {error && <div className="text-xs font-bold text-center" style={{ color: C.safety }}>{error}</div>}
+      {warned && tooHigh && (
+        <div data-estimate-warning className="rounded-lg p-2 text-xs font-bold text-center" style={{ background: "#FFF1E0", border: "1.5px solid #B45309", color: "#7A3A00" }}>
+          {L(lang, "This fare is much higher than the estimate. The customer may reject it. Send anyway?", "ये भाड़ा अंदाज़े से काफ़ी ज़्यादा है। ग्राहक रिजेक्ट कर सकता है। फिर भी भेजें?", "हे भाडे अंदाजापेक्षा खूप जास्त आहे. ग्राहक नाकारू शकतो. तरीही पाठवायचे?")}
+          <div className="grid grid-cols-2 gap-2 mt-1.5">
+            <button type="button" data-estimate-change onClick={() => { setWarned(false); if (inputRef.current) inputRef.current.focus(); }} className="rounded-md py-1.5 font-black" style={{ background: C.paper, border: "1.5px solid #B45309", color: "#7A3A00" }}>{L(lang, "Change fare", "भाड़ा बदलें", "भाडे बदला")}</button>
+            <button type="button" data-estimate-send-anyway onClick={send} className="rounded-md py-1.5 font-black text-white" style={{ background: "#B45309" }}>{L(lang, "Send anyway", "फिर भी भेजें", "तरीही पाठवा")}</button>
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <button type="button" data-bid-decline disabled={declining || busy} onClick={decline} className="rounded-lg py-2.5 text-sm font-black" style={{ background: C.paper, border: `2px solid ${C.safety}`, color: C.safety, opacity: declining || busy ? 0.5 : 1 }}>
           {L(lang, "Reject", "अस्वीकार", "नाकारा")}
@@ -155,13 +206,17 @@ export function BidsPanel({ booking: b, lang }) {
   }
   if (!list.length) {
     return (
+      <div className="space-y-2">
       <div data-bids-waiting className="rounded-xl p-3 text-center text-sm font-bold flex items-center justify-center gap-2" style={{ background: C.paper, border: `1.5px solid ${C.line}`, color: C.inkSoft }}>
         <Clock3 size={16} color={C.inkSoft} />{L(lang, "Waiting for fares from drivers…", "ड्राइवरों के भाड़े का इंतज़ार…", "ड्रायव्हर्सच्या भाड्यांची वाट पाहत आहे…")}
+      </div>
+      <EstimateRange estimate={b.estimate} lang={lang} compact />
       </div>
     );
   }
   return (
     <div data-bids-panel className="space-y-2">
+      <EstimateRange estimate={b.estimate} lang={lang} compact />
       <div className="text-sm font-black text-center" style={{ color: C.ink }}>
         {L(lang, `${list.length} fare${list.length > 1 ? "s" : ""} received — choose one`, `${list.length} भाड़े मिले — एक चुनें`, `${list.length} भाडी मिळाली — एक निवडा`)}
       </div>
@@ -184,6 +239,7 @@ export function BidsPanel({ booking: b, lang }) {
               <div className="text-right shrink-0">
                 {i === 0 && list.length > 1 && <div className="text-[10px] font-black px-2 py-0.5 rounded-full mb-0.5 inline-block text-white" style={{ background: C.success }}>{L(lang, "Lowest", "सबसे कम", "सर्वात कमी")}</div>}
                 <div data-bid-fare className="text-2xl font-black" style={{ color: C.ink }}>{fmt(x.fare)}</div>
+                <EstimateTagChip estimate={b.estimate} fare={x.fare} lang={lang} />
               </div>
             </div>
             <button type="button" data-bid-pick={x.driverMobile} disabled={!!picking} onClick={() => pick(x)} className="w-full mt-2 rounded-lg py-3 text-base font-black text-white flex items-center justify-center gap-1.5"

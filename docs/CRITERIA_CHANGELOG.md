@@ -1616,3 +1616,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-28 -- How-it-works video: the 300 Rs bonus section cut out (N141)
 - changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:website/assets/how-it-works.mp4, code:website/build.mjs#VIDEO, code:website/build.mjs#videoBlock
+
+## 2026-12-29 -- ESTIMATE FARE RANGE + DRIVER BID SIGNAL (N142): owner-requested estimate range, soft driver warning, Admin rate editor, server stamp
+- changed (16): file:firestore.rules, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:firestore.rules, code:functions/bidding.js#other, code:functions/bidding.js#planSubmitBid, code:functions/index.js#other, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminRatesDiesel, code:src/App.jsx#imports, code:src/App.jsx#CustomerBooking, code:src/App.jsx#App, code:src/BidUI.jsx#imports, code:src/BidUI.jsx#BidBox, code:src/BidUI.jsx#BidsPanel
+- added (12): code:src/BidUI.jsx#ESTIMATE_TAG_STYLE, code:src/BidUI.jsx#EstimateRange, code:src/BidUI.jsx#EstimateTagChip, code:functions/estimateFare.js, code:scripts/rulesTest/estimateRatesLog.mjs, code:scripts/serverTests/estimateFare.cjs, code:src/AdminEstimateRates.jsx#imports, code:src/AdminEstimateRates.jsx#T, code:src/AdminEstimateRates.jsx#rowName, code:src/AdminEstimateRates.jsx#diffEstimateRates, code:src/AdminEstimateRates.jsx#AdminEstimateRates, code:src/estimateFare.js

@@ -34,6 +34,7 @@ import AdminCustomerFlow from "./AdminCustomerFlow.jsx";
 import AdminDeleteAllRides from "./AdminDeleteAllRides.jsx";
 import AdminWaitingRequests from "./AdminWaitingRequests.jsx";
 import AdminFunnelDaily from "./AdminFunnelDaily.jsx";
+import AdminEstimateRates from "./AdminEstimateRates.jsx"; // ESTIMATE FARE RANGE rates (owner 2026-12-29, N142)
 import AdminHelperLog from "./AdminHelperLog.jsx";
 import AdminSwitchRole from "./AdminSwitchRole.jsx";
 import { logAdminCall, CallChip } from "./adminCallLog.jsx";
@@ -2309,6 +2310,7 @@ function AdminRatesDiesel({ fareRoutes, routeAverages, agreedFareMode = false, s
   return (
     <div>
       {setAgreedFareMode && <AdminAgreedFareSwitch on={agreedFareMode} setOn={setAgreedFareMode} lang={lang} />}
+      <AdminEstimateRates lang={lang} />
       {/* Owner 2026-12-13: the Diesel control, the Rate Calculator and the OLD Saved Routes are in the BACKGROUND (src/rateTools.js) -- not shown, and the fare engine ignores what they saved. */}
       {RATE_TOOLS_ACTIVE && (<>
       <div className="grid grid-cols-3 gap-2 mb-2">

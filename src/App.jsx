@@ -52,7 +52,8 @@ import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessag
 import { applyAgreedFareMode, agreedFareModeOn, agreeFareNeeded } from "./agreedFareRules.js";
 import { AgreeFare } from "./AgreeFare.jsx";
 import { biddingModeOn, isBidLoad, myBidFor, isAdminRingBidForOther } from "./biddingRules.js";
-import { BidBox, BidWaiting, BidLostToast, BidsPanel } from "./BidUI.jsx";
+import { BidBox, BidWaiting, BidLostToast, BidsPanel, EstimateRange } from "./BidUI.jsx";
+import { setLiveEstimateRates, liveEstimate } from "./estimateFare.js"; // ESTIMATE FARE RANGE (owner 2026-12-29, N142)
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { RATE_TOOLS_ACTIVE } from "./rateTools.js";
 const NO_SAVED_RATES = []; // stable empty list handed to every fare consumer while the rate tools are in the background
@@ -7761,6 +7762,8 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                   {lang === "en" ? "No online vehicle of this type is available near this pickup right now — choose another vehicle." : lang === "mr" ? "सध्या या पिकअपजवळ या प्रकारची ऑनलाइन गाडी उपलब्ध नाही — दुसरी गाडी निवडा." : "अभी इस पिकअप के पास इस तरह की कोई ऑनलाइन गाड़ी उपलब्ध नहीं है — दूसरी गाड़ी चुनें।"}
                 </p>
               )}
+              {/* ESTIMATE FARE RANGE (owner 2026-12-29, N142): an estimate only, shown once Pickup, Drop and the vehicle are chosen and the distance is known; hidden (booking still works) when it cannot be worked out. */}
+              {placesReady && selectedCategory != null && !typingField && <EstimateRange estimate={liveEstimate(customerListCategoryLimitKg(selectedCategory), estKm)} lang={lang} />}
               {(() => { const bookReady = canBook && !typingField && !!selectedTopEntry && !sendingKey; return (
                 <button type="button" data-confirm-book disabled={!bookReady} onClick={() => selectedTopEntry && bookDriver(selectedTopEntry, selectedCategory)}
                   className="w-full rounded-2xl py-4 font-extrabold text-base flex items-center justify-center gap-2"
@@ -12369,6 +12372,7 @@ export default function App() {
   applyMarketAdjustPct(marketAdjustPct);
   const agreedFareMode = settings.agreedFareMode !== false; // AGREED FARE (owner 2026-12-12): ON BY DEFAULT ("I want it on default"); Admin -> Rates switch is only the emergency OFF (an explicit false)
   applyAgreedFareMode(agreedFareMode);
+  setLiveEstimateRates(settings.estimateRates); // ESTIMATE FARE RANGE (owner 2026-12-29, N142): Admin's rates, read by the customer's review screen (the server stamps the same numbers on the booking for drivers)
   // Always the code constant now, never settings.fareTiers — Admin has no
   // UI to edit this (removed from Admin Settings, since Admin's own
   // route+bracket overrides and driver-submitted averages are the real
