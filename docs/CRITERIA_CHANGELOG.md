@@ -1652,3 +1652,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Driver fare box pre-fill uses the same rounded figure as the middle chip (N146)
 - changed (2): code:scripts/verifyInvariants.mjs#checks, code:src/BidUI.jsx#BidBox
+
+## 2026-12-29 -- Owner 2026-12-29: no trip range on screen; Price 0-3km shows the exact base fare
+- changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking, code:src/BidUI.jsx#imports, code:src/BidUI.jsx#BasePriceBox, code:src/BidUI.jsx#BidBox

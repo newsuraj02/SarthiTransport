@@ -10,7 +10,7 @@ import { submitBidCall, withdrawBidCall, acceptBidCall, autoBookNowCall } from "
 import { formatKgNumber } from "./kgFormat.js";
 import { cleanFareInput, isFareInputValid } from "./agreedFareRules.js";
 import { openBidsFor, bidReasonText } from "./biddingRules.js";
-import { estimateTag, estimateTooHigh, estimateChips, liveEstimate } from "./estimateFare.js";
+import { estimateTag, estimateTooHigh, liveEstimate } from "./estimateFare.js";
 
 const L = (lang, en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
 
@@ -27,7 +27,7 @@ export function EstimateRange({ estimate, lang, compact = false, roundTrip = fal
     </div>
   );
 }
-// "Price 0-3km" box (owner 2026-12-29, N145): the ONLY price a customer sees -- the base fare range for the first 3 km of the vehicle's category (never the trip's range). `inline` = one slim row (the driver's card).
+// "Price 0-3km" box (owner 2026-12-29, N145): the ONLY price a customer sees -- the EXACT base fare of the first 3 km (owner 2026-12-29: no range) of the vehicle's category (never the trip's range). `inline` = one slim row (the driver's card).
 export function BasePriceBox({ categoryKg, lang, inline = false }) {
   const r = Number.isFinite(Number(categoryKg)) ? liveEstimate(Number(categoryKg), 3) : null;
   if (!r) return null;
@@ -35,7 +35,7 @@ export function BasePriceBox({ categoryKg, lang, inline = false }) {
   return (
     <div data-base-price className={inline ? "rounded-lg px-2 py-1.5 flex items-center justify-center gap-2" : "rounded-xl text-center px-3 py-2"} style={{ background: "#FFF6CC", border: "2px solid #E0A800" }}>
       {pill}
-      <span data-base-price-amount className={inline ? "text-lg font-black" : "block mt-1 text-2xl font-black"} style={{ color: C.ink }}>{fmt(r.low)} – {fmt(r.high)}</span>
+      <span data-base-price-amount className={inline ? "text-lg font-black" : "block mt-1 text-2xl font-black"} style={{ color: C.ink }}>{fmt(r.base)}</span>
     </div>
   );
 }
@@ -68,9 +68,8 @@ export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = 
   }, [b.id]);
   const noVehicle = isFleet && !chosen;
   const valid = isFareInputValid(value) && !noVehicle && !busy;
-  // ESTIMATE SIGNAL (owner 2026-12-29): the same range the customer was shown; chips fill the box; a fare far above it asks "send anyway?" once. Nothing is ever blocked.
+  // ESTIMATE SIGNAL (owner 2026-12-29): the trip range is NOT shown (owner 2026-12-29); the box is pre-filled with its middle figure; a fare far above it asks "send anyway?" once. Nothing is ever blocked.
   const est = b.estimate && Number.isFinite(Number(b.estimate.low)) && Number.isFinite(Number(b.estimate.high)) ? b.estimate : null;
-  const chips = estimateChips(est);
   const [warned, setWarned] = useState(false);
   const tooHigh = !!est && isFareInputValid(value) && estimateTooHigh(est, Number(cleanFareInput(value)));
   useEffect(() => { setWarned(false); }, [value]);
@@ -106,18 +105,6 @@ export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = 
       )}
       <div data-bid-label className="bid-label-blink rounded-md px-2 py-1 text-[13px] font-black" style={{ background: "#FFE680", color: C.ink }}>{L(lang, "Enter the trip fare at the market rate", "ट्रिप के लिए भाड़ा मार्केट रेट से डालें", "ट्रिपसाठी भाडे मार्केट रेटने टाका")}</div>
       <BasePriceBox categoryKg={est && est.categoryKg} lang={lang} inline />
-      {est && (
-        <div data-estimate-signal className="rounded-lg px-2 py-1.5" style={{ background: "#FFF8E1", border: `1.5px solid ${C.marigoldDeep}` }}>
-          <div className="text-[11px] font-bold text-center" style={{ color: C.inkSoft }}>{L(lang, "Estimate for this trip", "इस ट्रिप का अंदाज़ा", "या ट्रिपचा अंदाज")}</div>
-          <div data-estimate-amount className="text-lg font-black text-center" style={{ color: C.ink }}>{fmt(est.low)} – {fmt(est.high)}</div>
-          <div className="flex gap-1.5 mt-1">
-            {chips.map((c) => (
-              <button key={c} type="button" data-estimate-chip={c} onClick={() => setValue(String(c))} className="flex-1 rounded-md py-1 text-sm font-black" style={{ background: C.paper, border: `1.5px solid ${C.navy}`, color: C.navy }}>{fmt(c)}</button>
-            ))}
-          </div>
-          <div className="text-[10px] font-semibold text-center mt-1" style={{ color: C.inkSoft }}>{L(lang, "Estimate only — quote your own fare.", "सिर्फ़ अंदाज़ा — अपना भाड़ा खुद बताएँ।", "फक्त अंदाज — तुमचे भाडे स्वतः सांगा.")}</div>
-        </div>
-      )}
       <div className="flex items-center rounded-lg px-3" style={{ background: C.paper, border: `2px solid ${C.marigoldDeep}` }}>
         <span className="text-lg font-black mr-1" style={{ color: C.navy }}>₹</span>
         <input ref={inputRef} data-bid-input value={value} onChange={(e) => setValue(cleanFareInput(e.target.value))} onFocus={(e) => e.target.select()} inputMode="numeric" maxLength={6}

@@ -7099,7 +7099,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                       {(() => { const base3 = liveEstimate(customerListCategoryLimitKg(grp.index), 3); return base3 ? (
                         <div data-category-base-range className="shrink-0 text-right leading-tight rounded-lg px-2.5 py-1.5" style={{ color: C.ink, background: "#FFF6CC", border: "2px solid #E0A800" }}>
                           <div className="mb-1 inline-block rounded-md px-2 py-0.5 text-sm font-black" style={{ color: "#FFFFFF", background: C.navy }}>{lang === "en" ? "Price 0-3km" : lang === "mr" ? "किंमत 0-3 किमी" : "कीमत 0-3 किमी"}</div>
-                          <div className="text-lg font-black">{fmt(base3.low)} – {fmt(base3.high)}</div>
+                          <div className="text-lg font-black">{fmt(base3.base)}</div>
                         </div>
                       ) : <span />; })()}
                     </div>
