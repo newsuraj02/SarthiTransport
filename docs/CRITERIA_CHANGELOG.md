@@ -1684,3 +1684,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: invoice Base fare label renamed Fare; driver fare box fills itself when the estimate arrives (N146/N148)
 - changed (6): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerHistory, code:src/App.jsx#DriverTripSummary, code:src/BidUI.jsx#imports, code:src/BidUI.jsx#BidBox
+
+## 2026-12-29 -- Owner 2026-12-29: booking stores estimateFare (the customer's shown Estimate fare); driver fare box opens with it
+- changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#App, code:src/BidUI.jsx#BidBox

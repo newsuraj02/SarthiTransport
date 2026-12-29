@@ -41,6 +41,7 @@ export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = 
   // The calculated fare = the middle of the trip estimate, nearest 10. When the booking has no stamped estimate yet (the server writes it a moment after the booking is created) it is worked out here by the SAME rule
   // (category limit + trip km, a Round trip = both ways); and it fills the box as soon as it becomes known, unless the driver has already typed something.
   const calcFare = (() => {
+    if (Number(b.estimateFare) > 0) return String(Math.round(Number(b.estimateFare))); // exactly the figure the customer saw
     const mid = b.estimate && Number.isFinite(Number(b.estimate.mid)) ? Number(b.estimate.mid) : (() => { const e = Number(b.listCategoryKg) > 0 && Number(b.distance) > 0 ? liveEstimate(Number(b.listCategoryKg), Number(b.distance) * (b.returnTrip === true ? 2 : 1)) : null; return e ? Number(e.mid) : NaN; })();
     const m = Math.round(mid / 10) * 10; return Number.isFinite(m) && m > 0 ? String(m) : "";
   })();

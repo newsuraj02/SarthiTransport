@@ -11685,6 +11685,8 @@ export default function App() {
       // one) rather than the category ceiling itself. vehicle stays null
       // until someone actually accepts (driverRespondBooking) -- unlike
       // the old single-target model, nobody specific is chosen yet.
+      // The "Estimate fare" figure the customer saw on the review screen (owner 2026-12-29: the driver's Enter Fare box must open with exactly that number): the middle of the trip estimate, nearest 10, from the SAME inputs the screen used.
+      ...(() => { const e = listCategoryKg != null && distance > 0 ? liveEstimate(listCategoryKg, returnTrip ? distance * 2 : tripKmRounded(distance)) : null; return e && Number(e.mid) > 0 ? { estimateFare: Math.round(Number(e.mid) / 10) * 10 } : {}; })(),
       pickup, drop, vehicle: null, tierMaxKg, ...(listCategory != null ? { listCategory } : {}), ...(listCategoryKg != null ? { listCategoryKg } : {}), weight: customerWeight ?? tierMaxKg, ...(weightIsCapacity ? { weightIsCapacity: true } : {}), distance, status: "AwaitingDriver", bids: [], fare: null, fareFlow: "agree", fareZone: zoneFor(pickupLat, pickupLng, dropLat, dropLng, distance),
       bidding: true, bidCount: 0, // BIDDING (owner 2026-12-15): drivers send a fare, the customer picks one (functions/bidding.js); the only format since 2026-12-29
       pendingDriverName: null, pendingDriverMobile: null, pendingBidId: null, hours: 0, extraHourRate: 0, acceptedAt: serverTimestamp(),
