@@ -7629,7 +7629,7 @@ function CustomerHistory({ bookings, vehicleTypes, rateBooking, lang }) {
             )}
             {b.status === "Completed" && b.fare > 0 && (
               <div className="mt-2">
-                <TripBreakdownTable baseFareLabel={lang === "en" ? "Base fare" : lang === "mr" ? "बेस भाडे" : "बेस भाड़ा"} baseFare={b.fare - (b.extraCharge || 0)} totalAmount={b.bill?.total ?? b.fare} trip={b} lang={lang} />
+                <TripBreakdownTable baseFareLabel={lang === "en" ? "Fare" : lang === "mr" ? "भाडे" : "भाड़ा"} baseFare={b.fare - (b.extraCharge || 0)} totalAmount={b.bill?.total ?? b.fare} trip={b} lang={lang} />
               </div>
             )}
           </div>
@@ -8538,7 +8538,7 @@ function DriverTripSummary({ trip, lang, onDone }) {
         <RouteLine pickup={trip.pickup} drop={trip.drop} lang={lang} />
       </div>
 
-      <TripBreakdownTable baseFareLabel={lang === "en" ? "Base fare" : lang === "mr" ? "बेस भाडे" : "बेस भाड़ा"} baseFare={baseFare} totalAmount={totalAmount} trip={trip} lang={lang} />
+      <TripBreakdownTable baseFareLabel={lang === "en" ? "Fare" : lang === "mr" ? "भाडे" : "भाड़ा"} baseFare={baseFare} totalAmount={totalAmount} trip={trip} lang={lang} />
 
       <button onClick={onDone} className="w-full rounded-lg py-3.5 font-bold text-base text-white shadow-lg" style={{ background: C.metallicGreen }}>
         {lang === "en" ? "Done" : lang === "mr" ? "पूर्ण" : "पूर्ण"}

@@ -1681,3 +1681,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: est km line on driver load card, km chip kept (N149)
 - changed (3): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:src/App.jsx#DriverHome
+
+## 2026-12-29 -- Owner 2026-12-29: invoice Base fare label renamed Fare; driver fare box fills itself when the estimate arrives (N146/N148)
+- changed (6): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerHistory, code:src/App.jsx#DriverTripSummary, code:src/BidUI.jsx#imports, code:src/BidUI.jsx#BidBox

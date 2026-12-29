@@ -10,7 +10,7 @@ import { submitBidCall, withdrawBidCall, acceptBidCall, autoBookNowCall } from "
 import { formatKgNumber } from "./kgFormat.js";
 import { cleanFareInput, isFareInputValid } from "./agreedFareRules.js";
 import { openBidsFor, bidReasonText } from "./biddingRules.js";
-import { estimateTag, estimateTooHigh } from "./estimateFare.js";
+import { estimateTag, estimateTooHigh, liveEstimate } from "./estimateFare.js";
 
 const L = (lang, en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
 
@@ -38,7 +38,15 @@ export function EstimateTagChip({ estimate, fare, lang }) {
 
 export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = {}, lang, onDecline, declining = false }) {
   // Owner 2026-12-29: the fare box opens PRE-FILLED with the calculated estimate (the middle figure of the trip range); the driver edits it or taps Send to accept it as it is.
-  const [value, setValue] = useState(() => { const m = b.estimate ? Math.round(Number(b.estimate.mid) / 10) * 10 : NaN; return Number.isFinite(m) && m > 0 ? String(m) : ""; }); // the SAME figure as the middle chip
+  // The calculated fare = the middle of the trip estimate, nearest 10. When the booking has no stamped estimate yet (the server writes it a moment after the booking is created) it is worked out here by the SAME rule
+  // (category limit + trip km, a Round trip = both ways); and it fills the box as soon as it becomes known, unless the driver has already typed something.
+  const calcFare = (() => {
+    const mid = b.estimate && Number.isFinite(Number(b.estimate.mid)) ? Number(b.estimate.mid) : (() => { const e = Number(b.listCategoryKg) > 0 && Number(b.distance) > 0 ? liveEstimate(Number(b.listCategoryKg), Number(b.distance) * (b.returnTrip === true ? 2 : 1)) : null; return e ? Number(e.mid) : NaN; })();
+    const m = Math.round(mid / 10) * 10; return Number.isFinite(m) && m > 0 ? String(m) : "";
+  })();
+  const [value, setValue] = useState(calcFare);
+  const typedRef = useRef(false);
+  useEffect(() => { if (!typedRef.current && calcFare) setValue(calcFare); }, [calcFare]);
   const [vehicleId, setVehicleId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -94,7 +102,7 @@ export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = 
       <div data-bid-label className="bid-label-blink rounded-md px-2 py-1 text-[13px] font-black" style={{ background: "#FFE680", color: C.ink }}>{L(lang, "Enter the trip fare at the market rate", "ट्रिप के लिए भाड़ा मार्केट रेट से डालें", "ट्रिपसाठी भाडे मार्केट रेटने टाका")}</div>
       <div className="flex items-center rounded-lg px-3" style={{ background: C.paper, border: `2px solid ${C.marigoldDeep}` }}>
         <span className="text-lg font-black mr-1" style={{ color: C.navy }}>₹</span>
-        <input ref={inputRef} data-bid-input value={value} onChange={(e) => setValue(cleanFareInput(e.target.value))} onFocus={(e) => e.target.select()} inputMode="numeric" maxLength={6}
+        <input ref={inputRef} data-bid-input value={value} onChange={(e) => { typedRef.current = true; setValue(cleanFareInput(e.target.value)); }} onFocus={(e) => e.target.select()} inputMode="numeric" maxLength={6}
           placeholder={L(lang, "Enter fare", "भाड़ा डालें", "भाडे टाका")} className="w-full py-1.5 text-xl font-black outline-none bg-transparent" style={{ color: C.ink }} />
       </div>
       {error && <div className="text-xs font-bold text-center" style={{ color: C.safety }}>{error}</div>}
