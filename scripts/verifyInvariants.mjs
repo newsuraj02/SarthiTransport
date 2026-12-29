@@ -1872,8 +1872,11 @@ const checks = [
       && /SettingsBridgeNative\.open\(\{ target \}\)\.catch\([^\n]*settingsOpenFailed\(\)/.test(app) && /openOverlaySettings\(\); \} catch[^\n]*settingsOpenFailed\(\)/.test(app) && /r\.opened === false\) settingsOpenFailed\(\)/.test(app)
       // the native openers report success even when nothing opened, so the gates re-read the permission after the driver returns (owner 2026-12-29: "yes, fix it")
       && pa.includes("export function settingsStillOff") && app.includes("await settingsStillOffAfterReturn(openedRef)") && app.includes("await settingsStillOffAfterReturn(custOpenedRef)")
-      && ["location", "notifications", "full_screen_intent", "overlay", "autostart"].every((k) => app.includes(`trackSettingsOpen(openedRef, "${k}")`)) && app.includes('trackSettingsOpen(custOpenedRef, "notifications")')
-      && app.includes("noteAppLeft(openedRef)") && app.includes("noteAppLeft(custOpenedRef)");
+      && ["location", "notifications", "full_screen_intent", "overlay"].every((k) => app.includes(`trackSettingsOpen(openedRef, "${k}")`)) && app.includes('trackSettingsOpen(custOpenedRef, "notifications")')
+      && app.includes("noteAppLeft(openedRef)") && app.includes("noteAppLeft(custOpenedRef)")
+      // fewer taps (owner 2026-12-29): autostart is no longer opened by the gate (the red checklist still offers it), and a driver whose location was denied once is shown Android's own box first
+      && !app.includes('trackSettingsOpen(openedRef, "autostart")') && !/ringConsent\(\)\)\) \{ trackSettingsOpen\(openedRef, "autostart"\)/.test(app) && app.includes("onClick={() => openAutoStartSettings()}")
+      && app.includes("if (Date.now() - askedAt > 1500) return;") && app.indexOf("await locationPermRef.current?.enable?.();\n              if (Date.now() - askedAt") > 0 && read("CLAUDE.md").includes("PERMISSION FLOW: FEWER TAPS");
   }],
   ["DRIVER FARE BOX OPENS PRE-FILLED WITH THE CALCULATED ESTIMATE (owner 2026-12-29: 'enter the calculated fare inside the Enter Fare box and allow the drivers to change / accept too'; the box starts with the middle figure of the trip estimate range, selected on focus so typing replaces it, Send accepts it as it is; no estimate = empty box; contract N146)", () => {
     const ui = read("src/BidUI.jsx");

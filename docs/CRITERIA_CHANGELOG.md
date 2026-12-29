@@ -1714,3 +1714,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-29 -- Owner 2026-12-29: Admin test ring added (new adminTestRing callable); the driver's own Test bell button removed from LoadBellButton (explicit request); sendTestRing left exported
 - changed (9): file:src/firebaseClient.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/index.js#other, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminNotify, code:src/App.jsx#imports, code:src/App.jsx#LoadBellButton
 - added (5): fn:adminTestRing, code:functions/index.js#fn:adminTestRing, code:src/firebaseClient.js#adminTestRing, code:functions/adminTestRing.js, code:scripts/serverTests/adminTestRing.cjs
+
+## 2026-12-29 -- Owner 2026-12-29 asked for fewer permission taps: driver PermissionGate no longer auto-opens autostart; denied location shows Android's own box first (hosting only)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#DriverHome

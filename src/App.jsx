@@ -8830,7 +8830,14 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
         const locPerm = locationPermRef.current?.permission;
         if (locPerm !== "granted") {
           if (locPerm === "denied") {
-            if (firstTimeEver("location-denied") && (await askPermission("location", lang))) { trackSettingsOpen(openedRef, "location"); openNativeSettingsBridge("location"); return; }
+            if (firstTimeEver("location-denied")) {
+              // Android's OWN box first (owner 2026-12-29: fewer taps). Only when Android shows nothing (location blocked for good: the request fails at once) do we
+              // ask ourselves and send the driver to Settings. A box that was shown takes a person more than 1.5 s to answer.
+              const askedAt = Date.now();
+              await locationPermRef.current?.enable?.();
+              if (Date.now() - askedAt > 1500) return;
+              if (await askPermission("location", lang)) { trackSettingsOpen(openedRef, "location"); openNativeSettingsBridge("location"); return; }
+            }
           } else {
             await locationPermRef.current?.enable?.();
             return;
@@ -8868,11 +8875,8 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
         if (!(await canUseFullScreenIntent()) && firstTimeEver("full_screen_intent")) { if (await ringConsent()) { trackSettingsOpen(openedRef, "full_screen_intent"); openNativeSettingsBridge("full_screen_intent"); return; } }
         // 5. दूसरे ऐप के ऊपर दिखना
         if (!(await canDrawOverlays()) && firstTimeEver("overlay")) { if (await ringConsent()) { trackSettingsOpen(openedRef, "overlay"); await openOverlaySettings(); return; } }
-        // 6. Autostart (Xiaomi/Oppo/Vivo/Honor...)
-        if (firstTimeEver("autostart")) {
-          const { needed } = await needsAutoStartSettings();
-          if (needed && (await ringConsent())) { trackSettingsOpen(openedRef, "autostart"); await openAutoStartSettings(); return; }
-        }
+        // 6. Autostart (Xiaomi/Oppo/Vivo/Honor...): NOT opened automatically any more (owner 2026-12-29: fewer taps; Android cannot tell us whether the switch got
+        //    turned on). It stays one tap away in the red "Load bell is OFF" checklist (LoadBellButton), which still offers it.
       } catch (e) {
         console.error("[permission gate]", e);
       } finally {
