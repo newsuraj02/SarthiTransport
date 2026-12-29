@@ -1636,3 +1636,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: vehicle list rows show the 0-3 km estimate range (N145)
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking
+
+## 2026-12-29 -- Owner 2026-12-29: 0-3 km estimate chip made evident (N145 look)
+- changed (3): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking

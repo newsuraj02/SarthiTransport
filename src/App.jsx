@@ -7097,9 +7097,9 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                         {mins != null ? <>⏱ {lang === "en" ? `${mins} min away` : lang === "mr" ? `${mins} मिनिटांवर` : `${mins} मिनट दूर`}</> : null}
                       </div>
                       {(() => { const base3 = liveEstimate(customerListCategoryLimitKg(grp.index), 3); return base3 ? (
-                        <div data-category-base-range className="text-right leading-tight" style={{ color: C.ink }}>
-                          <div className="text-[10px] font-bold" style={{ color: C.inkSoft }}>{lang === "en" ? "0–3 km · estimate" : lang === "mr" ? "0–3 किमी · अंदाज" : "0–3 किमी · अनुमान"}</div>
-                          <div className="text-base font-black">{fmt(base3.low)} – {fmt(base3.high)}</div>
+                        <div data-category-base-range className="shrink-0 text-right leading-tight rounded-lg px-2.5 py-1.5" style={{ color: C.ink, background: "#FFF6CC", border: "2px solid #E0A800" }}>
+                          <div className="text-xs font-extrabold" style={{ color: "#7A5200" }}>{lang === "en" ? "Estimate · first 3 km only" : lang === "mr" ? "अंदाज · फक्त पहिले 3 किमी" : "अनुमान · सिर्फ़ पहले 3 किमी"}</div>
+                          <div className="text-lg font-black">{fmt(base3.low)} – {fmt(base3.high)}</div>
                         </div>
                       ) : <span />; })()}
                     </div>
