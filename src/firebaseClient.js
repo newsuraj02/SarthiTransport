@@ -185,6 +185,21 @@ export async function sendAdminNotification(target, message, audience = "driver"
   }
 }
 
+// ADMIN TEST RING (owner 2026-12-29; functions/index.js: adminTestRing): rings ONE driver (opts.mobile) or EVERY driver with a push token
+// (opts.all + opts.confirmAll, at night also opts.allowNight) with the test ring (never a real load). Never throws: { ok, sent?, failed?, skipped?, reason?, message? }.
+export async function adminTestRing(opts) {
+  const functions = functionsByRole[activeRole];
+  if (!functions) return { ok: false, reason: "not_configured", message: "Not connected." };
+  try {
+    const call = httpsCallable(functions, "adminTestRing");
+    const result = await call(opts || {});
+    return result.data;
+  } catch (e) {
+    console.error("[adminTestRing] callable failed", e);
+    return { ok: false, reason: "error", message: e?.code === "functions/not-found" ? "The server part is not deployed yet (firebase deploy --only functions)." : "Could not send -- try again." };
+  }
+}
+
 // ADMIN RINGS ONE DRIVER (owner 2026-11-27; functions/index.js: adminRingDriver). Creates an OPEN request and rings only that driver's phone.
 // Never throws: { ok, bookingId?, rung?, appOpen?, reason?, message? }.
 export async function adminRingDriver(data) {

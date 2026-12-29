@@ -1710,3 +1710,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-29 -- Owner 2026-12-29: permission gates re-read the permission after the driver returns from Settings and show a notice if still OFF (frozen PermissionGate: openers wrapped only)
 - changed (6): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#CustomerApp, code:src/App.jsx#DriverHome, code:src/PermissionAsk.jsx
 - added (4): code:src/App.jsx#trackSettingsOpen, code:src/App.jsx#noteAppLeft, code:src/App.jsx#permissionIsStillOff, code:src/App.jsx#settingsStillOffAfterReturn
+
+## 2026-12-29 -- Owner 2026-12-29: Admin test ring added (new adminTestRing callable); the driver's own Test bell button removed from LoadBellButton (explicit request); sendTestRing left exported
+- changed (9): file:src/firebaseClient.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/index.js#other, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminNotify, code:src/App.jsx#imports, code:src/App.jsx#LoadBellButton
+- added (5): fn:adminTestRing, code:functions/index.js#fn:adminTestRing, code:src/firebaseClient.js#adminTestRing, code:functions/adminTestRing.js, code:scripts/serverTests/adminTestRing.cjs

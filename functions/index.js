@@ -3,6 +3,7 @@ const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const crypto = require("crypto");
 const { ringWeightText, formatScheduledFor } = require("./ringText");
+const { SINGLE_COOLDOWN_MS, BULK_COOLDOWN_MS, isNightIST, cleanMessage, adminTestRingData, bulkTargets, pushMessage } = require("./adminTestRing");
 const { isUnmatchedExpired, expiryPatch } = require("./unmatchedExpiry");
 const { deleteBookingsCascade } = require("./rideDelete");
 const { buildDaySnapshot, istDayRange } = require("./funnelSnapshot");
@@ -1261,6 +1262,68 @@ exports.sendTestRing = onCall({ region: "asia-south1" }, async (request) => {
     await clearStaleFcmTokenOnFailure("drivers", mobile, e);
     return { ok: false, reason: "send_failed" };
   }
+});
+
+// ADMIN TEST RING (owner 2026-12-29): Admin -> Notify -> "Test ring" rings ONE driver (`mobile`) or EVERY driver with a push token (`all: true`) with the
+// same data-only push a real load uses, but a "TEST-" booking id (nothing to accept, no receipt, no booking, nothing assigned). `sendTestRing` above (the
+// driver's own button) is NOT touched. Admin only; one driver at most every 30 s; "all" at most every 10 minutes, needs `confirmAll: true` and, between
+// 22:00 and 07:00 IST, `allowNight: true` as well. Customers are not included (the Customer app has no ring screen).
+exports.adminTestRing = onCall({ region: "asia-south1", timeoutSeconds: 300 }, async (request) => {
+  if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
+  const d = request.data || {};
+  const now = Date.now();
+  const data = adminTestRingData(d.message, now);
+  const message = cleanMessage(d.message);
+  if (d.all !== true) {
+    const mobile = String(d.mobile || "").replace(/\D/g, "").slice(-10);
+    if (!/^[6-9]\d{9}$/.test(mobile)) return { ok: false, reason: "mobile", message: "Choose a driver (10-digit mobile)." };
+    const ref = db.collection("drivers").doc(mobile);
+    const snap = await ref.get();
+    if (!snap.exists) return { ok: false, reason: "not_found", message: "No driver with that number." };
+    const drv = snap.data();
+    if (!drv.fcmToken) return { ok: false, reason: "no_token", message: "This phone has no push token (the app was not opened since install, or he logged out), so it cannot ring. Call him instead." };
+    if (drv.lastAdminTestRingAt && now - drv.lastAdminTestRingAt < SINGLE_COOLDOWN_MS) return { ok: false, reason: "too_soon", message: "Wait 30 seconds before ringing the same driver again." };
+    await ref.update({ lastAdminTestRingAt: now });
+    try {
+      await getMessaging().send(pushMessage(drv.fcmToken, data));
+    } catch (e) {
+      console.error("[adminTestRing] send failed:", e.message);
+      await clearStaleFcmTokenOnFailure("drivers", mobile, e);
+      return { ok: false, reason: "send_failed", message: "The push could not be sent (the phone's token is old). Call him instead." };
+    }
+    await db.collection("adminTestRingLog").add({ at: now, mode: "single", mobile, sent: 1, message });
+    return { ok: true, mode: "single", mobile, name: drv.name || mobile, sent: 1 };
+  }
+  // EVERY driver
+  if (d.confirmAll !== true) return { ok: false, reason: "confirm", message: "Confirm the ring to all drivers." };
+  if (isNightIST(now) && d.allowNight !== true) return { ok: false, reason: "night", message: "It is night in India (10 pm to 7 am). Ringing every driver now will wake them. Confirm again to send anyway." };
+  const lastRef = db.collection("adminTestRingLog").doc("_bulk");
+  const last = await lastRef.get();
+  const lastAt = last.exists ? Number(last.data().lastAt) || 0 : 0;
+  if (lastAt && now - lastAt < BULK_COOLDOWN_MS) return { ok: false, reason: "too_soon", message: `An "all drivers" test ring was sent ${Math.ceil((now - lastAt) / 60000)} min ago. Wait 10 minutes between them.`, waitSec: Math.ceil((BULK_COOLDOWN_MS - (now - lastAt)) / 1000) };
+  const all = await db.collection("drivers").get();
+  const { targets, skipped } = bulkTargets(all.docs.map((x) => ({ id: x.id, ...x.data() })));
+  if (!targets.length) return { ok: false, reason: "nobody", message: "No driver has a push token.", skipped };
+  await lastRef.set({ lastAt: now });
+  let sent = 0, failed = 0;
+  for (let i = 0; i < targets.length; i += 500) {
+    const chunk = targets.slice(i, i + 500);
+    let res;
+    try {
+      res = await getMessaging().sendEach(chunk.map((t) => pushMessage(t.token, data)));
+    } catch (e) {
+      console.error("[adminTestRing] sendEach failed:", e.message);
+      failed += chunk.length;
+      continue;
+    }
+    for (let j = 0; j < res.responses.length; j++) {
+      if (res.responses[j].success) { sent++; continue; }
+      failed++;
+      await clearStaleFcmTokenOnFailure("drivers", chunk[j].mobile, res.responses[j].error);
+    }
+  }
+  await db.collection("adminTestRingLog").add({ at: now, mode: "all", sent, failed, skipped, message });
+  return { ok: true, mode: "all", sent, failed, skipped };
 });
 
 exports.creditDriverReferral = onCall({ region: "asia-south1" }, async (request) => {

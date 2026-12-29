@@ -55,7 +55,7 @@ import { isBidLoad, myBidFor, isAdminRingBidForOther } from "./biddingRules.js";
 import { BidBox, BidWaiting, BidLostToast, BidsPanel } from "./BidUI.jsx";
 import { setLiveEstimateRates, liveEstimate } from "./estimateFare.js"; // ESTIMATE FARE RANGE (owner 2026-12-29, N142)
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
-import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, sendTestRing, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress } from "./firebaseClient";
+import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress } from "./firebaseClient";
 import { registerPlugin, Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { useBackHandler, runBackHandlers } from "./backButton.js";
@@ -9555,9 +9555,9 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
 // phone's FCM token saved), battery exemption, Android 14 full-screen
 // alerts, and "display over other apps" (ring screen opens by itself).
 // Re-checked every time the driver comes back to the app, so the status is
-// always the phone's real state. "टेस्ट घंटी" sends this phone a REAL ring
-// push from the server after 10 s (sendTestRing) -- the driver locks the
-// phone or closes the app and hears exactly what a real load sounds like.
+// always the phone's real state. (The driver's own "टेस्ट घंटी" button was
+// REMOVED 2026-12-29 at the owner's request -- the test ring now lives in
+// Admin only, Admin -> Notify -> Drivers.)
 // Native app only: a browser tab can't wake a locked phone at all.
 const BELL_STEPS = ["push", "battery", "fullscreen", "overlay", "autostart"];
 // Owner request (2026-10-14): device-specific, step-by-step instructions
@@ -9575,7 +9575,6 @@ function LoadBellButton({ driver, lang, place = "home" }) {
   const T = (en, mr, hi) => (lang === "en" ? en : lang === "mr" ? mr : hi);
   const [missing, setMissing] = useState(null);
   const [oemLabel, setOemLabel] = useState("");
-  const [test, setTest] = useState({ state: "idle", left: 0 });
   const [autostartDone, setAutostartDone] = usePersistedState(`sarthi_autostartDone_${driver.mobile || "x"}`, false);
   const checkRef = useRef(null);
   checkRef.current = async () => {
@@ -9600,18 +9599,9 @@ function LoadBellButton({ driver, lang, place = "home" }) {
     CapacitorApp.addListener("appStateChange", ({ isActive }) => { if (isActive) setTimeout(() => checkRef.current(), 700); })
       .then((h) => { if (cancelled) h.remove(); else handle = h; })
       .catch((e) => console.error("[load bell] appStateChange", e));
-    const onOk = () => setTest({ state: "ok", left: 0 });
-    window.addEventListener("sarthi-test-ring-ok", onOk);
-    return () => { cancelled = true; handle?.remove(); window.removeEventListener("sarthi-test-ring-ok", onOk); };
+    return () => { cancelled = true; handle?.remove(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // Countdown shown while the server waits before sending the test ring.
-  useEffect(() => {
-    if (test.state !== "waiting" || test.left <= 0) return undefined;
-    const id = setTimeout(() => setTest((t) => (t.state === "waiting" ? { ...t, left: t.left - 1 } : t)), 1000);
-    return () => clearTimeout(id);
-  }, [test]);
-
   if (!isNativeApp || missing === null) return null;
 
   const saveToken = async () => {
@@ -9632,13 +9622,6 @@ function LoadBellButton({ driver, lang, place = "home" }) {
       console.error("[load bell] fix", step, e);
     }
     setTimeout(() => checkRef.current(), 700);
-  };
-  const runTest = async () => {
-    setTest({ state: "waiting", left: 10 });
-    await saveToken(); // make sure the server has THIS phone's current token
-    const r = await sendTestRing(10);
-    if (r?.ok) setTest((t) => (t.state === "ok" ? t : { state: "sent", left: 0 }));
-    else setTest({ state: r?.reason === "too_soon" ? "tooSoon" : r?.reason === "no_token" ? "noToken" : "err", left: 0 });
   };
 
   // Each step's title, and the EXACT path the driver will see once
@@ -9685,7 +9668,7 @@ function LoadBellButton({ driver, lang, place = "home" }) {
   // background -- nothing on the home screen. The red button comes back
   // only if the phone itself loses a permission later (driver turned it
   // off in Settings, app reinstalled), because then loads would really be
-  // missed. The green status + "टेस्ट घंटी" live on the profile screen.
+  // missed. The green status lives on the profile screen.
   if (ready && place === "home") return null;
 
   if (!ready) {
@@ -9718,25 +9701,12 @@ function LoadBellButton({ driver, lang, place = "home" }) {
     );
   }
 
-  const testMsg = {
-    waiting: T(`Bell rings in ${test.left} s — lock the phone now`, `${test.left} सेकंदात घंटी वाजेल — आता फोन लॉक करा`, `${test.left} सेकंड में घंटी बजेगी — अभी फ़ोन लॉक कर दें`),
-    sent: T("Test bell sent. Tap any button on the ring screen to stop it.", "टेस्ट घंटी पाठवली. थांबवण्यासाठी कोणतेही बटण दाबा.", "टेस्ट घंटी भेज दी। बंद करने के लिए घंटी वाली स्क्रीन पर कोई भी बटन दबाएँ।"),
-    ok: T("✅ Test passed — loads will ring on this phone.", "✅ टेस्ट यशस्वी — या फोनवर लोडची घंटी वाजेल.", "✅ टेस्ट सफल — इस फ़ोन पर लोड की घंटी बजेगी।"),
-    tooSoon: T("Wait 30 seconds before testing again.", "पुन्हा टेस्टसाठी 30 सेकंद थांबा.", "दोबारा टेस्ट के लिए 30 सेकंड रुकें।"),
-    noToken: T("Notification not registered yet — open the app again and retry.", "नोटिफिकेशन अजून नोंदले नाही — अ‍ॅप पुन्हा उघडा.", "नोटिफिकेशन अभी दर्ज नहीं हुआ — ऐप दोबारा खोलकर फिर टेस्ट करें।"),
-    err: T("Test failed — check internet and try again.", "टेस्ट अयशस्वी — इंटरनेट तपासा.", "टेस्ट नहीं हो पाया — इंटरनेट देखकर फिर कोशिश करें।"),
-  }[test.state];
-
   return (
     <div className={`rounded-2xl p-3 shadow-sm ${place === "home" ? "mt-4" : "mb-4"}`} style={{ background: "#E8F7EE", border: `1.5px solid ${C.success}` }}>
       <div className="flex items-center gap-2.5">
         <Bell size={22} color={C.success} />
         <div className="flex-1 text-sm font-black" style={{ color: C.ink }}>{T("Load bell is ON", "लोड घंटी सुरू आहे", "लोड घंटी चालू है")} ✓</div>
-        <button onClick={runTest} disabled={test.state === "waiting"} className="shrink-0 rounded-full px-3 py-2 text-xs font-black text-white" style={{ background: test.state === "waiting" ? C.inkSoft : C.navy }}>
-          🔔 {T("Test bell", "टेस्ट घंटी", "टेस्ट घंटी")}
-        </button>
       </div>
-      {testMsg && <div className="text-xs font-bold mt-2" style={{ color: test.state === "err" || test.state === "noToken" ? C.safety : C.ink }}>{testMsg}</div>}
     </div>
   );
 }
@@ -11928,7 +11898,7 @@ export default function App() {
     const check = () => {
       consumePendingRingAction().then(({ action, bookingId }) => {
         if (!bookingId || (action !== "acceptBooking" && action !== "rejectBooking")) return;
-        // "टेस्ट घंटी" (sendTestRing) -- nothing to claim; just confirm it worked.
+        // Admin's test ring (adminTestRing) -- nothing to claim; just confirm it worked.
         if (String(bookingId).startsWith("TEST-")) { try { localStorage.setItem("sarthi_testRingOkAt", String(Date.now())); } catch { /* storage off */ } window.dispatchEvent(new Event("sarthi-test-ring-ok")); return; }
         pendingRingActionRef.current = { bookingId, accept: action === "acceptBooking", at: Date.now() };
         settleRingActionNow();

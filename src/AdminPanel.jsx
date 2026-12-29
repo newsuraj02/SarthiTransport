@@ -40,7 +40,7 @@ import AdminSwitchRole from "./AdminSwitchRole.jsx";
 import { logAdminCall, CallChip } from "./adminCallLog.jsx";
 import AdminWhatsappButton from "./AdminWhatsappButton.jsx";
 import { buildContactRows, contactsToCsv } from "./contactsExport.js";
-import { adminFirebaseAuth, sendAdminNotification, resolveChangeLogEntry, createCsvDownloadLink, runHealthCheckNow } from "./firebaseClient";
+import { adminFirebaseAuth, sendAdminNotification, adminTestRing, resolveChangeLogEntry, createCsvDownloadLink, runHealthCheckNow } from "./firebaseClient";
 import { createDoc, removeDoc, removeDocFields, subscribeDoc } from "./firestoreStore";
 import {
   C, DEFAULT_EXPENSE_CATEGORIES, EN_LABELS, MR_LABELS,
@@ -2991,6 +2991,10 @@ function AdminNotify({ drivers, customers, adminNotifications, deleteAdminNotifi
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [search, setSearch] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
+  // ADMIN TEST RING (owner 2026-12-29): rings ONE driver, or every driver with a push token, like a load but never a real one. "All" needs a second tap; at night a third.
+  const [ringBusy, setRingBusy] = useState(false);
+  const [ringArmed, setRingArmed] = useState(null); // null | "all" | "night"
+  const [ringResult, setRingResult] = useState(null);
   const audiencePeople = audience === "driver" ? (drivers || []) : (customers || []);
   const searchedPeople = search.trim()
     ? audiencePeople.filter((p) => (p.name || "").toLowerCase().includes(search.trim().toLowerCase()))
@@ -3013,6 +3017,18 @@ function AdminNotify({ drivers, customers, adminNotifications, deleteAdminNotifi
     setSending(false);
     if (result.ok) { setMessage(""); setSpeak(false); }
     else setError(lang === "en" ? "Couldn't send — try again." : lang === "mr" ? "पाठवू शकलो नाही — पुन्हा प्रयत्न करा." : "भेज नहीं सका — फिर कोशिश करें।");
+  };
+  useEffect(() => { setRingArmed(null); setRingResult(null); }, [target, audience]);
+  const sendTestRing = async () => {
+    if (ringBusy) return;
+    const all = target === "all";
+    if (all && !ringArmed) { setRingArmed("all"); setRingResult(null); return; }
+    setRingBusy(true);
+    const r = await adminTestRing(all ? { all: true, confirmAll: true, allowNight: ringArmed === "night", message } : { mobile: target, message });
+    setRingBusy(false);
+    if (!r.ok && r.reason === "night") { setRingArmed("night"); setRingResult(r); return; }
+    setRingArmed(null);
+    setRingResult(r);
   };
   const notifLabel = (n) => {
     const label = n.toRole === "customer"
@@ -3068,6 +3084,40 @@ function AdminNotify({ drivers, customers, adminNotifications, deleteAdminNotifi
       <button onClick={send} disabled={!message.trim() || sending} className="w-full rounded-lg py-3.5 font-bold text-base mb-4" style={{ background: message.trim() && !sending ? C.marigold : "#E5EAF2", color: message.trim() && !sending ? "#000000" : "#9AA3B0" }}>
         {sending ? (lang === "en" ? "Sending..." : lang === "mr" ? "पाठवले जात आहे..." : "भेजा जा रहा है...") : (lang === "en" ? "Send" : lang === "mr" ? "पाठवा" : "भेजें")}
       </button>
+      {audience === "driver" && (
+        <div className="rounded-lg p-3 mb-4" data-admin-test-ring style={{ background: "#FFF7ED", border: "1.5px solid #FDBA74" }}>
+          <div className="text-xs font-extrabold mb-1" style={{ color: "#9A3412" }}>
+            🔔 {lang === "en" ? "Test ring (not a real load)" : lang === "mr" ? "टेस्ट घंटी (खरे लोड नाही)" : "टेस्ट घंटी (असली लोड नहीं)"}
+          </div>
+          <div className="text-[11px] mb-2" style={{ color: C.inkSoft }}>
+            {lang === "en" ? "Rings the driver's phone like a new load, with the message above (blank = a default test message). Pick one driver in 'Send to', or leave All Drivers to ring everyone who has a push token."
+              : lang === "mr" ? "वरील संदेशासह ड्रायव्हरचा फोन नवीन लोडसारखा वाजवते (रिकामे = डीफॉल्ट टेस्ट संदेश). 'कोणाला पाठवायचे' मध्ये एक ड्रायव्हर निवडा, किंवा सर्व ड्रायव्हर ठेवा."
+              : "ऊपर लिखे संदेश के साथ ड्राइवर का फोन नए लोड की तरह बजता है (खाली = डिफ़ॉल्ट टेस्ट संदेश)। 'किसे भेजें' में एक ड्राइवर चुनें, या सभी ड्राइवर रहने दें।"}
+          </div>
+          {ringArmed && (
+            <div className="text-[11px] font-bold mb-2" style={{ color: C.safety }} data-test-ring-confirm>
+              {ringArmed === "night"
+                ? (lang === "en" ? "It is night in India (10 pm - 7 am). Every driver's phone will ring and wake them. Tap again to send anyway." : lang === "mr" ? "भारतात रात्र आहे (रात्री १० - सकाळी ७). प्रत्येक ड्रायव्हरचा फोन वाजेल. तरीही पाठवण्यासाठी पुन्हा दाबा." : "भारत में रात है (रात 10 - सुबह 7)। हर ड्राइवर का फोन बजेगा और उन्हें जगा देगा। फिर भी भेजने के लिए दोबारा दबाएँ।")
+                : (lang === "en" ? "This rings EVERY driver who has a push token. Tap again to confirm." : lang === "mr" ? "हे पुश टोकन असलेल्या प्रत्येक ड्रायव्हरला वाजवेल. निश्चित करण्यासाठी पुन्हा दाबा." : "यह पुश टोकन वाले हर ड्राइवर को बजाएगा। पक्का करने के लिए दोबारा दबाएँ।")}
+              {" "}<button onClick={() => setRingArmed(null)} className="underline font-bold" style={{ color: C.inkSoft }}>{lang === "en" ? "Cancel" : lang === "mr" ? "रद्द करा" : "रद्द करें"}</button>
+            </div>
+          )}
+          <button onClick={sendTestRing} disabled={ringBusy} data-test-ring-send className="w-full rounded-lg py-3 font-bold text-sm" style={{ background: ringBusy ? "#E5EAF2" : "#EA580C", color: ringBusy ? "#9AA3B0" : "#fff" }}>
+            {ringBusy ? (lang === "en" ? "Ringing..." : lang === "mr" ? "वाजवत आहे..." : "बजा रहे हैं...")
+              : target === "all" ? (ringArmed ? (lang === "en" ? "Yes, ring ALL drivers" : lang === "mr" ? "हो, सर्व ड्रायव्हरना वाजवा" : "हाँ, सभी ड्राइवर को बजाएँ") : (lang === "en" ? "🔔 Ring all drivers" : lang === "mr" ? "🔔 सर्व ड्रायव्हरना वाजवा" : "🔔 सभी ड्राइवर को बजाएँ"))
+              : (lang === "en" ? `🔔 Ring ${search || "this driver"}` : lang === "mr" ? `🔔 ${search || "या ड्रायव्हरला"} वाजवा` : `🔔 ${search || "इस ड्राइवर"} को बजाएँ`)}
+          </button>
+          {ringResult && ringResult.reason !== "night" && (
+            <div className="text-[11px] font-bold mt-2" data-test-ring-result style={{ color: ringResult.ok ? C.success : C.safety }}>
+              {ringResult.ok
+                ? (ringResult.mode === "all"
+                  ? (lang === "en" ? `Rang ${ringResult.sent} phone(s)${ringResult.failed ? `, ${ringResult.failed} failed` : ""}. Skipped: ${ringResult.skipped?.noToken || 0} no push token, ${ringResult.skipped?.blocked || 0} blocked, ${ringResult.skipped?.shared || 0} shared token.` : `${ringResult.sent} फोन बजे${ringResult.failed ? `, ${ringResult.failed} विफल` : ""}। छोड़े गए: ${ringResult.skipped?.noToken || 0} बिना पुश टोकन, ${ringResult.skipped?.blocked || 0} ब्लॉक, ${ringResult.skipped?.shared || 0} साझा टोकन।`)
+                  : (lang === "en" ? `Test ring sent to ${ringResult.name}. (Sent to his phone -- it does not prove it rang.)` : `${ringResult.name} को टेस्ट घंटी भेज दी। (फोन तक भेजी गई — बजी या नहीं, यह इससे पक्का नहीं होता।)`))
+                : (ringResult.message || (lang === "en" ? "Could not send." : "भेज नहीं सका।"))}
+            </div>
+          )}
+        </div>
+      )}
       <div className="text-[11px] font-semibold mb-2" style={{ color: C.inkSoft }}>
         {audience === "driver"
           ? (lang === "en" ? "Sent Notifications — Drivers" : lang === "mr" ? "पाठवलेल्या सूचना — ड्रायव्हर" : "भेजी गई सूचनाएं — ड्राइवर")
