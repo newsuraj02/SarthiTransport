@@ -53,6 +53,8 @@ const mid = (rates, kg, km) => (E.estimateFareRange({ rates, categoryKg: kg, dis
   ok("a booking that already carries the right estimate is not written again", E.planEstimateStamp({ booking: { ...bk, estimate: p1.estimate }, rates: null }).write === false);
   const tampered = E.planEstimateStamp({ booking: { ...bk, estimate: { low: 10, mid: 20, high: 30, distanceKm: 10, categoryKg: 750, warnPct: 30 } }, rates: null });
   ok("a phone-written estimate that differs is overwritten by the server's", tampered.write && tampered.estimate.low === 350);
+  const rt = E.planEstimateStamp({ booking: { ...bk, returnTrip: true }, rates: null });
+  ok("a ROUND TRIP is estimated for BOTH ways: distance x 2 (owner 2026-12-29), same as the app's screen", rt.write === true && rt.estimate.distanceKm === p1.estimate.distanceKm * 2 && rt.estimate.mid === mid(null, 750, p1.estimate.distanceKm * 2) && rt.estimate.mid > p1.estimate.mid);
   ok("a booking with no distance / no category gets nothing and nothing is written", E.planEstimateStamp({ booking: { listCategoryKg: 750 }, rates: null }).write === false && E.planEstimateStamp({ booking: { distance: 10 }, rates: null }).write === false && E.planEstimateStamp({ booking: null, rates: null }).write === false);
   ok("a leftover estimate on a booking that can no longer have one (vehicle switched off) is cleared", E.planEstimateStamp({ booking: { ...bk, estimate: p1.estimate }, rates: off }).write === true && E.planEstimateStamp({ booking: { ...bk, estimate: p1.estimate }, rates: off }).estimate === null);
 

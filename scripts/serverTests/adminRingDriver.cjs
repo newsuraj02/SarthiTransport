@@ -37,7 +37,7 @@ let fns;
 try { fns = require(path.join(__dirname, "..", "..", "functions", "index.js")); } catch (e) { console.error("LOAD FAIL", e.message); process.exit(2); }
 const call = fns.adminRingDriver;
 const admin = { auth: { token: { admin: true } } };
-const base = { customerMobile: "9876543210", customerName: "Rahul Kumar", driverMobile: "9000000001", pickup: "Chikhali", drop: "Moshi", pickupLat: 18.73, pickupLng: 73.8, dropLat: 18.67, dropLng: 73.85, fare: 750, tierMaxKg: 750, listCategory: 1, listCategoryKg: 700, distance: 12.4, scheduledFor: null, placeLang: "en" };
+const base = { customerMobile: "9876543210", customerName: "Rahul Kumar", driverMobile: "9000000001", pickup: "Chikhali", drop: "Moshi", pickupLat: 18.73, pickupLng: 73.8, dropLat: 18.67, dropLng: 73.85, tierMaxKg: 750, listCategory: 1, listCategoryKg: 700, distance: 12.4, scheduledFor: null, placeLang: "en" };
 const near = { lat: 18.735, lng: 73.805 };
 const drv = (o) => ({ name: "Suresh", kyc: "Approved", blacklisted: false, online: true, fcmToken: "tok-1", lastKnownLocation: near, vehicleSpec: { type: "tata_ace", capacityKg: 700 }, ...o });
 col("settings").set("main", {}); // agreed-fare mode is the default (ON): the ringed request is a BIDDING load (owner 2026-12-16)
@@ -63,11 +63,10 @@ col("drivers").set("9000000009", { name: "Fleet", mobile: "9000000009", kyc: "Ap
   await t("a transporter is not rung from here", { ...admin, data: { ...base, driverMobile: "9000000009" } }, (r) => r && r.reason === "driver_is_transporter" && n0() === 0);
   await t("customer number is a Driver", { ...admin, data: { ...base, customerMobile: "9000000003", driverMobile: "9000000001" } }, (r) => r && r.reason === "number_is_driver" && n0() === 0);
   await t("an unknown transporter vehicle: refused, nothing created", { ...admin, data: { ...base, driverMobile: undefined, fleetVehicleId: "f-none" } }, (r) => r && r.reason === "vehicle_not_found" && n0() === 0);
-  await t("bad fare", { ...admin, data: { ...base, fare: 0 } }, (r) => r && r.reason === "fare");
   // THE RING
   await t("good ring: ok + rung", { ...admin, data: base }, (r) => r && r.ok && r.rung === true && r.appOpen === false && /^TS-\d{5}$/.test(r.bookingId));
   const id = [...col("bookings").keys()][0]; const b = col("bookings").get(id);
-  out.push([b && b.status === "AwaitingDriver" && b.driverName === null && !b.driverMobile && b.pendingDriverName === null && b.adminRing === true && b.adminRingMobile === "9000000001" && b.paymentBy === "customer" && b.customerMobile === "9876543210" && b.fare === null && b.systemFare === 750 && b.fareFlow === "agree" && b.bidding === true && b.bidCount === 0 && !b.adminRingFleetVehicleId && b.listCategoryKg === 700 ? "ok  " : "BUG?", "open BIDDING request: AwaitingDriver, nobody assigned, placeholder cleared, adminRing flag, no fare (hidden systemFare), bidding true", JSON.stringify({ s: b && b.status, p: b && b.pendingDriverName, a: b && b.adminRing })]);
+  out.push([b && b.status === "AwaitingDriver" && b.driverName === null && !b.driverMobile && b.pendingDriverName === null && b.adminRing === true && b.adminRingMobile === "9000000001" && b.paymentBy === "customer" && b.customerMobile === "9876543210" && b.fare === null && b.systemFare === undefined && b.fareFlow === "agree" && b.bidding === true && b.bidCount === 0 && !b.adminRingFleetVehicleId && b.listCategoryKg === 700 ? "ok  " : "BUG?", "open BIDDING request: AwaitingDriver, nobody assigned, placeholder cleared, adminRing flag, no fare, no systemFare, bidding true", JSON.stringify({ s: b && b.status, p: b && b.pendingDriverName, a: b && b.adminRing })]);
   out.push([b && JSON.stringify(b.ringTargets) === '["9000000001"]' && JSON.stringify(b.alertedDriverMobiles) === '["9000000001"]' ? "ok  " : "BUG?", "ring targets + live-watch backup list = ONLY the chosen driver", JSON.stringify([b && b.ringTargets, b && b.alertedDriverMobiles])]);
   const tokens = sent.map((m) => m.token);
   out.push([sent.length === 2 && tokens.every((x) => x === "tok-1") ? "ok  " : "BUG?", "exactly two pushes (alert + ring), both to the chosen driver's token; the Bystander / others got nothing", JSON.stringify(tokens)]);
@@ -80,11 +79,6 @@ col("drivers").set("9000000009", { name: "Fleet", mobile: "9000000009", kyc: "Ap
   await t("driver with the app OPEN: request created, NO ring sent", { ...admin, data: { ...base, driverMobile: "9000000007" } }, (r) => r && r.ok && r.rung === false && r.appOpen === true && sent.length === before);
   const open = [...col("bookings").values()].filter((x) => x.adminRingMobile === "9000000007")[0];
   out.push([open && open.pendingDriverName === null && !open.ringTargets && !open.alertedDriverMobiles ? "ok  " : "BUG?", "app-open request is open to the pool without any ring list", JSON.stringify(open && { r: open.ringTargets })]);
-  // BIDDING IS THE ONLY FORMAT: with the agreed-fare mode switched OFF nobody can be sent a request (bidding writes the agreed fare) and nothing is created.
-  col("settings").set("main", { agreedFareMode: false });
-  const nOff = n0();
-  await t("agreed-fare mode OFF: refused bidding_off, nothing created, nobody rung", { ...admin, data: base }, (r) => r && r.reason === "bidding_off" && n0() === nOff);
-  col("settings").set("main", {});
   // A TRANSPORTER'S VEHICLE (owner 2026-12-16): the OWNER's phone is rung for that ONE vehicle, as a bidding request only he can bid on.
   const owner = (o) => ({ name: "Owner Raj", mobile: "9100000001", kyc: "Approved", fleetOwner: true, online: true, fcmToken: "tok-own", blacklisted: false, ...o });
   col("drivers").set("9100000001", owner());

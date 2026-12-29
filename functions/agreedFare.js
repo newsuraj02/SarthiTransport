@@ -3,10 +3,10 @@
  * button and Enter Fare on the Driver and Customer screen (anyone enters works and loads the OTP screen)"; disputes: "find a solution"; "average the 5 trips fare of the same / similar
  * location").
  *
- * How it works: while Admin has switched "Agreed fare" ON, a customer's booking is created with `fareFlow: "agree"`, `fare: null` (the app's own formula fare is kept in the background as
- * `systemFare`, never shown to the customer or the driver, not in the ring text). When a driver accepts, BOTH phones show the "agree the fare" screen. Either one enters the fare
+ * How it works: a customer's booking is created with `fareFlow: "agree"`, `fare: null` (there is no formula fare any more -- owner 2026-12-29 -- the only price on a
+ * booking is the stamped ESTIMATE range, `bookings.estimate`). When a driver accepts, BOTH phones show the "agree the fare" screen. Either one enters the fare
  * (callable `setAgreedFare`, first one wins, inside a transaction): `fare` becomes the agreed number, `fareEnteredBy` / `fareAgreedAt` are stamped, and only then does the OTP step open
- * (`verifyPickupOtp` and the fleet trip link refuse an OTP before that). A booking made without `fareFlow` (older app, Admin-booked, switch off) behaves exactly as before.
+ * (`verifyPickupOtp` and the fleet trip link refuse an OTP before that). A booking made without `fareFlow` (an older booking) behaves exactly as before.
  *
  * Disputes: every agreed fare is compared with (a) the average of the last 5 comparable trips (same category, pickup AND drop within 3 km, same one-way / round trip, not disputed;
  * at least 3 needed) and, with fewer, (b) the hidden system fare. More than 40% above or below = `fareFlag` "high" / "low", shown to Admin. The other person can tap "Wrong fare"
@@ -15,7 +15,7 @@
  * in database"; the old Rate Calculator / Saved Rates / Diesel / Set Fare were put in the background and must not affect any fare): when an agreed trip is COMPLETED,
  * `autoSaveAgreedRoute` takes the newest 5 completed, undisputed, one-way trips of the same category whose pickup AND drop are within 3 km of this one (at least 3; with 4+ a trip below half /
  * above double their median is left out) and writes their average into `routeAverages` (one row per route + category, refreshed by every new trip). `routeAverages` is READ ONLY information
- * for Admin: nothing in the fare engine reads it, it never touches `adminRouteFares`. Round trips and disputed trips are never counted. The stored `agreedFare` is the fare WITHOUT the
+ * for Admin: nothing in the fare engine reads it, it never touches any fare table (there is none). Round trips and disputed trips are never counted. The stored `agreedFare` is the fare WITHOUT the
  * halting / extra charges added at completion.
  * Everything here is pure (testable without Firebase) except `register`, which only reads / writes Firestore.
  */
@@ -59,11 +59,12 @@ function referenceFare(history, b) {
 }
 
 // -> "high" | "low" | null, and what it was compared with.
-function fareFlag(fare, reference, systemFare) {
-  const base = reference ? reference.avg : (isNum(Number(systemFare)) && Number(systemFare) > 0 ? Number(systemFare) : null);
+// owner 2026-12-29: with no comparable trips the fare is judged against the ESTIMATE midpoint (the only price in the app), not the deleted hidden formula.
+function fareFlag(fare, reference, estimateMid) {
+  const base = reference ? reference.avg : (isNum(Number(estimateMid)) && Number(estimateMid) > 0 ? Number(estimateMid) : null);
   if (!base) return { flag: null, base: null, basis: null };
   const r = fare / base;
-  return { flag: r > 1 + FLAG_RATIO ? "high" : r < 1 - FLAG_RATIO ? "low" : null, base, basis: reference ? "typical" : "system" };
+  return { flag: r > 1 + FLAG_RATIO ? "high" : r < 1 - FLAG_RATIO ? "low" : null, base, basis: reference ? "typical" : "estimate" };
 }
 
 // ---- Saved Routes (new list): the average of the newest 5 comparable completed trips -----------------------------------------------------------------------------------------
@@ -111,7 +112,7 @@ function planSetFare({ booking: b, callerPhone, fare: rawFare, reference, now })
   if (b.status !== "Ongoing" || !b.driverMobile) return { ok: false, reason: "no_driver_yet" };
   const fare = parseFare(rawFare);
   if (fare == null) return { ok: false, reason: "bad_fare" };
-  const f = fareFlag(fare, reference, b.systemFare);
+  const f = fareFlag(fare, reference, b.estimate && b.estimate.mid);
   return { ok: true, fare, by: side, update: { fare, agreedFare: fare, fareAgreedAt: now, fareEnteredBy: side, fareReference: reference ? reference.avg : null, fareReferenceCount: reference ? reference.count : 0, fareFlag: f.flag, fareFlagBase: f.base } };
 }
 

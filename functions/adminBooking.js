@@ -1,17 +1,7 @@
-// ADMIN BOOKS ON BEHALF OF A CUSTOMER (owner 2026-11-12: "add a book button and call button to personally call the driver from Admin, and if they accept it on the
-// call then we book on behalf of the customer -- but the customer has to pay for themselves").
-//
-// Admin phones a driver; if the driver agrees, Admin presses Book and the trip is created ALREADY ASSIGNED to that driver (status Ongoing, driver + vehicle filled in,
-// pickup OTP made, exactly what a driver's own Accept produces) -- nobody else is rung. The customer pays the driver directly, as on every other trip: nothing is
-// charged to Admin / Apna Transport, and the booking is marked `adminBooked` + `paymentBy: "customer"` so every screen can say so.
-//
-// Also (owner 2026-11-12, second step): a ROUND TRIP (fare = one-way + return, the customer's own rule) and a TRANSPORTER's vehicle (a fleet booking: the trip belongs to the
-// owner's account, the vehicle's driver -- who has no app -- gets the trip on WhatsApp).
-//
-// This file holds only the pure decisions (validation, who may be booked, the document shape) so they can be tested without Firebase. The callable that uses them is
-// `adminBookForCustomer` in functions/index.js (Admin SDK: it writes the booking and the OTP itself, so firestore.rules need no change).
-
-const MAX_FARE = 1000000;
+// ADMIN SENDS A BIDDING REQUEST FOR A CUSTOMER (owner 2026-11-12, reworked 2026-12-16 and 2026-12-29).
+// Admin phones a customer who has no app and sends the request to ONE driver / ONE transporter vehicle (functions/index.js adminRingDriver); he sends a fare, Admin picks it.
+// No fare is calculated anywhere (the hidden formula was deleted 2026-12-29): the request carries only the vehicle tier (weight ladder) and the category.
+// This file holds only the pure decisions (validation, who may be sent a request, the document shape) so they can be tested without Firebase.
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const text = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -43,21 +33,13 @@ function validateAdminBookingInput(data) {
   const pickup = text(d.pickup, 300), drop = text(d.drop, 300);
   if (!pickup || !drop) return { ok: false, reason: "places", message: "Pickup and Drop are both required." };
   if (![d.pickupLat, d.pickupLng, d.dropLat, d.dropLng].every(isNum)) return { ok: false, reason: "coords", message: "Pick the Pickup and Drop from the suggestions so their places are known." };
-  if (!isNum(d.fare) || d.fare <= 0 || d.fare > MAX_FARE) return { ok: false, reason: "fare", message: "The fare is missing." };
   if (!isNum(d.tierMaxKg) || d.tierMaxKg <= 0) return { ok: false, reason: "category", message: "Choose the vehicle category." };
   if (!isNum(d.listCategoryKg) || d.listCategoryKg <= 0) return { ok: false, reason: "category", message: "Choose the vehicle category." };
   if (!isNum(d.distance) || d.distance < 0) return { ok: false, reason: "distance", message: "The distance is missing." };
   const sched = validScheduledFor(d.scheduledFor);
   if (!sched.ok) return { ok: false, reason: "schedule", message: "The Advance date is not valid." };
-  // ROUND TRIP: the booking's `fare` is the TOTAL = one-way + return (the customer's own rule), so the three numbers must agree.
+  // ROUND TRIP is only a flag now (owner 2026-12-29: no fare is calculated anywhere; the estimate range doubles the distance for a round trip).
   const returnTrip = d.returnTrip === true;
-  let oneWayFare = null, returnFare = null, returnPct = null;
-  if (returnTrip) {
-    if (!isNum(d.oneWayFare) || d.oneWayFare <= 0 || !isNum(d.returnFare) || d.returnFare <= 0) return { ok: false, reason: "fare", message: "The Round trip fare is missing." };
-    if (!isNum(d.returnPct) || d.returnPct < 0 || d.returnPct > 100) return { ok: false, reason: "fare", message: "The return discount is not valid." };
-    oneWayFare = Math.round(d.oneWayFare); returnFare = Math.round(d.returnFare); returnPct = d.returnPct;
-    if (Math.abs(Math.round(d.fare) - (oneWayFare + returnFare)) > 1) return { ok: false, reason: "fare", message: "The Round trip fare does not add up." };
-  }
   return {
     ok: true,
     v: {
@@ -65,10 +47,10 @@ function validateAdminBookingInput(data) {
       pickupLat: d.pickupLat, pickupLng: d.pickupLng, dropLat: d.dropLat, dropLng: d.dropLng,
       pickupPlaceId: text(d.pickupPlaceId, 200) || null, dropPlaceId: text(d.dropPlaceId, 200) || null,
       placeLang: ["en", "hi", "mr"].includes(d.placeLang) ? d.placeLang : "en",
-      fare: Math.round(d.fare), tierMaxKg: d.tierMaxKg,
+      tierMaxKg: d.tierMaxKg,
       listCategory: isNum(d.listCategory) ? d.listCategory : null, listCategoryKg: d.listCategoryKg,
       distance: d.distance, scheduledFor: sched.value,
-      returnTrip, oneWayFare, returnFare, returnPct,
+      returnTrip,
     },
   };
 }
@@ -102,48 +84,18 @@ function fleetBlockReason(vehicle, priv, owner, conflict) {
   return null;
 }
 
-// The booking document -- the same shape the customer app writes for a request (requestByCategory) after the driver's Accept (driverRespondBooking). `stamp` is the
-// server timestamp value (FieldValue.serverTimestamp() in the callable, a plain stand-in in tests).
-// AGREED FARE (owner 2026-12-13, "background those rates from everywhere"): with `agree` the formula fare is NOT put on the trip as `fare`; it is kept as the hidden `systemFare` and the trip
-// starts in the agreed-fare flow, exactly like a customer's own booking (the driver / owner enters the fare agreed on the call, then the OTP). Without it the document is unchanged.
-const fareFields = (v, agree) => (agree ? { fare: null, systemFare: v.fare, fareFlow: "agree" } : { fare: v.fare });
-function buildAdminBookingDoc(v, driver, stamp, fleet = null, agree = false) {
-  return {
-    pickup: v.pickup, drop: v.drop,
-    vehicle: fleet ? (fleet.vehicleName || "fleet") : ((driver.vehicleSpec && driver.vehicleSpec.type) || null),
-    tierMaxKg: v.tierMaxKg,
-    ...(v.listCategory != null ? { listCategory: v.listCategory } : {}),
-    listCategoryKg: v.listCategoryKg,
-    weight: v.listCategoryKg, weightIsCapacity: true,
-    distance: v.distance, status: "Ongoing", bids: [], ...fareFields(v, agree),
-    pendingDriverName: null, pendingDriverMobile: null, pendingBidId: null,
-    hours: 0, extraHourRate: 0, acceptedAt: stamp, createdAt: stamp,
-    declinedBy: [],
-    // A transporter's vehicle: the trip is the OWNER's (his phone, wallet, OTP, End Trip); driverName is the real driver's, and the fleet* fields say which vehicle
-    // (exactly what the owner's own Accept -> "Which vehicle?" writes, App.jsx fleetClaimWithVehicle).
-    driverName: fleet ? fleet.driverName : (driver.name || ""), driverMobile: fleet ? fleet.ownerMobile : v.driverMobile, progress: 0,
-    scheduledFor: v.scheduledFor || null,
-    returnTrip: !!v.returnTrip, ...(v.returnTrip ? { oneWayFare: v.oneWayFare, returnFare: v.returnFare, returnPct: v.returnPct } : {}),
-    ...(fleet ? { fleetBooking: true, fleetVehicleId: fleet.vehicleId, fleetDriverName: fleet.driverName, fleetDriverMobile: fleet.driverMobile || null, fleetVehicleNumber: fleet.vehicleNumber || null, ownerName: fleet.ownerName || "" } : {}),
-    customerMobile: v.customerMobile, customerName: v.customerName,
-    pickupLat: v.pickupLat, pickupLng: v.pickupLng, dropLat: v.dropLat, dropLng: v.dropLng,
-    pickupPlaceId: v.pickupPlaceId, dropPlaceId: v.dropPlaceId, placeLang: v.placeLang,
-    driverLocation: null,
-    // Booked by Admin after a phone call with the driver. The customer pays the driver directly (cash / UPI, as on every trip) -- nothing is charged to Admin.
-    adminBooked: true, paymentBy: "customer", adminBookedAt: stamp,
-  };
-}
+// AGREED FARE: an Admin-sent request starts with NO fare (`fare: null`, `fareFlow: "agree"`); no price is calculated anywhere (the hidden formula was deleted 2026-12-29), the server stamps the estimate range.
+const fareFields = () => ({ fare: null, fareFlow: "agree" });
 
 // ADMIN RINGS ONE DRIVER (owner 2026-11-27: "a Ring button ... which rings that particular driver"). Not a booking assigned by Admin: an OPEN request (AwaitingDriver) in the
 // shape the customer's own request has, that only ONE driver's phone is rung for; the driver accepts it himself (his Accept = the ordinary one). `pendingDriverName` carries a
 // placeholder ONLY while the document is created, so the new-load broadcast trigger (which skips a booking with a pendingDriverName) rings nobody else; the callable clears it
 // right away. `adminRing` makes the escalation job leave it alone (no wider rounds), `adminRingMobile` says who was rung.
 const ADMIN_RING_PLACEHOLDER = "admin-ring";
-// BIDDING IS THE ONLY FORMAT (owner 2026-12-16: "ordinary driver follows the same bidding format only"): a ringed request is ALWAYS a bidding load (`bidding: true`, no fare, the hidden
-// systemFare, `bidCount: 0`). `ring` = { mobile, vehicleId } says WHO is rung: an ordinary driver's own mobile, or a transporter's OWNER mobile plus the ONE vehicle Admin picked
+// BIDDING IS THE ONLY FORMAT (owner 2026-12-16: "ordinary driver follows the same bidding format only"): a ringed request is ALWAYS a bidding load (`bidding: true`, no fare, `bidCount: 0`). `ring` = { mobile, vehicleId } says WHO is rung: an ordinary driver's own mobile, or a transporter's OWNER mobile plus the ONE vehicle Admin picked
 // (`adminRingFleetVehicleId`). Only that person may bid (planSubmitBid, with that vehicle), nobody else sees the request in his list, and Admin -- or the customer, if he has the app --
-// picks the bid (adminAcceptBid / acceptBid). Needs the agreed-fare mode, because the picked bid writes the agreed fare (the callable refuses to ring when it is off).
-function buildAdminRingDoc(v, stamp, agree = false, ring = null) {
+// picks the bid (adminAcceptBid / acceptBid); the picked bid writes the agreed fare.
+function buildAdminRingDoc(v, stamp, ring = null) {
   const who = ring || { mobile: v.driverMobile, vehicleId: null };
   return {
     pickup: v.pickup, drop: v.drop, vehicle: null,
@@ -151,13 +103,13 @@ function buildAdminRingDoc(v, stamp, agree = false, ring = null) {
     ...(v.listCategory != null ? { listCategory: v.listCategory } : {}),
     listCategoryKg: v.listCategoryKg,
     weight: v.listCategoryKg, weightIsCapacity: true,
-    distance: v.distance, status: "AwaitingDriver", bids: [], ...fareFields(v, agree),
+    distance: v.distance, status: "AwaitingDriver", bids: [], ...fareFields(),
     pendingDriverName: ADMIN_RING_PLACEHOLDER, pendingDriverMobile: null, pendingBidId: null,
     hours: 0, extraHourRate: 0, acceptedAt: stamp, createdAt: stamp,
     declinedBy: [],
     driverName: null, progress: 0,
     scheduledFor: v.scheduledFor || null,
-    returnTrip: !!v.returnTrip, ...(v.returnTrip ? { oneWayFare: v.oneWayFare, returnFare: v.returnFare, returnPct: v.returnPct } : {}),
+    returnTrip: !!v.returnTrip,
     customerMobile: v.customerMobile, customerName: v.customerName,
     pickupLat: v.pickupLat, pickupLng: v.pickupLng, dropLat: v.dropLat, dropLng: v.dropLng,
     pickupPlaceId: v.pickupPlaceId, dropPlaceId: v.dropPlaceId, placeLang: v.placeLang,
@@ -169,4 +121,4 @@ function buildAdminRingDoc(v, stamp, agree = false, ring = null) {
   };
 }
 
-module.exports = { buildAdminRingDoc, ADMIN_RING_PLACEHOLDER, validateAdminBookingInput, driverBlockReason, fleetBlockReason, buildAdminBookingDoc, cleanMobile, MAX_FARE };
+module.exports = { buildAdminRingDoc, ADMIN_RING_PLACEHOLDER, validateAdminBookingInput, driverBlockReason, fleetBlockReason, cleanMobile };

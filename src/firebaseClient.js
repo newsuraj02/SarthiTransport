@@ -185,22 +185,7 @@ export async function sendAdminNotification(target, message, audience = "driver"
   }
 }
 
-// ADMIN BOOKS ON BEHALF OF A CUSTOMER (owner 2026-11-12; functions/index.js: adminBookForCustomer). Creates the trip already assigned to the driver Admin phoned and
-// who agreed; the customer pays the driver directly. Never throws: { ok, bookingId? , reason?, message? }.
-export async function adminBookForCustomer(data) {
-  const functions = functionsByRole[activeRole];
-  if (!functions) return { ok: false, reason: "not_configured" };
-  try {
-    const call = httpsCallable(functions, "adminBookForCustomer");
-    const result = await call(data);
-    return result.data;
-  } catch (e) {
-    console.error("[adminBookForCustomer] callable failed", e);
-    return { ok: false, reason: String(e?.code || "error").replace("functions/", ""), message: String(e?.message || "").slice(0, 220) };
-  }
-}
-
-// ADMIN RINGS ONE DRIVER (owner 2026-11-27; functions/index.js: adminRingDriver). Same input as adminBookForCustomer; creates an OPEN request and rings only that driver's phone.
+// ADMIN RINGS ONE DRIVER (owner 2026-11-27; functions/index.js: adminRingDriver). Creates an OPEN request and rings only that driver's phone.
 // Never throws: { ok, bookingId?, rung?, appOpen?, reason?, message? }.
 export async function adminRingDriver(data) {
   const functions = functionsByRole[activeRole];

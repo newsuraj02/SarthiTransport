@@ -15,12 +15,12 @@ ok("reference uses only the NEWEST 5 (older ones are ignored)", A.referenceFare(
 ok("fewer than 3 comparable trips = no reference", A.referenceFare([hist(2000, 1), hist(2200, 2)], cur) === null);
 ok("a different category / a round trip / a far-away pickup / a disputed / a cancelled trip does not count",
   A.referenceFare([hist(2000, 1), hist(2200, 2), hist(2400, 3, { listCategoryKg: 2500 }), hist(2400, 4, { returnTrip: true }), hist(2400, 5, { pickupLat: 18.9 }), hist(2400, 6, { fareDispute: { by: "driver" } }), hist(2400, 7, { status: "Cancelled" })], cur) === null);
-ok("flag: more than 40% above / below the typical fare; inside = none; without 3 trips the hidden system fare is the yardstick",
+ok("flag: more than 40% above / below the typical fare; inside = none; without 3 trips the ESTIMATE midpoint is the yardstick",
   A.fareFlag(3600, { avg: 2500, count: 5 }, 1100).flag === "high" && A.fareFlag(1400, { avg: 2500, count: 5 }, 1100).flag === "low" && A.fareFlag(2600, { avg: 2500, count: 5 }, 1100).flag === null
-  && A.fareFlag(3450, null, 1100).flag === "high" && A.fareFlag(3450, null, 1100).basis === "system" && A.fareFlag(3450, null, null).flag === null);
-const B = { fareFlow: "agree", status: "Ongoing", customerMobile: "9000000001", driverMobile: "9000000002", systemFare: 1100, fare: null, ...P, listCategoryKg: 1200 };
+  && A.fareFlag(3450, null, 1100).flag === "high" && A.fareFlag(3450, null, 1100).basis === "estimate" && A.fareFlag(3450, null, null).flag === null);
+const B = { fareFlow: "agree", status: "Ongoing", customerMobile: "9000000001", driverMobile: "9000000002", estimate: { mid: 1100 }, fare: null, ...P, listCategoryKg: 1200 };
 const plan = (o) => A.planSetFare({ booking: B, callerPhone: "+919000000002", fare: 3000, reference: null, now: 5, ...o });
-ok("the DRIVER can enter the fare: fare set, entered by driver, flagged high vs the hidden system fare", plan().ok && plan().update.fare === 3000 && plan().by === "driver" && plan().update.fareEnteredBy === "driver" && plan().update.fareFlag === "high" && plan().update.fareAgreedAt === 5);
+ok("the DRIVER can enter the fare: fare set, entered by driver, flagged high vs the estimate midpoint", plan().ok && plan().update.fare === 3000 && plan().by === "driver" && plan().update.fareEnteredBy === "driver" && plan().update.fareFlag === "high" && plan().update.fareAgreedAt === 5);
 ok("the CUSTOMER can enter the fare too", plan({ callerPhone: "+919000000001" }).by === "customer");
 ok("a stranger cannot", plan({ callerPhone: "+919111111111" }).reason === "not_participant");
 ok("not before a driver accepted / not a non-agree booking / bad fare", plan({ booking: { ...B, status: "AwaitingDriver", driverMobile: null }, callerPhone: "+919000000001" }).reason === "no_driver_yet" && plan({ booking: { ...B, fareFlow: undefined } }).reason === "not_agreed_fare_booking" && plan({ fare: "x" }).reason === "bad_fare" && plan({ fare: 0 }).reason === "bad_fare");

@@ -1,8 +1,6 @@
 // BIDDING (owner 2026-12-15) -- the small pure rules the screens share; the server side is functions/bidding.js. See docs/SYSTEM_CONTRACTS.md N101.
-// A customer's booking made while bidding is ON carries `bidding: true` (plus `fareFlow: "agree"`, no fare, the hidden `systemFare`). Drivers send a fare (a bid), the customer picks one, the server
-// assigns that driver and fixes the fare in the same write. Bidding is PERMANENT (owner 2026-12-15: no on / off switch); it only needs the agreed-fare mode, because the picked bid writes the agreed fare.
-import { agreedFareModeOn } from "./agreedFareRules.js";
-export function biddingModeOn() { return agreedFareModeOn(); }
+// A customer's booking made while bidding is ON carries `bidding: true` (plus `fareFlow: "agree"`, no fare). Drivers send a fare (a bid), the customer picks one, the server
+// assigns that driver and fixes the fare in the same write. Bidding is PERMANENT (owner 2026-12-15: no on / off switch; the old agreed-fare switch was deleted 2026-12-29), because the picked bid writes the agreed fare.
 // A load that is being bid on (not an ordinary accept-first load, not an Admin ring, not an assigned trip).
 export const isBidLoad = (b) => !!b && b.bidding === true && b.status === "AwaitingDriver" && !b.driverMobile;
 // A request Admin sent to ONE driver / ONE transporter vehicle (owner 2026-12-16) belongs to that person only: another driver never sees it in his list (the server also refuses his bid).

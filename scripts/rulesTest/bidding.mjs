@@ -13,7 +13,7 @@ const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !=
 const check = async (name, fn, expectOk, seed) => { await env.clearFirestore(); await env.withSecurityRulesDisabled(async (c) => { const db = c.firestore(); await setDoc(doc(db, "settings", "main"), { agreedFareMode: true }); if (seed) await seed(db); }); let ok; try { await fn(); ok = true; } catch (e) { ok = false; } results.push([ok === expectOk ? "PASS" : "FAIL", name]); };
 const cust = (m = "8000000001") => env.authenticatedContext("c" + m, { email: `${m}@customer.apnatransport.local` }).firestore();
 const drv = (m = "9000000001") => env.authenticatedContext("d" + m, { email: `${m}@driver.apnatransport.local` }).firestore();
-const newBooking = { customerMobile: "8000000001", status: "AwaitingDriver", pickup: "A", drop: "B", fare: null, systemFare: 2000, fareFlow: "agree", bidding: true, bids: [] };
+const newBooking = { customerMobile: "8000000001", status: "AwaitingDriver", pickup: "A", drop: "B", fare: null, fareFlow: "agree", bidding: true, bids: [] };
 const seedLoad = (extra = {}) => async (db) => setDoc(doc(db, "bookings", "B1"), clean({ ...newBooking, ...extra }));
 // --- create
 await check("customer creates a bidding / agreed-fare booking", () => setDoc(doc(cust(), "bookings", "B1"), newBooking), true);

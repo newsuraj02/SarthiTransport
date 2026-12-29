@@ -17,11 +17,11 @@ const L = (lang, en, hi, mr) => (lang === "en" ? en : lang === "mr" ? mr : hi);
 // ESTIMATE FARE RANGE (owner 2026-12-29, contract N142). An ESTIMATE only -- never a fixed / final / guaranteed fare (no such wording anywhere): drivers send their own fares and the customer chooses.
 // <EstimateRange> is the customer's box (review screen before Send, and the waiting screen); the driver's version lives inside <BidBox>. `estimate` = { low, mid, high, ... } (booking.estimate, or the live one before booking).
 const ESTIMATE_TAG_STYLE = { within: { bg: "#E8F7EE", fg: "#0B7A3B" }, below: { bg: "#E6F0FF", fg: "#0052CC" }, above: { bg: "#FFF1E0", fg: "#B45309" } };
-export function EstimateRange({ estimate, lang, compact = false }) {
+export function EstimateRange({ estimate, lang, compact = false, roundTrip = false }) {
   if (!estimate || !Number.isFinite(Number(estimate.low)) || !Number.isFinite(Number(estimate.high))) return null;
   return (
     <div data-estimate-range className="rounded-xl text-center" style={{ background: "#FFF8E1", border: `1.5px solid ${C.marigoldDeep}`, padding: compact ? "6px 10px" : "10px 12px" }}>
-      <div className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{L(lang, "Expected fare range", "अनुमानित भाड़ा रेंज", "अपेक्षित भाडे रेंज")}</div>
+      <div className="text-[11px] font-bold" style={{ color: C.inkSoft }}>{L(lang, "Expected fare range", "अनुमानित भाड़ा रेंज", "अपेक्षित भाडे रेंज")}{roundTrip ? L(lang, " · Round trip (both ways)", " · राउंड ट्रिप (आना-जाना)", " · राउंड ट्रिप (जाणे-येणे)") : ""}</div>
       <div data-estimate-amount className={compact ? "text-lg font-black" : "text-2xl font-black"} style={{ color: C.ink }}>{fmt(estimate.low)} – {fmt(estimate.high)}</div>
       <div className="text-[11px] font-semibold" style={{ color: C.inkSoft }}>{L(lang, "Estimate only. Drivers will send their own fares and you choose.", "सिर्फ़ अंदाज़ा। ड्राइवर अपना भाड़ा भेजेंगे, चुनाव आपका।", "फक्त अंदाज. ड्रायव्हर स्वतःचे भाडे पाठवतील, निवड तुमची.")}</div>
     </div>

@@ -22,9 +22,8 @@ export const BLOCKS = {
     "CURRENT_BID_RADIUS_KM", "ADVANCE_BID_RADIUS_KM", "VEHICLE_HEADROOM_KG", "NEARBY_DRIVER_RADIUS_KM", "NEARBY_DRIVER_STALE_MS",
     "APP_OPEN_BEAT_MS",
     // fares
-    "DEFAULT_FARE_TIERS", "DIESEL_BASELINE_PRICE_PER_LITRE", "DIESEL_MILEAGE_BY_TIER_MAX_KG", "calculateFare", "priceOutstation", "priceCorrectionFactor",
-    "findFareTier", "getAdminRouteOverride", "findExactAdminRoute", "getRouteScaleRatio", "resolveFareForCapacity", "resolveFareForTier",
-    "applyDieselToSavedRates", "enforceMonotonicFares", "findFareOutliers", "interpolateOutlierFare", "zoneFor", "routeMatchRadiusKm", "ROUTE_MATCH_RADIUS_KM",
+    // (the fare FORMULA was deleted 2026-12-29, N143: only the price-free weight ladder + zones stay tracked)
+    "DEFAULT_FARE_TIERS", "findFareTier", "zoneFor",
     // trip money / return load
     "KM_PER_DAY", "haltPerDayFor", "includedDays", "daysUsed", "haltOf", "buildBill", "isReturnLoadFor", "markReturnModePatch", "RETURN_RULES", "RETURN_HOURS",
     // booking input rules

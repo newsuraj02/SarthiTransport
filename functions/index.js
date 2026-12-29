@@ -213,7 +213,7 @@ const { buildFleetConversion } = require("./fleetConvert");
 const { lookupMobileRoles } = require("./roleLock");
 const { planOtpSignIn, isClientPinSignup } = require("./phoneSignup");
 const { planRoleSwitch, plainSnapshot } = require("./roleSwitch");
-const { validateAdminBookingInput, driverBlockReason, fleetBlockReason, buildAdminBookingDoc, buildAdminRingDoc } = require("./adminBooking");
+const { validateAdminBookingInput, driverBlockReason, fleetBlockReason, buildAdminRingDoc } = require("./adminBooking");
 const MSG91_AUTH_KEY = defineSecret("MSG91_AUTH_KEY");
 const MSG91_WHATSAPP_NUMBER = defineSecret("MSG91_WHATSAPP_NUMBER");
 const MSG91_DIRECT_REQUEST_TEMPLATE = defineSecret("MSG91_DIRECT_REQUEST_TEMPLATE");
@@ -1905,91 +1905,7 @@ exports.adminDeleteAllRides = onCall({ region: "asia-south1", timeoutSeconds: 54
   }
 });
 
-// ADMIN BOOKS ON BEHALF OF A CUSTOMER (owner 2026-11-12): Admin phones a driver; if the driver agrees, Admin presses Book. The trip is created ALREADY ASSIGNED to that
-// driver (status Ongoing, driver + vehicle filled in, pickup OTP made -- what the driver's own Accept would produce), so nobody else is rung and the ring code is not
-// involved at all. The customer pays the driver directly (`paymentBy: "customer"`); nothing is charged to Admin. Decisions live in functions/adminBooking.js.
-// Written with the Admin SDK, so firestore.rules need no change (a customer / driver session still cannot create a booking for someone else).
-// AGREED FARE mode on the server (same rule as the apps, src/agreedFareRules.js): ON unless settings/main.agreedFareMode is explicitly false; a failed read counts as ON (the safe side: no fare is shown).
-async function agreedFareModeOnServer() {
-  try { const s = await db.collection("settings").doc("main").get(); return !(s.exists && s.data().agreedFareMode === false); }
-  catch (e) { console.error("[agreedFareMode] read failed:", e.message); return true; }
-}
-exports.adminBookForCustomer = onCall({ region: "asia-south1" }, async (request) => {
-  if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
-  const checked = validateAdminBookingInput(request.data);
-  if (!checked.ok) return { ok: false, reason: checked.reason, message: checked.message };
-  const v = checked.v;
-  try {
-    // One role per number (contract N11): a number that is a Driver (and not also a Customer) cannot be booked as a customer.
-    const [isCustomer, isDriver] = await Promise.all([mobileHasRoleAccount(v.customerMobile, "customer"), mobileHasRoleAccount(v.customerMobile, "driver")]);
-    if (isDriver && !isCustomer) return { ok: false, reason: "number_is_driver", message: "That number belongs to a Driver, so it cannot be booked as a customer." };
-  } catch (e) {
-    console.error("[adminBookForCustomer] role lookup failed:", e.message);
-    return { ok: false, reason: "lookup_failed", message: "Could not check the number -- try again." };
-  }
-
-  // WHO takes the trip: a single driver (his own phone), or ONE VEHICLE of a transporter (owner 2026-11-12) -- then the trip is the OWNER's account, the vehicle's driver (no app) gets it on WhatsApp.
-  let driver = null, fleet = null, conflict = false, block = null;
-  if (v.fleetVehicleId) {
-    const [vSnap, pSnap] = await Promise.all([db.collection("fleetVehicles").doc(v.fleetVehicleId).get(), db.collection("fleetVehiclePrivate").doc(v.fleetVehicleId).get()]);
-    const vehicle = vSnap.exists ? vSnap.data() : null, priv = pSnap.exists ? pSnap.data() : null;
-    const ownerSnap = vehicle && vehicle.ownerMobile ? await db.collection("drivers").doc(vehicle.ownerMobile).get() : null;
-    const owner = ownerSnap && ownerSnap.exists ? ownerSnap.data() : null;
-    if (vehicle && owner) {
-      const ongoing = (await db.collection("bookings").where("fleetVehicleId", "==", v.fleetVehicleId).where("status", "==", "Ongoing").get()).docs.map((d) => d.data());
-      conflict = hasLoadConflict({ scheduledFor: v.scheduledFor }, ongoing, notificationLockHours(Number(vehicle.capacityKg) || 0));
-    }
-    block = fleetBlockReason(vehicle, priv, owner, conflict);
-    if (!block && [vehicle.ownerMobile, fleetCleanMobile(priv.driverMobile)].includes(v.customerMobile)) block = "same_number";
-    if (!block) {
-      driver = owner;
-      fleet = { vehicleId: v.fleetVehicleId, vehicleName: vehicle.vehicleName || "fleet", ownerMobile: vehicle.ownerMobile, ownerName: owner.name || "", driverName: String(priv.driverName).trim(), driverMobile: fleetCleanMobile(priv.driverMobile), vehicleNumber: priv.vehicleNumber || null };
-    }
-  } else {
-    const driverSnap = await db.collection("drivers").doc(v.driverMobile).get();
-    driver = driverSnap.exists ? driverSnap.data() : null;
-    if (driver) {
-      const ongoing = (await db.collection("bookings").where("driverMobile", "==", v.driverMobile).where("status", "==", "Ongoing").get()).docs.map((d) => d.data());
-      conflict = hasLoadConflict({ scheduledFor: v.scheduledFor }, ongoing, notificationLockHours(Number(driver.vehicleSpec?.capacityKg) || 0));
-    }
-    block = driverBlockReason(driver, conflict);
-  }
-  if (block) return { ok: false, reason: block, message: "That " + (v.fleetVehicleId ? "vehicle" : "driver") + " cannot take this trip (" + block.replace(/^(driver|vehicle)_/, "").replace(/_/g, " ") + ")." };
-
-  const stamp = FieldValue.serverTimestamp();
-  const agree = await agreedFareModeOnServer();
-  const doc = buildAdminBookingDoc(v, driver, stamp, fleet, agree);
-  let bookingId = null;
-  for (let attempt = 0; attempt < 6 && !bookingId; attempt++) {
-    const id = "TS-" + crypto.randomInt(10000, 100000);
-    try {
-      await db.collection("bookings").doc(id).create(doc);
-      bookingId = id;
-    } catch (e) {
-      if (e.code !== 6 && !/already exists/i.test(e.message || "")) throw e;
-    }
-  }
-  if (!bookingId) return { ok: false, reason: "id_clash", message: "Could not create the booking -- try again." };
-  // The pickup OTP, made here exactly as issuePickupOtp does when a driver accepts (that trigger only fires on an UPDATE to Ongoing, and this booking is created
-  // Ongoing). create() so it is issued once.
-  try {
-    await db.collection("bookingOtps").doc(bookingId).create({ otp: newPickupOtp(), customerMobile: v.customerMobile, createdAt: FieldValue.serverTimestamp() });
-  } catch (e) {
-    if (e.code !== 6 && !/already exists/i.test(e.message || "")) throw e;
-  }
-  // A transporter's driver has no app: send him the trip (pickup, drop, the customer's mobile, a private link for the OTP) on WhatsApp, the same message the owner's own Accept sends.
-  if (fleet) {
-    try {
-      const dispatch = await sendFleetDispatch(bookingId, { ...doc, id: bookingId });
-      return { ok: true, bookingId, fleet: true, dispatch: { sent: !!dispatch.sent, link: dispatch.link, text: dispatch.text, driverMobile: fleet.driverMobile } };
-    } catch (e) {
-      console.error("[adminBookForCustomer] fleet dispatch failed:", e.message);
-      return { ok: true, bookingId, fleet: true, dispatch: { sent: false, link: null, text: null, driverMobile: fleet.driverMobile } };
-    }
-  }
-  return { ok: true, bookingId };
-});
-
+// (The old `adminBookForCustomer` callable -- Admin assigns a trip at once -- was DELETED 2026-12-29 with the hidden fare formula it needed; nothing called it since 2026-12-16.)
 // ADMIN RINGS ONE DRIVER (owner 2026-11-27: "a Ring button ... which rings that particular driver"). Admin-only. Creates an OPEN request (AwaitingDriver) from the Book-for-a-customer
 // form and rings ONLY the chosen driver's phone (push + the live-watch backup, same order as the normal ring: ringTargets -> push -> alertedDriverMobiles); the driver accepts it
 // himself. The driver must satisfy the SAME rule that decides who sees / is rung for a load (evaluateNewLoadDriver: duty on, KYC approved, not blocked, free, the picked category,
@@ -2004,9 +1920,6 @@ exports.adminRingDriver = onCall({ region: "asia-south1", timeoutSeconds: 60 }, 
   if (!checked.ok) return { ok: false, reason: checked.reason, message: checked.message };
   const v = checked.v;
   if (!v.fleetVehicleId && !v.driverMobile) return { ok: false, reason: "driver_mobile", message: "Choose a driver to ring." };
-  // BIDDING IS THE ONLY FORMAT (owner 2026-12-16): a picked bid writes the agreed fare, so the agreed-fare mode must be on.
-  const agree = await agreedFareModeOnServer();
-  if (!agree) return { ok: false, reason: "bidding_off", message: "Bidding needs the Agreed fare mode (Admin -> Saved Routes). It is OFF, so nobody can be sent this request." };
   try {
     const [isCustomer, isDriver] = await Promise.all([mobileHasRoleAccount(v.customerMobile, "customer"), mobileHasRoleAccount(v.customerMobile, "driver")]);
     if (isDriver && !isCustomer) return { ok: false, reason: "number_is_driver", message: "That number belongs to a Driver, so it cannot be booked as a customer." };
@@ -2043,7 +1956,7 @@ exports.adminRingDriver = onCall({ region: "asia-south1", timeoutSeconds: 60 }, 
   if (!driver.fcmToken) return { ok: false, reason: "no_push_token", message: "This phone has no push token (the app was not opened since install, or he logged out), so it cannot ring. Call him instead." };
 
   const stamp = FieldValue.serverTimestamp();
-  const doc = buildAdminRingDoc(v, stamp, agree, ring);
+  const doc = buildAdminRingDoc(v, stamp, ring);
   // Would the driver's own app list this load, and would the normal ring pick him? One rule for both (tripLock.js). The app-open test is done separately below.
   const mine = [...ongoing];
   const verdict = evaluateNewLoadDriver(driver, { ...doc, createdAt: null, pendingDriverName: null }, { mine, hasLoadConflict, notificationLockHours, haversineKm, isAppOpen: () => false, fleetVehicles: fleetVehicle ? [fleetVehicle] : [], fleetMine: () => fleetOngoing });

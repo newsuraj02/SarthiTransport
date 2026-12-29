@@ -1,4 +1,3 @@
-import { fareEstimateNote } from "./fareNote.js";
 import { bidFlowNote } from "./fareNote.js";
 import { SUPPORT_WHATSAPP, supportWhatsappUrl } from "./supportWhatsapp.js";
 import React, { useState, useEffect, useLayoutEffect, useRef, useId, useMemo, useCallback, useSyncExternalStore, Suspense, lazy } from "react";
@@ -49,14 +48,12 @@ import { VEHICLE_CHOICE_SAVED, resolveVehicleChoice, savedVehicleChoice, keepSav
 import { signOut } from "firebase/auth";
 import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessage, prepareOtp, OTP_RESEND_SECONDS } from "./phoneOtp.js";
 // AGREED FARE (owner 2026-12-12, contract N87): fares are hidden, the customer / driver enter the fare agreed on a call, then the OTP opens.
-import { applyAgreedFareMode, agreedFareModeOn, agreeFareNeeded } from "./agreedFareRules.js";
+import { agreeFareNeeded } from "./agreedFareRules.js";
 import { AgreeFare } from "./AgreeFare.jsx";
-import { biddingModeOn, isBidLoad, myBidFor, isAdminRingBidForOther } from "./biddingRules.js";
+import { isBidLoad, myBidFor, isAdminRingBidForOther } from "./biddingRules.js";
 import { BidBox, BidWaiting, BidLostToast, BidsPanel, EstimateRange } from "./BidUI.jsx";
 import { setLiveEstimateRates, liveEstimate } from "./estimateFare.js"; // ESTIMATE FARE RANGE (owner 2026-12-29, N142)
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
-import { RATE_TOOLS_ACTIVE } from "./rateTools.js";
-const NO_SAVED_RATES = []; // stable empty list handed to every fare consumer while the rate tools are in the background
 import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, sendTestRing, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress } from "./firebaseClient";
 import { registerPlugin, Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
@@ -300,12 +297,12 @@ function advanceDayLabel(offset, lang) {
 export const EN_LABELS = {
   fleet: "Live Dashboard", drivers: "Drivers", settings: "Settings",
   finance: "Finance", notify: "Notify", customers: "Customers",
-  bookings: "Bookings", rates: RATE_TOOLS_ACTIVE ? "Rates & Diesel" : "Saved Routes", changelog: "Change Log",
+  bookings: "Bookings", rates: "Saved Routes", changelog: "Change Log",
 };
 export const MR_LABELS = {
   fleet: "लाइव्ह डॅशबोर्ड", drivers: "ड्रायव्हर", settings: "सेटिंग्स",
   finance: "फायनान्स", notify: "सूचना पाठवा", customers: "कस्टमर",
-  bookings: "बुकिंग्स", rates: RATE_TOOLS_ACTIVE ? "रेट्स व डिझेल" : "सेव्ह केलेले रूट्स", changelog: "चेंज लॉग",
+  bookings: "बुकिंग्स", rates: "सेव्ह केलेले रूट्स", changelog: "चेंज लॉग",
 };
 
 // Default business-expense categories for Admin's Expenses tab — admin can
@@ -1079,76 +1076,41 @@ const BROADCAST_NO_DRIVER_TIMEOUT_SEC = 180;
 // real routed distance from Google's Distance Matrix API.
 const ROAD_DISTANCE_FACTOR = 1.35;
 
-// Fixed, calculated fare — the 24-vehicle master rate list and calculation
-// rules from the "सारथी — एडमिन रेट कैलकुलेटर" developer guide's SECOND
-// (A-to-Z) revision, taken over exactly as specified there, not re-derived.
-// This replaces the first revision's numbers and formula wholesale (the
-// first revision is now explicitly invalid per the guide's own step 0 --
-// "पुराना रेट और पुराना कोड पूरा हटाएँ... दोनों साथ नहीं रखने हैं").
-//
-// Every one of the 24 vehicles (light/medium AND heavy alike) now uses the
-// exact same uniform two-mode formula -- there is no longer a separate
-// "heavy just does km×rate" case:
-//   - inside city: innerFix + max(0, km-3) × innerPer (the fixed amount
-//     already covers the first 3km)
-//   - outside city: max(km × outerPer, outerMin, c30-guard) + toll, where
-//     c30-guard is this SAME vehicle's own inside-city fare at exactly 30km
-//     (innerFix + 27×innerPer) -- without it, a trip just past the 30km
-//     zone boundary could come out CHEAPER than the same trip at 30km
-//     flat, which the guide calls out explicitly as something that must
-//     never happen (section 5A).
-// Toll (tollPerKm × km) is added on top of the outside-city fare only --
-// never inside the city, never built into the per-km rate itself -- see
-// TOLL_PER_KM below.
-//
-// `heavy` is now purely a DISPLAY grouping flag (which colored header a
-// vehicle sits under in the full-screen picker, and which group is
-// re-sorted by rate instead of weight) -- see AdminRateCalculator's picker,
-// not this formula.
-//
-// Ordered ascending by maxKg (required for findFareTier's threshold search
-// below) — NOT the guide's own picker display order, which groups the
-// heavy category by rate instead of weight.
+// VEHICLE TIERS (owner 2026-12-29: the hidden fare formula was DELETED -- the ONLY price in the app is the estimate range, src/estimateFare.js).
+// This list no longer carries any price. It is only the weight ladder the rest of the app still reads: which tier a vehicle / booking belongs to
+// (findFareTier), the category -> tier mapping (categoryTopTier), halting / notice lookups keyed by maxKg. `heavy` is a display grouping flag.
+// Ordered ascending by maxKg (required for findFareTier's threshold search).
 export const FARE_TIER_MAX_KG_UNCAPPED = 999999;
 const DEFAULT_FARE_TIERS = [
-  { maxKg: 500, label: "3-व्हीलर लोडिंग ऑटो (Ape / ई-लोडर)", weightLabel: "500 kg", heavy: false, innerFix: 200, innerPer: 18, outerMin: 250, outerPer: 16, tollPerKm: 0 },
-  { maxKg: 750, label: "टाटा ऐस गोल्ड / Ape XL", weightLabel: "750 kg", heavy: false, innerFix: 240, innerPer: 21, outerMin: 350, outerPer: 20, tollPerKm: 1.5 },
-  { maxKg: 800, label: "मारुति सुपर कैरी / ऐस डीज़ल", weightLabel: "800 kg", heavy: false, innerFix: 250, innerPer: 22, outerMin: 380, outerPer: 21, tollPerKm: 1.5 },
-  { maxKg: 900, label: "महिंद्रा जीतो / ऐस HT", weightLabel: "900 kg", heavy: false, innerFix: 270, innerPer: 23, outerMin: 420, outerPer: 22, tollPerKm: 1.5 },
-  { maxKg: 1000, label: "छोटा हाथी / टाटा ऐस", weightLabel: "1 टन", heavy: false, innerFix: 300, innerPer: 24, outerMin: 450, outerPer: 23, tollPerKm: 1.5 },
-  { maxKg: 1200, label: "बोलेरो पिकअप 1.2T / इंट्रा V30", weightLabel: "1.2 टन", heavy: false, innerFix: 370, innerPer: 26, outerMin: 550, outerPer: 24, tollPerKm: 1.5 },
-  { maxKg: 1250, label: "सुपर ऐस / दोस्त", weightLabel: "1.25 टन", heavy: false, innerFix: 390, innerPer: 28, outerMin: 600, outerPer: 25, tollPerKm: 1.5 },
-  { maxKg: 1500, label: "पिकअप 8 फीट / बोलेरो पिकअप", weightLabel: "1.5 टन", heavy: false, innerFix: 480, innerPer: 33, outerMin: 800, outerPer: 27, tollPerKm: 1.5 },
+  { maxKg: 500, label: "3-व्हीलर लोडिंग ऑटो (Ape / ई-लोडर)", weightLabel: "500 kg", heavy: false },
+  { maxKg: 750, label: "टाटा ऐस गोल्ड / Ape XL", weightLabel: "750 kg", heavy: false },
+  { maxKg: 800, label: "मारुति सुपर कैरी / ऐस डीज़ल", weightLabel: "800 kg", heavy: false },
+  { maxKg: 900, label: "महिंद्रा जीतो / ऐस HT", weightLabel: "900 kg", heavy: false },
+  { maxKg: 1000, label: "छोटा हाथी / टाटा ऐस", weightLabel: "1 टन", heavy: false },
+  { maxKg: 1200, label: "बोलेरो पिकअप 1.2T / इंट्रा V30", weightLabel: "1.2 टन", heavy: false },
+  { maxKg: 1250, label: "सुपर ऐस / दोस्त", weightLabel: "1.25 टन", heavy: false },
+  { maxKg: 1500, label: "पिकअप 8 फीट / बोलेरो पिकअप", weightLabel: "1.5 टन", heavy: false },
   // 1700 kg (owner 2026-11-10, "go with C"): its OWN tier so "Pickup 8ft" (1700) is priced apart from "Pickup 9ft" (2000); every number sits 40 % of the way from the 1500 kg tier to the 2000 kg tier.
-  { maxKg: 1700, label: "पिकअप 8 फीट (1.7 टन)", weightLabel: "1.7 टन", heavy: false, innerFix: 544, innerPer: 33, outerMin: 880, outerPer: 28, tollPerKm: 1.5 },
-  { maxKg: 2000, label: "बड़ा दोस्त / इंट्रा V50 (9.5 फीट)", weightLabel: "2 टन", heavy: false, innerFix: 640, innerPer: 34, outerMin: 1000, outerPer: 30, tollPerKm: 1.5 },
-  { maxKg: 2500, label: "टाटा 407 (10 फीट)", weightLabel: "2.5 टन", heavy: false, innerFix: 780, innerPer: 37, outerMin: 1300, outerPer: 31, tollPerKm: 1.5 },
-  { maxKg: 3500, label: "14 फीट आयशर ट्रक", weightLabel: "3.5 टन", heavy: false, innerFix: 1100, innerPer: 44, outerMin: 1800, outerPer: 32, tollPerKm: 1.5 },
+  { maxKg: 1700, label: "पिकअप 8 फीट (1.7 टन)", weightLabel: "1.7 टन", heavy: false },
+  { maxKg: 2000, label: "बड़ा दोस्त / इंट्रा V50 (9.5 फीट)", weightLabel: "2 टन", heavy: false },
+  { maxKg: 2500, label: "टाटा 407 (10 फीट)", weightLabel: "2.5 टन", heavy: false },
+  { maxKg: 3500, label: "14 फीट आयशर ट्रक", weightLabel: "3.5 टन", heavy: false },
   // 4000 kg (owner 2026-11-10): its OWN tier so the "14ft truck · 4000 kg" category is priced at 4000 kg, not at the 5000 kg tier; one third of the way from the 3500 kg tier to the 5000 kg tier.
-  { maxKg: 4000, label: "14 फीट आयशर ट्रक (4 टन)", weightLabel: "4 टन", heavy: false, innerFix: 1330, innerPer: 47, outerMin: 2130, outerPer: 33, tollPerKm: 2 },
-  // innerFix/innerPer/outerMin/outerPer/tollPerKm for 5000-12000 and
-  // 18000/21000 were adjusted from their original guide-sourced values to
-  // remove "heavier vehicle is cheaper than a lighter one" reversals that
-  // existed in the raw market-sourced data (open-body trucks/SXL/MXL
-  // pricing vs. containers and plain multi-axle trucks around them) --
-  // via isotonic regression (least-squares monotonic fit) across all 24
-  // tiers, so each adjustment moved only as far as the surrounding tiers
-  // required, not snapped fully to either end. Verified zero fare-order
-  // violations across every distance 1-1200km, both zones, every tier pair.
-  { maxKg: 5000, label: "17 फीट आयशर ट्रक", weightLabel: "5 टन", heavy: false, innerFix: 1800, innerPer: 52, outerMin: 2800, outerPer: 34, tollPerKm: 2.5 },
-  { maxKg: 7000, label: "19 फीट ओपन ट्रक (आयशर)", weightLabel: "7 टन", heavy: true, innerFix: 2700, innerPer: 52, outerMin: 4100, outerPer: 38, tollPerKm: 3 },
-  { maxKg: 7500, label: "20 फीट कंटेनर (बंद बॉडी)", weightLabel: "7 टन", heavy: true, innerFix: 2700, innerPer: 52, outerMin: 4100, outerPer: 38, tollPerKm: 3 },
-  { maxKg: 9000, label: "6-चक्का ट्रक (17.5 फीट ओपन)", weightLabel: "9 टन", heavy: true, innerFix: 3050, innerPer: 53, outerMin: 4530, outerPer: 40, tollPerKm: 3 },
-  { maxKg: 9500, label: "32 फीट SXL कंटेनर (बड़ा डिब्बा, हल्का माल)", weightLabel: "8 टन", heavy: true, innerFix: 3050, innerPer: 53, outerMin: 4530, outerPer: 40, tollPerKm: 3 },
-  { maxKg: 10000, label: "22 फीट ट्रक / कंटेनर", weightLabel: "10 टन", heavy: true, innerFix: 3050, innerPer: 53, outerMin: 4530, outerPer: 40, tollPerKm: 3 },
-  { maxKg: 12000, label: "24 फीट ट्रक / कंटेनर", weightLabel: "12 टन", heavy: true, innerFix: 3200, innerPer: 55, outerMin: 4720, outerPer: 41, tollPerKm: 3.3 }, // owner 2026-12-17: its OWN numbers, one third of the way from the 10000 kg tier to the 16000 kg tier (it used to copy the 10000 kg tier, so 6 wheeler and 22ft truck quoted one fare)
-  { maxKg: 16000, label: "10-चक्का ट्रक (टॉरस)", weightLabel: "16 टन", heavy: true, innerFix: 3500, innerPer: 58, outerMin: 5100, outerPer: 44, tollPerKm: 4 },
-  { maxKg: 18000, label: "32 फीट MXL कंटेनर (मल्टी-एक्सेल)", weightLabel: "18 टन", heavy: true, innerFix: 4750, innerPer: 73, outerMin: 6800, outerPer: 56, tollPerKm: 5.5 },
-  { maxKg: 21000, label: "12-चक्का ट्रक", weightLabel: "21 टन", heavy: true, innerFix: 4750, innerPer: 73, outerMin: 6800, outerPer: 56, tollPerKm: 5.5 },
+  { maxKg: 4000, label: "14 फीट आयशर ट्रक (4 टन)", weightLabel: "4 टन", heavy: false },
+  { maxKg: 5000, label: "17 फीट आयशर ट्रक", weightLabel: "5 टन", heavy: false },
+  { maxKg: 7000, label: "19 फीट ओपन ट्रक (आयशर)", weightLabel: "7 टन", heavy: true },
+  { maxKg: 7500, label: "20 फीट कंटेनर (बंद बॉडी)", weightLabel: "7 टन", heavy: true },
+  { maxKg: 9000, label: "6-चक्का ट्रक (17.5 फीट ओपन)", weightLabel: "9 टन", heavy: true },
+  { maxKg: 9500, label: "32 फीट SXL कंटेनर (बड़ा डिब्बा, हल्का माल)", weightLabel: "8 टन", heavy: true },
+  { maxKg: 10000, label: "22 फीट ट्रक / कंटेनर", weightLabel: "10 टन", heavy: true },
+  { maxKg: 12000, label: "24 फीट ट्रक / कंटेनर", weightLabel: "12 टन", heavy: true }, // owner 2026-12-17: its OWN numbers, one third of the way from the 10000 kg tier to the 16000 kg tier (it used to copy the 10000 kg tier, so 6 wheeler and 22ft truck quoted one fare)
+  { maxKg: 16000, label: "10-चक्का ट्रक (टॉरस)", weightLabel: "16 टन", heavy: true },
+  { maxKg: 18000, label: "32 फीट MXL कंटेनर (मल्टी-एक्सेल)", weightLabel: "18 टन", heavy: true },
+  { maxKg: 21000, label: "12-चक्का ट्रक", weightLabel: "21 टन", heavy: true },
   // 25000 kg (owner 2026-11-10: "same price for 20000 kg and 25000 kg ... make a bit of difference"): it used to share the 18000 / 21000 kg outstation numbers, so the 20 ton container and the 12/14 wheeler quoted the same fare from about 30 km on; now ~7-8 % above the 21000 kg tier and still below the 30000 kg tier.
-  { maxKg: 25000, label: "14-चक्का ट्रक", weightLabel: "25 टन", heavy: true, innerFix: 5200, innerPer: 76, outerMin: 7400, outerPer: 60, tollPerKm: 5.5 },
-  { maxKg: 30000, label: "16-चक्का / 40 फीट ट्रेलर", weightLabel: "30 टन", heavy: true, innerFix: 6000, innerPer: 84, outerMin: 8300, outerPer: 64, tollPerKm: 6 },
-  { maxKg: FARE_TIER_MAX_KG_UNCAPPED, label: "मल्टी-एक्सेल ट्रेलर (ODC, भारी मशीनें)", weightLabel: "35+ टन", heavy: true, innerFix: 8000, innerPer: 111, outerMin: 11000, outerPer: 85, tollPerKm: 7 },
+  { maxKg: 25000, label: "14-चक्का ट्रक", weightLabel: "25 टन", heavy: true },
+  { maxKg: 30000, label: "16-चक्का / 40 फीट ट्रेलर", weightLabel: "30 टन", heavy: true },
+  { maxKg: FARE_TIER_MAX_KG_UNCAPPED, label: "मल्टी-एक्सेल ट्रेलर (ODC, भारी मशीनें)", weightLabel: "35+ टन", heavy: true },
 ];
 
 // Inside-city vs outside-city detection (section 5A) -- NOT a simple
@@ -1312,256 +1274,6 @@ function isDriverBroadcastEligible(d, b, vehicleTypes, bookings, fareTiers, lang
   return true;
 }
 
-// The guide's own `auto()` (section 5/5A/5B) — `zone` ("in"|"out") should
-// come from zoneFor() wherever a caller has real pickup/drop coordinates;
-// this only falls back to a plain CITY_KM distance cutoff when `zone`
-// isn't given at all (e.g. findFareOutliers/interpolateOutlierFare below,
-// which only ever have a tier+distance pair to judge a ratio from, not
-// real coordinates). `returnPct` (0-100) is the guide's post-floor
-// return-load discount (section 7) — applied after everything else,
-// including the toll, never before it.
-// The price-per-litre DEFAULT_FARE_TIERS' innerFix/innerPer/outerMin/outerPer
-// numbers already assume (owner confirmed, 2026-10-23: today's real price).
-// calculateFare's own diesel adjustment below is a DELTA from this baseline —
-// at exactly this price, the adjustment is zero and every fare is exactly
-// what the table alone says; it only moves once the live price diverges
-// from here. Changing this constant later would retroactively reprice
-// every quote, not just future diesel moves — only touch it if the table
-// itself gets re-tuned around a new reference price.
-export const DIESEL_BASELINE_PRICE_PER_LITRE = 98;
-// km/litre reference mileage per vehicle tier (admin-reviewed figures) —
-// NOT the tier's actual perKmRate (that already bakes in driver earnings +
-// margin on top of fuel); this only sizes how many rupees a 1₹/litre
-// diesel move is worth per km for THIS tier, since a heavier vehicle burns
-// more fuel per km than a tempo. Shared by calculateFare's live formula
-// adjustment below and AdminRatesDiesel's "Save Diesel Rate" bulk nudge of
-// already-saved adminRouteFares entries (AdminPanel.jsx) — one table, kept
-// in one place, so the two mechanisms can never quietly drift apart.
-export const DIESEL_MILEAGE_BY_TIER_MAX_KG = {
-  500: 18, 750: 16.5, 800: 16, 900: 15.2, 1000: 14.5, 1200: 13, 1250: 12.5,
-  1500: 11, 1700: 10.5, 2000: 9.8, 2500: 9, 3500: 7.2, 4000: 6.8, 5000: 6, 7000: 5.4, 7500: 5.2,
-  9000: 4.8, 9500: 4.6, 10000: 4.5, 12000: 4.2, 16000: 3.8, 18000: 3.6,
-  21000: 3.4, 25000: 3.2, 30000: 3,
-  [FARE_TIER_MAX_KG_UNCAPPED]: 2.8,
-};
-// Price Corrector (in-city) -- a competitive-pricing multiplier on top of
-// the plain in-city master formula, owner request 2026-10-23: "keep
-// everything 5% lower than Porter." PRICE_CORRECTOR_ANCHORS holds the real
-// market data points this is built from: Porter's own published rate
-// (full/undiscounted price -- a visible promo discount isn't their real
-// sustained rate) × 0.95, at 13km, the one in-city distance a real Porter
-// quote exists for. `factor` is that target divided by what the plain
-// formula alone already said for that exact tier at 13km, so applying the
-// factor at ANY distance reproduces the target exactly at 13km while
-// preserving the in-city formula's own existing shape elsewhere.
-//
-// Only 7 of our 24 tiers have a real Porter data point. priceCorrectionFactor
-// interpolates the factor LINEARLY BY CAPACITY between the two nearest
-// known tiers for everything in between (same technique as
-// interpolateOutlierFare) -- owner's own framing: "if the vehicle weight
-// increase, price must increase too but the price tiers in between must
-// not cross the one which we got from the Porter rate for the next tier."
-// A tier past every known anchor holds flat at the heaviest anchor's own
-// factor rather than extrapolating further with no data to extrapolate
-// from.
-const PRICE_CORRECTOR_ANCHORS = [
-  { maxKg: 500, factor: (506 * 0.95) / 380 },
-  { maxKg: 750, factor: (601 * 0.95) / 450 },
-  { maxKg: 1200, factor: (756 * 0.95) / 630 },
-  { maxKg: 2000, factor: (906 * 0.95) / 980 },
-  { maxKg: 2500, factor: (2039 * 0.95) / 1150 },
-  { maxKg: 3500, factor: (2383 * 0.95) / 1540 },
-  { maxKg: 5000, factor: (2832 * 0.95) / 2320 },
-];
-export function priceCorrectionFactor(tierMaxKg) {
-  const anchors = PRICE_CORRECTOR_ANCHORS;
-  if (tierMaxKg <= anchors[0].maxKg) return anchors[0].factor;
-  if (tierMaxKg >= anchors[anchors.length - 1].maxKg) return anchors[anchors.length - 1].factor;
-  for (let i = 0; i < anchors.length - 1; i++) {
-    const a = anchors[i], b = anchors[i + 1];
-    if (tierMaxKg >= a.maxKg && tierMaxKg <= b.maxKg) {
-      const frac = (tierMaxKg - a.maxKg) / (b.maxKg - a.maxKg);
-      return a.factor + (b.factor - a.factor) * frac;
-    }
-  }
-  return 1;
-}
-
-// Price Corrector (outstation) -- v3, owner request 2026-10-23: "changes
-// the prices according to the porter graph increase across all the
-// tiers," including tiers above 5000kg where no Porter data exists at
-// all. v2 fit one straight line per tier from 2 Porter points (113km,
-// 199km); this replaces it with a genuine PIECEWISE curve built from
-// every real Porter point collected per tier (40km-743km, up to 6 points
-// each), so the shape actually follows Porter's real growth instead of a
-// single straight-line approximation of it.
-//
-// PORTER_OUTSTATION_RAW: every real data point collected this session, by
-// tier, sorted by km. 6 tiers have 2+ points (enough for their own
-// piecewise curve); 2500kg has only 1 (40km) -- not enough to fit a line,
-// so it's treated as an interpolation target between 2000kg and 3500kg
-// instead (see priceOutstation below), same as every untested tier.
-//
-// Two real traps already hit and fixed while building this -- both stay
-// fixed here:
-// 1. Never extrapolate a tier's own long-haul segment slope BACKWARD past
-//    its lowest real point down to short distances -- that's exactly what
-//    produced a 137% overshoot at 40km earlier (a fixed+perKm line fit
-//    from 113-199km data has no business being evaluated at 40km). 500kg
-//    and 3500kg have no real 40km point of their own; SHORT_DISTANCE_DONOR
-//    below borrows the real short-distance shape from the nearest tier
-//    that DOES have 40km coverage (750kg, 5000kg respectively), scaled by
-//    the old base formula's ratio, instead of extrapolating backward.
-// 2. Porter's own data isn't internally consistent across tiers -- at
-//    537km/743km their 750kg quote is actually HIGHER than their 1200kg
-//    quote for the same trip (confirmed at both distances, not a
-//    transcription error -- genuine volatility in Porter's own long-range
-//    pricing). Owner's standing rule: a bigger-capacity tier must never
-//    show cheaper than a smaller one, at ANY distance. priceOutstation
-//    enforces this as a running max over every tier up to and including
-//    the requested one, evaluated fresh at the actual km each time --
-//    not a one-time clamp on a fixed anchor table -- so it holds
-//    regardless of where in Porter's own (sometimes inconsistent) data
-//    the inconsistency shows up. The direct, unavoidable consequence:
-//    1200kg and 2000kg sometimes get pulled UP above their OWN real
-//    Porter quote at long range, to stay above 750kg's inflated one -- a
-//    known, accepted trade-off of the monotonicity rule, not a bug.
-const PORTER_OUTSTATION_RAW = {
-  500: [[113, 3581], [199, 4363], [362, 5065], [537, 6164], [743, 7396]],
-  750: [[40, 1297], [113, 4129], [199, 5173], [362, 7435], [537, 14195], [743, 24179]],
-  1200: [[40, 1589], [113, 4867], [199, 6130], [362, 8463], [537, 13343], [743, 17575]],
-  2000: [[40, 1743], [113, 5387], [199, 6768], [362, 9416], [537, 15530], [743, 20174]],
-  3500: [[113, 6767], [199, 8437], [362, 12251], [537, 21149], [743, 35650]],
-  5000: [[40, 4439], [113, 6510], [199, 9264], [362, 15285], [537, 21103], [743, 24343]],
-};
-const OUTSTATION_ANCHOR_TIER_KGS = [500, 750, 1200, 2000, 3500, 5000]; // ascending
-const SHORT_DISTANCE_DONOR_KG = { 500: 750, 3500: 5000 };
-const OUTSTATION_CORRECTION = 0.95;
-const OUTSTATION_ANCHOR_CURVES = Object.fromEntries(
-  OUTSTATION_ANCHOR_TIER_KGS.map((kg) => [kg, PORTER_OUTSTATION_RAW[kg].map(([km, p]) => [km, p * OUTSTATION_CORRECTION])])
-);
-// Old (pre-corrector) outstation formula -- no longer used for live
-// pricing, kept only as a relative-sizing reference for tiers with zero
-// Porter data (the short-distance donor scaling above, and every tier
-// above 5000kg below), since it's already tuned to be sensibly monotonic
-// across all 24 tiers (see DEFAULT_FARE_TIERS' own isotonic-regression
-// note).
-function oldBaseOutstationFormula(tierMaxKg, km) {
-  const t = findFareTier(tierMaxKg, DEFAULT_FARE_TIERS);
-  const c30 = t.innerFix + 27 * t.innerPer;
-  return Math.max(km * t.outerPer, t.outerMin, c30) + km * t.tollPerKm;
-}
-// One anchor tier's own piecewise curve, NOT yet clamped against sibling
-// tiers -- interpolates between its own real points, extrapolates past
-// its last real point using that final segment's own slope (a forward
-// extrapolation past 743km, the longest real data available, is a much
-// smaller leap than extrapolating backward below 40km was).
-function evalOutstationAnchorCurve(tierMaxKg, km) {
-  const pts = OUTSTATION_ANCHOR_CURVES[tierMaxKg];
-  if (km < pts[0][0]) {
-    const donorKg = SHORT_DISTANCE_DONOR_KG[tierMaxKg];
-    if (donorKg != null) {
-      const ratio = oldBaseOutstationFormula(tierMaxKg, km) / oldBaseOutstationFormula(donorKg, km);
-      return evalOutstationAnchorCurve(donorKg, km) * ratio;
-    }
-    const [km1, p1] = pts[0], [km2, p2] = pts[1];
-    return Math.max(0, p1 + ((p2 - p1) / (km2 - km1)) * (km - km1));
-  }
-  if (km >= pts[pts.length - 1][0]) {
-    const [km1, p1] = pts[pts.length - 2], [km2, p2] = pts[pts.length - 1];
-    return p2 + ((p2 - p1) / (km2 - km1)) * (km - km2);
-  }
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [km1, p1] = pts[i], [km2, p2] = pts[i + 1];
-    if (km >= km1 && km <= km2) return p1 + (p2 - p1) * ((km - km1) / (km2 - km1));
-  }
-  return pts[pts.length - 1][1];
-}
-// Raw (not yet clamped against siblings) value for ANY tier, anchored,
-// interpolated between two anchors by capacity (same technique as
-// interpolateOutlierFare, now applied per-km instead of to one factor),
-// or -- for every tier above the heaviest anchor (5000kg), where zero
-// Porter data exists at any distance -- scaled from the 5000kg anchor's
-// own real curve by the old base formula's ratio, so a 12000kg or 30000kg
-// trip still follows Porter's real observed shape, just sized up using
-// the formula's own already-tuned relative tier sizing.
-function rawOutstationValue(tierMaxKg, km) {
-  if (OUTSTATION_ANCHOR_TIER_KGS.includes(tierMaxKg)) return evalOutstationAnchorCurve(tierMaxKg, km);
-  const topAnchorKg = OUTSTATION_ANCHOR_TIER_KGS[OUTSTATION_ANCHOR_TIER_KGS.length - 1];
-  if (tierMaxKg > topAnchorKg) {
-    const ratio = oldBaseOutstationFormula(tierMaxKg, km) / oldBaseOutstationFormula(topAnchorKg, km);
-    return evalOutstationAnchorCurve(topAnchorKg, km) * ratio;
-  }
-  let belowKg = null, aboveKg = null;
-  for (const kg of OUTSTATION_ANCHOR_TIER_KGS) {
-    if (kg <= tierMaxKg) belowKg = kg;
-    if (kg >= tierMaxKg && aboveKg === null) aboveKg = kg;
-  }
-  if (belowKg === null) return evalOutstationAnchorCurve(aboveKg, km);
-  if (aboveKg === null || belowKg === aboveKg) return evalOutstationAnchorCurve(belowKg, km);
-  const frac = (tierMaxKg - belowKg) / (aboveKg - belowKg);
-  return evalOutstationAnchorCurve(belowKg, km) * (1 - frac) + evalOutstationAnchorCurve(aboveKg, km) * frac;
-}
-// Public entry point -- running max over every tier up to and including
-// tierMaxKg, so a bigger vehicle can never price below a smaller one at
-// this km, no matter where in the underlying (sometimes inconsistent)
-// Porter data the inconsistency comes from. tiers is assumed sorted
-// ascending by maxKg (true of DEFAULT_FARE_TIERS and any admin-edited copy
-// of it, same assumption the rest of this formula already makes).
-function priceOutstation(tierMaxKg, km, tiers) {
-  let best = -Infinity;
-  for (const t of tiers) {
-    if (t.maxKg > tierMaxKg) break;
-    best = Math.max(best, rawOutstationValue(t.maxKg, km));
-  }
-  return best;
-}
-// MARKET RATE CHANGE (owner 2026-11-05, "Market rate change button as shown in the demo"): ONE admin-set percentage (settings/main.marketAdjustPct, -50 .. +100, steps of 5)
-// that moves the SYSTEM (formula) rate of EVERY vehicle at once -- fixed and per-km together -- when diesel / the market moves. 0 (the default, and what a settings doc without
-// the field means) changes nothing at all. It scales the formula result BEFORE the live-diesel term and the return discount, so diesel stays separate. Admin-SAVED route rates MOVE
-// WITH IT TOO (owner 2026-11-10, applyMarketToSavedRates: each stores the % it was saved at; derived tiers follow because their ratio divides by the same formula). Kept as module state (set once at the
-// App root from the settings, like the other app-wide rules) so the ~30 calculateFare callers need no new argument.
-export const MARKET_ADJUST_MIN_PCT = -50;
-export const MARKET_ADJUST_MAX_PCT = 100;
-export const MARKET_ADJUST_STEP_PCT = 5;
-export function clampMarketAdjustPct(v) {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return 0;
-  return Math.min(MARKET_ADJUST_MAX_PCT, Math.max(MARKET_ADJUST_MIN_PCT, Math.round(n)));
-}
-let currentMarketAdjustPct = 0;
-export function applyMarketAdjustPct(v) { currentMarketAdjustPct = clampMarketAdjustPct(v); }
-export function marketAdjustFactor() { return 1 + currentMarketAdjustPct / 100; }
-// `dieselPricePerLitre`: the live price (Admin's Rates & Diesel tab,
-// settings/main.dieselPricePerLitre) — null (the default, every existing
-// caller that doesn't know/care about live fuel price) means "no
-// adjustment," so this stays exactly backward compatible. Owner request
-// (2026-10-23): diesel must move every quote computed by this formula, not
-// just previously-saved Admin route overrides (see the bulk nudge in
-// AdminRatesDiesel, which this intentionally mirrors — same mileage
-// table, same perKmDelta×km shape — so a route that gets manually saved
-// right after a diesel change lands on the same number the live formula
-// would already have quoted it).
-export function calculateFare(capacityKg, distanceKm, tiers = DEFAULT_FARE_TIERS, zone = null, returnPct = 0, dieselPricePerLitre = null) {
-  const tier = findFareTier(capacityKg, tiers);
-  const km = distanceKm || 0;
-  const effectiveZone = zone || (km > CITY_KM ? "out" : "in");
-  let total;
-  if (effectiveZone === "out") {
-    total = priceOutstation(tier.maxKg, km, tiers);
-  } else {
-    total = tier.innerFix + Math.max(0, km - 3) * tier.innerPer;
-    total *= priceCorrectionFactor(tier.maxKg);
-  }
-  total *= marketAdjustFactor(); // Market rate change (Admin): the formula rate of every vehicle, before diesel and the return discount
-  if (dieselPricePerLitre != null) {
-    const mileage = DIESEL_MILEAGE_BY_TIER_MAX_KG[tier.maxKg] ?? DIESEL_MILEAGE_BY_TIER_MAX_KG[FARE_TIER_MAX_KG_UNCAPPED];
-    total += km * ((dieselPricePerLitre - DIESEL_BASELINE_PRICE_PER_LITRE) / mileage);
-  }
-  if (returnPct > 0) total = total * (1 - returnPct / 100);
-  return Math.round(total);
-}
-
 // ---- Return Load: a driver's vehicle is recognized as "empty, heading
 // home" right after finishing a trip, and gets a discounted fare (and the
 // customer too, if that specific driver accepts) on any new load that
@@ -1701,377 +1413,6 @@ export function buildBill({ fare, isReturn = false, returnPct = 0, haltingCharge
   };
 }
 
-// Flags a fare that's wildly out of line with its OWN sibling tiers on the
-// same route -- not a fixed rupee/percentage threshold, since a real fare
-// legitimately varies a lot by distance and vehicle size. Instead compares
-// each entry's ratio to what the plain distance formula alone would say
-// (calculateFare) against the MEDIAN of that same ratio across every other
-// tier sharing this route -- a real admin override is usually a fairly
-// consistent multiple of the formula (drivers/admin price routes at a
-// discount or premium to the generic rate, but roughly consistently), so
-// one tier sitting at 2x+ or 0.5x- that consistent multiple is almost
-// certainly a data-entry mistake (a stray digit, a mixed-up route), not a
-// genuine pricing decision. Needs at least 3 entries total (2 "others" to
-// judge against) -- can't call anything an outlier against a group of one.
-// `entries`: [{ id, tierMaxKg, totalFare, estimatedKm }]: works equally for
-// raw adminRouteFares docs (Admin's Saved Routes flag) and for a
-// CustomerBooking vehicle-picker's live per-tier fares (the interpolation
-// fix), each entry's own estimatedKm/distance used for its own ratio.
-const FARE_OUTLIER_RATIO_MULTIPLE = 1.8;
-export function findFareOutliers(entries, tiers = DEFAULT_FARE_TIERS, dieselPricePerLitre = null) {
-  const valid = (entries || []).filter((e) => e.totalFare > 0 && e.estimatedKm > 0);
-  if (valid.length < 3) return new Set();
-  const withRatio = valid.map((e) => ({ ...e, ratio: e.totalFare / Math.max(1, calculateFare(e.tierMaxKg, e.estimatedKm, tiers, null, 0, dieselPricePerLitre)) }));
-  const outliers = new Set();
-  withRatio.forEach((e) => {
-    const others = withRatio.filter((o) => o.id !== e.id).map((o) => o.ratio).sort((a, b) => a - b);
-    const mid = Math.floor(others.length / 2);
-    const median = others.length % 2 === 0 ? (others[mid - 1] + others[mid]) / 2 : others[mid];
-    if (median <= 0) return;
-    if (e.ratio > median * FARE_OUTLIER_RATIO_MULTIPLE || e.ratio < median / FARE_OUTLIER_RATIO_MULTIPLE) outliers.add(e.id);
-  });
-  return outliers;
-}
-
-// Customer-facing repair for a flagged outlier (see findFareOutliers) --
-// interpolates between the nearest non-outlier tiers by capacity instead of
-// showing the raw broken number. Never touches the underlying saved
-// adminRouteFares document -- this is display-only, so the bad entry still
-// shows up for Admin to actually fix (see the Saved Routes warning flag).
-// `sorted` must already exclude `entry` and be ascending by tierMaxKg.
-export function interpolateOutlierFare(entry, sorted, distanceKm, tiers = DEFAULT_FARE_TIERS, dieselPricePerLitre = null) {
-  const below = [...sorted].reverse().find((x) => x.tierMaxKg < entry.tierMaxKg);
-  const above = sorted.find((x) => x.tierMaxKg > entry.tierMaxKg);
-  if (below && above) {
-    const frac = (entry.tierMaxKg - below.tierMaxKg) / (above.tierMaxKg - below.tierMaxKg);
-    return Math.round(below.fare + (above.fare - below.fare) * frac);
-  }
-  // Only one side available -- scale proportionally to it rather than
-  // interpolate (nothing to interpolate between), still far closer to
-  // reality than the raw broken value.
-  if (below) return Math.round(below.fare * (entry.tierMaxKg / below.tierMaxKg));
-  if (above) return Math.round(above.fare * (entry.tierMaxKg / above.tierMaxKg));
-  // No usable sibling at all -- fall back to the plain formula.
-  return calculateFare(entry.tierMaxKg, distanceKm, tiers, null, 0, dieselPricePerLitre);
-}
-
-// Real-world report (2026-10-23): a 2000kg vehicle showed cheaper than a
-// 1500kg one on the same route/distance -- two independently-set admin
-// rates (or formula results) for different tiers on the same route have no
-// built-in relationship to each other, so nothing before this stopped a
-// bigger-capacity tier from landing below a smaller one. findFareOutliers
-// above only catches a tier whose rate is wildly off from its OWN sibling
-// tiers' ratio-to-formula trend -- it doesn't check capacity ordering at
-// all, so two individually "reasonable-looking" rates can still be
-// non-monotonic against each other. This is a last pass, after outlier
-// correction, directly enforcing the one rule that should never break: a
-// bigger vehicle never costs less than a smaller one for the same trip.
-// Walks tiers ascending by capacity and clamps each one's fare up to at
-// least the running max seen so far -- never lowers a fare, only raises a
-// too-cheap bigger tier to match. `entries`: [{ tier: { maxKg }, fare }].
-export function enforceMonotonicFares(entries) {
-  const tierKgsAscending = [...new Set((entries || []).map((e) => e.tier.maxKg))].sort((a, b) => a - b);
-  const clampedFareByTierKg = {};
-  let runningMax = 0;
-  for (const tierKg of tierKgsAscending) {
-    const tierFare = entries.find((e) => e.tier.maxKg === tierKg)?.fare || 0;
-    runningMax = Math.max(runningMax, tierFare);
-    clampedFareByTierKg[tierKg] = runningMax;
-  }
-  return entries.map((e) => ({ ...e, fare: clampedFareByTierKg[e.tier.maxKg] }));
-}
-
-// Route fares are matched by loose substring containment rather than exact
-// equality: a driver typing "Kolhapur" into Set Fare should match a
-// customer's fully resolved pickup address like "MG Road, Kolhapur,
-// Maharashtra" without either of them having to type the exact same string.
-export function normalizeRouteText(s) {
-  return (s || "").trim().toLowerCase().replace(/\s+/g, " ");
-}
-function routeTextsMatch(a, b) {
-  if (!a || !b) return false;
-  return a.includes(b) || b.includes(a);
-}
-// Google's autocomplete/geocoder returns place names in whatever script the
-// requesting device's locale prefers — the same real-world spot can come
-// back as "Talegaon Chowk, Chakan" on one phone and "चाकण चौक, तळेगाव रोड"
-// on another. Plain substring text matching (routeTextsMatch) can never
-// bridge that, so two entries for the identical real route look completely
-// unrelated whenever the driver's and customer's devices returned
-// different scripts. Matching by real GPS coordinates instead sidesteps
-// language entirely — same place, same lat/lng, regardless of what text
-// came back with it.
-// Set Fare's Pickup/Drop fields are restricted to city/town-level entries
-// only (see LocationField's citiesOnly prop) — a driver enters "Pune", not
-// a specific street in Pune — so this radius needs to cover a typical
-// Indian city's metro extent, not just GPS/geocoding noise around one
-// exact point. A customer's real pickup/drop can be anywhere within that
-// city and still correctly count as the same route.
-const ROUTE_MATCH_RADIUS_KM = 25;
-// A long inter-district haul (e.g. Chakan to a village near Bhamer, 300+
-// km) doesn't have the same well-defined "metro extent" a city does — a
-// driver and a customer independently typing/geocoding "roughly the same"
-// rural pickup or drop can legitimately land more than 25km apart, which
-// otherwise silently drops a real driver-submitted route quote and falls
-// back to the generic formula. So the allowed radius grows with the
-// route's own overall length: still exactly ROUTE_MATCH_RADIUS_KM for a
-// same-city trip, up to 60km for a long haul, capped so two genuinely
-// different nearby corridors still don't blend together.
-export function routeMatchRadiusKm(routeKm) {
-  if (routeKm == null) return ROUTE_MATCH_RADIUS_KM;
-  return Math.min(60, Math.max(ROUTE_MATCH_RADIUS_KM, routeKm * 0.15));
-}
-export function locationsNear(lat1, lng1, lat2, lng2, radiusKm = ROUTE_MATCH_RADIUS_KM) {
-  return haversineKm(lat1, lng1, lat2, lng2) <= radiusKm;
-}
-// Averages every driver-submitted "Set Fare" quote (see SetFareForm) for
-// this same pickup/drop route — real market rates other drivers are
-// actually charging for a specific, well-known route (e.g. Pune-Kolhapur)
-// often don't track a flat per-km formula the way in-city trips do, so this
-// takes priority over calculateFare whenever at least one driver has quoted
-// this route. Matches by coordinates when both sides have them (see
-// locationsNear above); falls back to routeTextsMatch only for older
-// entries saved before coordinates were captured, or if geocoding hasn't
-// resolved yet. Returns null when nobody has quoted this route.
-// tierMaxKg (optional) restricts the average to drivers whose OWN vehicle
-// capacity falls in the same bracket as the load actually being priced —
-// without it, a 500kg mini-truck's quote and a 12,000kg truck's quote for
-// the "same route" would get blended into one meaningless number. Older
-// entries saved before capacityKg/tierMaxKg were captured on the doc (see
-// SetFareForm) don't have a tierMaxKg at all — those stay eligible for any
-// bracket's average rather than being silently dropped, so existing driver
-// data doesn't just vanish the moment this shipped.
-function getRouteAverageFare(pickup, drop, routeFares, pickupLat, pickupLng, dropLat, dropLng, tierMaxKg) {
-  const p = normalizeRouteText(pickup), d = normalizeRouteText(drop);
-  if (!p || !d || !Array.isArray(routeFares) || routeFares.length === 0) return null;
-  const routeKm = pickupLat != null && dropLat != null ? haversineKm(pickupLat, pickupLng, dropLat, dropLng) : null;
-  const radiusKm = routeMatchRadiusKm(routeKm);
-  const matches = routeFares.filter((r) => {
-    if (tierMaxKg != null && r.tierMaxKg != null && r.tierMaxKg !== tierMaxKg) return false;
-    const pickupOk = pickupLat != null && r.pickupLat != null
-      ? locationsNear(pickupLat, pickupLng, r.pickupLat, r.pickupLng, radiusKm)
-      : routeTextsMatch(r.pickupKey, p);
-    const dropOk = dropLat != null && r.dropLat != null
-      ? locationsNear(dropLat, dropLng, r.dropLat, r.dropLng, radiusKm)
-      : routeTextsMatch(r.dropKey, d);
-    return pickupOk && dropOk;
-  });
-  if (matches.length === 0) return null;
-  const avgFare = Math.round(matches.reduce((sum, r) => sum + (Number(r.totalFare) || 0), 0) / matches.length);
-  return { avgFare, count: matches.length };
-}
-// Admin's own route-specific override (see AdminRateCalculator) — set
-// deliberately by Admin for one route AND one capacity tier AND one zone
-// (inside/outside city) AND one return-load state at a time (the guide's
-// own route identity: "पिकअप + ड्रॉप + ज़ोन + रिटर्न", section 6/8), and
-// takes final say over everything else once it exists. Matches by the same
-// coordinate radius as driver routes (locationsNear); if more than one
-// override somehow matches (two overlapping entries within 25km), the
-// most recently saved one wins, since these are meant to be one
-// authoritative decision, not something to average together.
-//
-// distanceKm (the actual customer's own routed pickup->drop distance, not
-// just whatever this override's own saved estimatedKm was) is optional
-// only so every existing caller before this param existed keeps working —
-// when it's given and comes out longer than this override's own
-// estimatedKm, the excess is charged at the override's own `per` rate on
-// top of its flat totalFare, instead of always charging exactly totalFare
-// regardless of how much farther this specific trip actually turns out
-// to be.
-export function getAdminRouteOverride(pickup, drop, capacityKg, adminRouteFares, pickupLat, pickupLng, dropLat, dropLng, tiers, distanceKm, zone = null, isReturn = false) {
-  if (!Array.isArray(adminRouteFares) || adminRouteFares.length === 0) return null;
-  const p = normalizeRouteText(pickup), d = normalizeRouteText(drop);
-  if (!p || !d) return null;
-  const tier = findFareTier(capacityKg, tiers);
-  const routeKm = pickupLat != null && dropLat != null ? haversineKm(pickupLat, pickupLng, dropLat, dropLng) : null;
-  const radiusKm = routeMatchRadiusKm(routeKm);
-  const effectiveZone = zone || zoneFor(pickupLat, pickupLng, dropLat, dropLng, routeKm);
-  const matches = adminRouteFares.filter((r) => {
-    if (r.tierMaxKg !== tier.maxKg) return false;
-    if ((r.zone || "in") !== effectiveZone) return false;
-    if (!!r.isReturn !== !!isReturn) return false;
-    const pickupOk = pickupLat != null && r.pickupLat != null
-      ? locationsNear(pickupLat, pickupLng, r.pickupLat, r.pickupLng, radiusKm)
-      : routeTextsMatch(r.pickupKey, p);
-    const dropOk = dropLat != null && r.dropLat != null
-      ? locationsNear(dropLat, dropLng, r.dropLat, r.dropLng, radiusKm)
-      : routeTextsMatch(r.dropKey, d);
-    return pickupOk && dropOk;
-  });
-  if (matches.length === 0) return null;
-  matches.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  const best = matches[0];
-  const base = Number(best.totalFare) || 0;
-  if (distanceKm != null && best.estimatedKm != null && best.per != null && distanceKm > best.estimatedKm) {
-    return Math.round(base + (distanceKm - best.estimatedKm) * Number(best.per));
-  }
-  return base;
-}
-// The guide's `findRoute()` (section 6/8) — same matching rules as
-// getAdminRouteOverride, but keyed to an EXACT tierMaxKg (not resolved
-// from a capacity number) and returning the whole saved doc rather than
-// just a computed fare, for AdminRateCalculator's own prefill/"already
-// live" UI (it needs the doc's own fix/per/totalFare/id, not a number).
-export function findExactAdminRoute(pickup, drop, tierMaxKg, zone, isReturn, adminRouteFares, pickupLat, pickupLng, dropLat, dropLng) {
-  if (!Array.isArray(adminRouteFares) || adminRouteFares.length === 0) return null;
-  const p = normalizeRouteText(pickup), d = normalizeRouteText(drop);
-  if (!p || !d) return null;
-  const routeKm = pickupLat != null && dropLat != null ? haversineKm(pickupLat, pickupLng, dropLat, dropLng) : null;
-  const radiusKm = routeMatchRadiusKm(routeKm);
-  const matches = adminRouteFares.filter((r) => {
-    if (r.tierMaxKg !== tierMaxKg) return false;
-    if ((r.zone || "in") !== zone) return false;
-    if (!!r.isReturn !== !!isReturn) return false;
-    const pickupOk = pickupLat != null && r.pickupLat != null
-      ? locationsNear(pickupLat, pickupLng, r.pickupLat, r.pickupLng, radiusKm)
-      : routeTextsMatch(r.pickupKey, p);
-    const dropOk = dropLat != null && r.dropLat != null
-      ? locationsNear(dropLat, dropLng, r.dropLat, r.dropLng, radiusKm)
-      : routeTextsMatch(r.dropKey, d);
-    return pickupOk && dropOk;
-  });
-  if (matches.length === 0) return null;
-  matches.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  return matches[0];
-}
-// The guide's `routeScale()` (section 8) — the middle layer between an
-// exact Admin override for THIS tier and the plain master formula: if
-// Admin has set a rate for at least one OTHER tier on this exact same
-// route+zone+return-state, every sibling tier's rate scales by the same
-// average ratio (Admin's rate ÷ what the master formula alone would say
-// for that tier+route), instead of silently falling all the way back to
-// an unscaled formula number the moment the exact tier Admin priced isn't
-// the one being quoted. Scaling the already-computed total fare by this
-// ratio is mathematically identical to the guide's own method of scaling
-// fix/per independently then recomputing (every mode here is linear in
-// fix and per), so this returns the ratio alone — multiply it onto
-// calculateFare's own result at the call site.
-// Coordinates (optional, last four args) are matched FIRST, exactly like getAdminRouteOverride / findExactAdminRoute: the same
-// real place comes back as different TEXT in Hindi/English/Marathi, so a text-only match silently lost Admin's derived rate for
-// the customer (owner 2026-11-02: Admin calculator ₹6,941 vs customer one-way ≈₹8,964 on the same route). Text stays the fallback.
-export function getRouteScaleRatio(pickup, drop, zone, isReturn, adminRouteFares, tiers, pickupLat = null, pickupLng = null, dropLat = null, dropLng = null, dieselPricePerLitre = null) {
-  if (!Array.isArray(adminRouteFares) || adminRouteFares.length === 0) return null;
-  const p = normalizeRouteText(pickup), d = normalizeRouteText(drop);
-  if (!p || !d) return null;
-  const routeKm = pickupLat != null && dropLat != null ? haversineKm(pickupLat, pickupLng, dropLat, dropLng) : null;
-  const radiusKm = routeMatchRadiusKm(routeKm);
-  const matches = adminRouteFares.filter((r) => {
-    if ((r.zone || "in") !== zone || !!r.isReturn !== !!isReturn) return false;
-    const pickupOk = pickupLat != null && r.pickupLat != null
-      ? locationsNear(pickupLat, pickupLng, r.pickupLat, r.pickupLng, radiusKm)
-      : routeTextsMatch(r.pickupKey, p);
-    const dropOk = dropLat != null && r.dropLat != null
-      ? locationsNear(dropLat, dropLng, r.dropLat, r.dropLng, radiusKm)
-      : routeTextsMatch(r.dropKey, d);
-    return pickupOk && dropOk;
-  });
-  if (matches.length === 0) return null;
-  const ratios = matches
-    .map((r) => {
-      // Diesel is part of the denominator too (owner 2026-11-02): a saved rate already carries the diesel price it was set/nudged
-      // at, and the formula it is later multiplied onto carries the LIVE price -- both sides must see the same diesel or a diesel
-      // change is counted twice (or not at all) in the scaled fare.
-      const formulaFare = calculateFare(r.tierMaxKg, r.estimatedKm, tiers, r.zone || "in", 0, dieselPricePerLitre);
-      return formulaFare > 0 ? (Number(r.totalFare) || 0) / formulaFare : null;
-    })
-    .filter((x) => x != null);
-  return ratios.length ? ratios.reduce((a, b) => a + b, 0) / ratios.length : null;
-}
-// ---- saved rates follow diesel (start) ----
-// Saved Admin rates FOLLOW the live diesel price on their own (owner 2026-11-02, "make saved rates follow diesel automatically"):
-// the stored totalFare is the price at the diesel the rate was saved at (`dieselAtSave`); every quote adds
-// km x (live - that price) / tier mileage on top, exactly like calculateFare does for formula fares. A rate saved before this
-// existed has no stamp: it stands at `legacyBase` (settings/main.ratesDieselBase, written the first time Admin changes the diesel
-// price after this shipped; until then it is the live price, so nothing moves on deploy). Applied once at the root, so every
-// screen (customer quote, booking, Admin lists/calculator) reads the same effective totalFare.
-export function applyDieselToSavedRates(rates, live, legacyBase) {
-  if (!Array.isArray(rates) || live == null) return rates;
-  return rates.map((r) => {
-    const base = r.dieselAtSave != null ? Number(r.dieselAtSave) : (legacyBase != null ? Number(legacyBase) : live);
-    const km = Number(r.estimatedKm) || 0;
-    if (!(km > 0) || !Number.isFinite(base) || base === live) return r;
-    const mileage = DIESEL_MILEAGE_BY_TIER_MAX_KG[r.tierMaxKg] ?? DIESEL_MILEAGE_BY_TIER_MAX_KG[FARE_TIER_MAX_KG_UNCAPPED];
-    return { ...r, totalFare: Math.max(1, Math.round((Number(r.totalFare) || 0) + km * (live - base) / mileage)) };
-  });
-}
-// SAVED RATES FOLLOW THE MARKET RATE CHANGE TOO (owner 2026-11-10: "move saved rates according to the market rate changes too"): each saved rate stores the market % it was
-// saved at (`marketAtSave`); every quote scales its stored fare (and its per-km extension) by factor(live %) / factor(saved %). A rate with no stamp stands at `legacyBasePct`
-// (settings/main.ratesMarketBase, written once with the first market change after this shipped; until then = the live %, so NOTHING moves on deploy). Applied BEFORE the diesel
-// term (the market change scales the formula, diesel is added after it), so the Admin calculator, the customer list and the booking read one number.
-export function applyMarketToSavedRates(rates, livePct, legacyBasePct) {
-  if (!Array.isArray(rates)) return rates;
-  const live = 1 + clampMarketAdjustPct(livePct ?? 0) / 100;
-  return rates.map((r) => {
-    const basePct = r.marketAtSave != null ? Number(r.marketAtSave) : (legacyBasePct != null ? Number(legacyBasePct) : clampMarketAdjustPct(livePct ?? 0));
-    if (!Number.isFinite(basePct)) return r;
-    const factor = live / (1 + clampMarketAdjustPct(basePct) / 100);
-    if (Math.abs(factor - 1) < 1e-9) return r;
-    return { ...r, totalFare: Math.max(1, Math.round((Number(r.totalFare) || 0) * factor)), ...(r.per != null ? { per: Number(r.per) * factor } : {}) };
-  });
-}
-// ---- saved rates follow diesel (end) ----
-// Single entry point every booking-fare display/write goes through, so the
-// driver-picker list and the actual booking write always agree on the same
-// number for the same trip. Three layers, in the guide's own priority
-// order (section 8): (क) Admin's exact override for THIS tier+route+zone+
-// return-state (getAdminRouteOverride) → (ख) the averaged scale ratio from
-// Admin's overrides on OTHER tiers of this same route (getRouteScaleRatio)
-// applied to the master formula → (ग) the plain master formula alone. A
-// driver-quote-averaging layer (getRouteAverageFare) used to sit in this
-// chain but individual drivers' numbers turned out wildly inconsistent for
-// the same route+bracket, which customers saw as arbitrary and Admin
-// couldn't easily audit — Set Fare (SetFareForm) still exists for drivers
-// to log what they're charging, and Admin's Driver Entries still shows it
-// (now compared against this same resolved rate via judge()), but it has
-// zero effect on what a customer is actually quoted.
-function resolveFareForCapacity(capacityKg, pickup, drop, distanceKm, tiers, pickupLat, pickupLng, dropLat, dropLng, adminRouteFares, zone = null, isReturn = false, dieselPricePerLitre = null) {
-  const effectiveZone = zone || zoneFor(pickupLat, pickupLng, dropLat, dropLng, distanceKm);
-  const adminOverride = getAdminRouteOverride(pickup, drop, capacityKg, adminRouteFares, pickupLat, pickupLng, dropLat, dropLng, tiers, distanceKm, effectiveZone, isReturn);
-  if (adminOverride != null) return adminOverride;
-  const scaleRatio = getRouteScaleRatio(pickup, drop, effectiveZone, isReturn, adminRouteFares, tiers, pickupLat, pickupLng, dropLat, dropLng, dieselPricePerLitre);
-  const formulaFare = calculateFare(capacityKg, distanceKm, tiers, effectiveZone, 0, dieselPricePerLitre);
-  return scaleRatio != null ? Math.round(formulaFare * scaleRatio) : formulaFare;
-}
-// Same fare a real driver in this category would get (resolveFareForCapacity
-// with the tier's own maxKg as the capacity — findFareTier always resolves
-// that number back to this exact tier), for category-based dispatch
-// (requestByCategory) where the customer picks a vehicle category before
-// any specific driver is chosen, so there's no driver object yet to read a
-// capacityKg from.
-function resolveFareForTier(tierMaxKg, pickup, drop, distanceKm, tiers, pickupLat, pickupLng, dropLat, dropLng, adminRouteFares, dieselPricePerLitre = null) {
-  return resolveFareForCapacity(tierMaxKg, pickup, drop, distanceKm, tiers, pickupLat, pickupLng, dropLat, dropLng, adminRouteFares, null, false, dieselPricePerLitre);
-}
-// ONE FARE EVERYWHERE (owner 2026-11-05: "Admin rate calculator, customer vehicle list and driver must show the SAME price"). Everything that shows a route
-// fare -- the customer's vehicle list, the booking (and so the driver's load card) and the Admin Rate Calculator -- reads THIS table, so they cannot disagree:
-//   1. every vehicle tier's fare on the route = resolveFareForTier (Admin's saved rate -> scaled by Admin's other tiers -> the master formula, with the live
-//      diesel and the market-rate change already inside);
-//   2. a wildly-off saved rate is corrected, and a bigger vehicle is never cheaper than a smaller one -- over ALL tiers, never over "whoever is online", so the
-//      numbers do not change with the drivers on duty.
-// Returns { [tierMaxKg]: fare }.
-export function buildRouteFareTable({ tiers, pickup, drop, distance, pickupLat, pickupLng, dropLat, dropLng, adminRouteFares, dieselPricePerLitre = null }) {
-  const list = Array.isArray(tiers) && tiers.length > 0 ? tiers : DEFAULT_FARE_TIERS;
-  const raw = list.map((t) => ({ id: String(t.maxKg), tier: t, tierMaxKg: t.maxKg, fare: resolveFareForTier(t.maxKg, pickup, drop, distance, list, pickupLat, pickupLng, dropLat, dropLng, adminRouteFares, dieselPricePerLitre) }));
-  const outlierIds = findFareOutliers(raw.map((e) => ({ id: e.id, tierMaxKg: e.tierMaxKg, totalFare: e.fare, estimatedKm: distance })), list, dieselPricePerLitre);
-  const clean = raw.filter((e) => !outlierIds.has(e.id)).map((e) => ({ tierMaxKg: e.tierMaxKg, fare: e.fare })).sort((a, b) => a.tierMaxKg - b.tierMaxKg);
-  const corrected = outlierIds.size === 0 ? raw : raw.map((e) => (outlierIds.has(e.id) ? { ...e, fare: interpolateOutlierFare({ tierMaxKg: e.tierMaxKg }, clean, distance, list, dieselPricePerLitre) } : e));
-  const out = {};
-  enforceMonotonicFares(corrected).forEach((e) => { out[e.tierMaxKg] = e.fare; });
-  return out;
-}
-// The fare the customer's list shows for capacity category `categoryIndex` (CUSTOMER_LIST_CATEGORY_KG, the last index = "above 32000 kg"): the fare of the TOP
-// vehicle tier that category can hold -- a fixed rule, not "the dearest vehicle that happens to be online" -- so the category always costs the same on a route.
-// Returns { fare, tierMaxKg } (tierMaxKg = that top tier, the one the booking is stamped with).
-export function categoryRouteFare(categoryIndex, tiers, table) {
-  const list = Array.isArray(tiers) && tiers.length > 0 ? tiers : DEFAULT_FARE_TIERS;
-  const { lo, hi } = categoryTierBounds(categoryIndex, list);
-  let best = null;
-  for (const t of list) {
-    if (t.maxKg < lo || t.maxKg > hi) continue;
-    const fare = table[t.maxKg];
-    if (fare != null && (!best || fare > best.fare || (fare === best.fare && t.maxKg > best.tierMaxKg))) best = { fare, tierMaxKg: t.maxKg };
-  }
-  return best || { fare: table[hi] ?? 0, tierMaxKg: hi };
-}
 // The vehicle tiers (by maxKg) a capacity category can hold: from the tier of its lightest possible capacity up to the tier of its limit.
 function categoryTierBounds(categoryIndex, list) {
   const limits = CUSTOMER_LIST_CATEGORY_KG; // owner 2026-11-10: a category is priced at ITS OWN weight limit (the same formula, read at 700 / 1000 / 1700 / 2000 / 4000 / 10000 kg ...)
@@ -2110,26 +1451,6 @@ export function driverCategoryIndex(d) {
 // entries like "Pune"/"Kolhapur"), but sanitize defensively anyway.
 export function sanitizeForDocId(s) {
   return (s || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || "x";
-}
-
-// Turns a failed adminRouteFares write into something Admin can actually
-// act on. "permission-denied" specifically means the Firestore security
-// rule for this collection isn't live yet (it has to be deployed by hand
-// from a real machine -- see firestore.rules) -- surfacing that distinctly
-// matters because otherwise Save Rate looks like it just does nothing,
-// with no way to tell a rules problem apart from a network hiccup.
-export function describeAdminRateSaveError(e, lang) {
-  if (e?.code === "permission-denied") {
-    return lang === "en"
-      ? "Not saved — permission denied. The adminRouteFares security rule likely hasn't been deployed yet (needs \"firebase deploy --only firestore:rules\" from your machine)."
-      : lang === "mr"
-      ? "सेव्ह झाले नाही — परवानगी नाकारली. adminRouteFares सिक्युरिटी रूल कदाचित अजून डिप्लॉय झालेला नाही (तुमच्या मशीनवरून \"firebase deploy --only firestore:rules\" चालवावे लागेल)."
-      : "सेव नहीं हुआ — अनुमति अस्वीकृत। adminRouteFares सिक्योरिटी रूल शायद अभी तक डिप्लॉय नहीं हुआ है (आपकी मशीन से \"firebase deploy --only firestore:rules\" चलाना होगा)।";
-  }
-  if (e?.code === "unavailable" || e?.code === "deadline-exceeded") {
-    return lang === "en" ? "Not saved — network problem. Check your connection and try again." : lang === "mr" ? "सेव्ह झाले नाही — नेटवर्क समस्या. कनेक्शन तपासा आणि पुन्हा प्रयत्न करा." : "सेव नहीं हुआ — नेटवर्क समस्या। कनेक्शन जांचें और फिर कोशिश करें।";
-  }
-  return lang === "en" ? `Not saved — ${e?.message || "unknown error"}.` : lang === "mr" ? `सेव्ह झाले नाही — ${e?.message || "अज्ञात त्रुटी"}.` : `सेव नहीं हुआ — ${e?.message || "अज्ञात त्रुटि"}।`;
 }
 
 // Straight-line estimate scaled up for roads — requires real GPS
@@ -4116,7 +3437,7 @@ function hasFreshLocation(d, now = Date.now()) {
 // Two index-aligned tables (change them together; the server mirrors them in functions/tripLock.js):
 //   CUSTOMER_LIST_CATEGORY_KG  = the limit shown on the row ("4000 kg") and stored on a booking (`listCategoryKg`);
 //   CATEGORY_MEMBER_MAX_KG     = the heaviest vehicle that is IN the category (4000 takes 2501-5000 kg, 10000 takes 7501-16000 kg, 700 takes 501-750 kg);
-// A category is PRICED at its own limit (`categoryTierBounds`): the SAME fare formula (calculateFare / the fare tiers, untouched) read at the category's weight -- 4000 kg reads the first tier that
+// A category is PRICED at its own limit (`categoryTierBounds`): the weight ladder (the fare formula is deleted, N143) read at the category's weight -- 4000 kg reads the first tier that
 // holds 4000 kg, 10000 kg the 10000 kg tier, and so on (owner 2026-11-10: "sync the fare price according to the weight category we just created, the formula remains the same").
 const CUSTOMER_LIST_CATEGORY_KG = [500, 750, 1000, 1200, 1700, 2000, 2500, 4000, 7500, 10000, 12000, 16000, 18000, 20000, 25000, 32000];
 const CATEGORY_MEMBER_MAX_KG = [500, 750, 1000, 1200, 1700, 2000, 2500, 5000, 7500, 10000, 12000, 16000, 18000, 20000, 25000, 32000];
@@ -6968,7 +6289,7 @@ function SuccessBurst({ lang, onDone }) {
 // =====================================================================
 // CUSTOMER APP
 // =====================================================================
-function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recentTrips, lang, drivers, locationPermission, fareTiers, routeFares, adminRouteFares, bookings, dieselPricePerLitre, returnPct = 15, advance = false, flowTrack = null }) {
+function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recentTrips, lang, drivers, locationPermission, fareTiers, bookings, advance = false, flowTrack = null }) {
   const VEHICLES = vehicleTypes;
   // Only set right after a language change reloaded the page (see readLangReloadDraft); null otherwise.
   const [restored] = useState(() => { const d = readLangReloadDraft(); return d && !!d.advance === !!advance ? d : null; });
@@ -7332,9 +6653,6 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
   const nearbyDrivers = (() => {
     // VEHICLE-FIRST (owner 2026-11-12): before Pickup is chosen the list is a PREVIEW measured from the customer's current location (no fare yet); in Advance it also shows before the day is picked (availability "now").
     const refCoords = pickupCoords || customerLocation || null;
-    // ONE FARE EVERYWHERE (owner 2026-11-05): the fare table is built once over ALL vehicle tiers (buildRouteFareTable -- the same function the Admin Rate
-    // Calculator reads), and a category's fare is the fare of its TOP tier (categoryRouteFare) -- it no longer depends on which drivers are online.
-    const fareTable = buildRouteFareTable({ tiers: fareTiers, pickup, drop, distance, pickupLat: pickupCoords?.lat, pickupLng: pickupCoords?.lng, dropLat: dropCoords?.lat, dropLng: dropCoords?.lng, adminRouteFares, dieselPricePerLitre });
     const priced = drivers
       .filter((d) => isDriverListableForCustomer(d, { pickupCoords: refCoords, bidRadiusKm, advance, scheduledForValue, bookings, vehicleTypes: VEHICLES, lang }))
       .map((d) => {
@@ -7346,27 +6664,12 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
         const km = d.lastKnownLocation && refCoords ? haversineKm(refCoords.lat, refCoords.lng, d.lastKnownLocation.lat, d.lastKnownLocation.lng) : NO_LOCATION_KM;
         const gpsOn = hasFreshLocation(d);
         const id = d.mobile || d.id;
-        const cat = categoryRouteFare(customerListCategoryIndex(capacityKg), fareTiers, fareTable);
-        return { driver: d, capacityKg, tier, tierIndex, km, gpsOn, id, fare: cat.fare, fareTierMaxKg: cat.tierMaxKg };
+        // NO FARE ON THE LIST (owner 2026-12-29: the hidden formula is deleted): the booking only carries the category's vehicle tier (the weight ladder), never a price.
+        return { driver: d, capacityKg, tier, tierIndex, km, gpsOn, id, fare: 0, fareTierMaxKg: categoryTopTier(customerListCategoryIndex(capacityKg), fareTiers).maxKg };
       })
       .sort((a, b) => (a.gpsOn ? 0 : 1) - (b.gpsOn ? 0 : 1) || a.tier.maxKg - b.tier.maxKg || a.km - b.km); // ONLINE first (GPS on = a live location), then the GPS-off ones (owner 2026-11-04); inside each group: category, then nearest
-    if (!returnTrip) return priced;
-    // Return trip (owner 2026-11-01): total = the normal one-way fare + the RETURN fare. The return fare is what Admin's rate
-    // calculator calls the return direction: Admin's saved return rate for the swapped route if there is one, otherwise the
-    // same fare less the Admin-set return % (returnPct, settings/main -- 15 now). No waiting charge.
-    return priced.map((e) => {
-      const saved = getAdminRouteOverride(drop, pickup, e.fareTierMaxKg, adminRouteFares, dropCoords?.lat, dropCoords?.lng, pickupCoords?.lat, pickupCoords?.lng, fareTiers, distance, null, true);
-      const returnFare = saved != null ? Math.round(saved) : Math.round(e.fare * (1 - (Number(returnPct) || 0) / 100));
-      return { ...e, oneWayFare: e.fare, returnFare, fare: e.fare + returnFare };
-    });
+    return priced;
   })();
-  // Small note shown with the vehicle list while Return trip is ticked.
-  const returnFareNote = returnTrip ? (
-    <div data-return-note className="text-center text-xs font-bold" style={{ color: C.success }}>
-      ↩ {lang === "en" ? `Return fare included (${returnPct}% off on return)` : lang === "mr" ? `परतीचे भाडे समाविष्ट (परतीच्या प्रवासावर ${returnPct}% सूट)` : `वापसी का किराया शामिल (वापसी पर ${returnPct}% की छूट)`}
-    </div>
-  ) : null;
-
   // CATEGORY BOOKING (owner 2026-11-04): the customer taps a capacity category, then presses the ONE fixed "Book now" bar; nothing is picked card by card.
   // It rings every vehicle in that category (only that category, server rule A6) and the first driver to accept gets the trip. The category's fare is its
   // TOP fare (the dearest vehicle in it on this route), so nobody in it is paid below their own tier; that vehicle's tier / capacity / return fare go on the booking.
@@ -7394,7 +6697,6 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
   // picked category that disappeared from the list (its last vehicle went off duty) counts as not picked.
   // VEHICLE-FIRST (owner 2026-11-12): the list can exist before the route is known. With nobody to list yet (no location, nobody near) the full set of categories shows without
   // "N min away"; a category the customer picked that has no vehicle near the real pickup stays as an empty card so the Pickup / Drop form under it does not vanish mid-flow.
-  const showFares = placesReady && !agreedFareModeOn(); // the fare needs the route; AGREED FARE mode (owner 2026-12-12) hides every fare from the customer
   // Before Pickup is chosen a phone WITHOUT a usable location is offered EVERY category (2026-11-13 fix: it listed only a transporter's big vehicles, so the 500 kg row never showed) -- src/categoryList.js.
   const listGroups = mergeListGroups(groupByCustomerListCategory(nearbyDrivers), { placesReady, hasLocation: !!(pickupCoords || customerLocation), selectedCategory, categoryCount: CUSTOMER_LIST_CATEGORY_KG.length + 1 });
   const orderedListGroups = listGroups; // OWNER 2026-12-08: one uniform row per category -- the picked one no longer jumps to the top as a bigger card
@@ -7453,16 +6755,9 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
       pickupLat: pickupCoords?.lat ?? null, pickupLng: pickupCoords?.lng ?? null,
       dropLat: dropCoords?.lat ?? null, dropLng: dropCoords?.lng ?? null,
       pickupPlaceId, dropPlaceId, returnTrip,
-      ...(returnTrip ? { oneWayFare: entry.oneWayFare ?? null, returnFare: entry.returnFare ?? null, returnPct } : {}),
-      // The exact fare already shown on this card (outlier-corrected, see
-      // nearbyDrivers above) -- passed through rather than letting
-      // requestByCategory re-resolve it independently, so a booking can
-      // never charge something different from what the customer actually
-      // saw and tapped to accept.
-      fare: entry.fare,
     });
     if (err) { setBookingError(err); setSendingKey(null); }
-    else { if (flowTrackRef.current) flowTrackRef.current("booked", `Booking sent to drivers${agreedFareModeOn() ? "" : ` · ${fmt(entry.fare)}`}`, { stage: "booked" }); resetBookingForm(); setSendingKey(null); setBookedMsg(true); } // the "booked" step is reported here, before this screen is swapped for the ride screen
+    else { if (flowTrackRef.current) flowTrackRef.current("booked", "Booking sent to drivers", { stage: "booked" }); resetBookingForm(); setSendingKey(null); setBookedMsg(true); } // the "booked" step is reported here, before this screen is swapped for the ride screen
     }, 700);
   };
 
@@ -7563,12 +6858,6 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
         </SmoothCollapse>
       </div>
   );
-  // OWNER 2026-12-08: the "Can't fill Pickup / Drop? Call us" row + Call button are GONE (it did not work). In its place: the fare note, also at the top of the driver's incoming-load list.
-  const fareNoteEl = (
-    <div data-fare-note className="rounded-xl px-3 py-2 text-xs font-semibold leading-snug text-center" style={{ background: "rgba(232,152,40,0.10)", border: "1px solid rgba(232,152,40,0.30)", color: C.ink }}>
-      {fareEstimateNote(lang)}
-    </div>
-  );
   // OWNER 2026-12-15: above the Pickup box (first step only) one line says what to expect now that drivers quote their fares: post the load, drivers quote, then pick from the list.
   const bidFlowNoteEl = (
     <div data-bid-flow-note className="rounded-xl px-3 py-2.5 text-sm font-extrabold leading-snug text-center break-words" style={{ background: "rgba(0,82,204,0.07)", border: "1px solid rgba(0,82,204,0.25)", color: C.ink }}>
@@ -7607,9 +6896,6 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
         <div className="text-base font-black leading-snug" style={{ color: C.ink }}>{customerListCategoryName(selectedCategory, lang)}</div>
         <div className="mt-0.5 inline-block rounded-md px-2 py-0.5 text-xs font-bold" style={{ color: C.inkSoft, background: "#EEF2F8" }}>⚖ {customerListCategoryLabel(selectedCategory, lang)}</div>
       </div>
-      {showFares && selectedTopEntry && (
-        <div data-selected-vehicle-fare className="shrink-0 rounded-full px-3 py-1 text-base font-black" style={{ color: "#FFFFFF", background: C.navy }}>{fmt(selectedTopEntry.fare)}</div>
-      )}
     </div>
   ) : null;
   const dayButtonsEl = (
@@ -7675,7 +6961,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
     if (prev === "pickup" && typingField !== "pickup" && pickup.trim() && !pickupSelected) ftrack("pickup_typed", pickup, { pickup });
     if (prev === "drop" && typingField !== "drop" && drop.trim() && !dropSelected) ftrack("drop_typed", drop, { drop });
   }, [typingField]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (sendingKey) ftrack("book_tap", `Book now${!agreedFareModeOn() && selectedTopEntry ? ` · ${fmt(selectedTopEntry.fare)}` : ""}`, { stage: "book_tapped" }); }, [sendingKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (sendingKey) ftrack("book_tap", "Book now", { stage: "book_tapped" }); }, [sendingKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (bookingError) ftrack("book_error", bookingError, {}); }, [bookingError]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mapEl = mapHidden ? null : (
@@ -7716,8 +7002,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
       <div className="px-5 pt-3 pb-4 space-y-2.5">
         <div data-pickup-drop-block className="space-y-2.5">
           {/* Owner 2026-12-08 (final): the fare note shows ONLY until the Pickup is chosen -- not on the vehicle list, the Drop step, the confirm page or any driver screen. */}
-          {!pickupSelected && agreedFareModeOn() && bidFlowNoteEl}
-          {!pickupSelected && !agreedFareModeOn() && fareNoteEl}
+          {!pickupSelected && bidFlowNoteEl}
           {!pickupSelected ? pickupFormEl : flowStep === "drop" ? pickupShortEl : null}
           {pickupSelected && flowStep === "drop" && (
             <>
@@ -7737,7 +7022,6 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                   {estKm != null && `${lang === "en" ? "Distance:" : lang === "mr" ? "अंतर:" : "दूरी:"} ${estKm} ${lang === "en" ? "km" : "किमी"}`}
                 </div>
               </div>
-              {placesReady && returnFareNote}
               {dayButtonsEl}
               {advance && placesReady && !scheduleReady && (
                 <div className="text-center text-sm font-bold rounded-xl py-3 px-4" style={{ color: C.marigoldDeep, background: "rgba(232,152,40,0.12)", border: `1.5px solid rgba(232,152,40,0.35)` }}>
@@ -7763,19 +7047,18 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                 </p>
               )}
               {/* ESTIMATE FARE RANGE (owner 2026-12-29, N142): an estimate only, shown once Pickup, Drop and the vehicle are chosen and the distance is known; hidden (booking still works) when it cannot be worked out. */}
-              {placesReady && selectedCategory != null && !typingField && <EstimateRange estimate={liveEstimate(customerListCategoryLimitKg(selectedCategory), estKm)} lang={lang} />}
+              {placesReady && selectedCategory != null && !typingField && <EstimateRange estimate={liveEstimate(customerListCategoryLimitKg(selectedCategory), estKm != null && returnTrip ? distance * 2 : estKm)} lang={lang} roundTrip={returnTrip} />}
               {(() => { const bookReady = canBook && !typingField && !!selectedTopEntry && !sendingKey; return (
                 <button type="button" data-confirm-book disabled={!bookReady} onClick={() => selectedTopEntry && bookDriver(selectedTopEntry, selectedCategory)}
                   className="w-full rounded-2xl py-4 font-extrabold text-base flex items-center justify-center gap-2"
                   style={bookReady || sendingKey ? { background: sendingKey ? C.inkSoft : "linear-gradient(135deg, #00A854, #00C26A)", color: "#FFFFFF", boxShadow: sendingKey ? "0 2px 6px rgba(15,27,45,0.12)" : "0 6px 14px rgba(0,168,84,0.28)" } : { background: "#E5EAF2", color: "#94A3B8", cursor: "not-allowed" }}>
                   {sendingKey
                     ? <span className="inline-flex items-center gap-2"><Loader2 size={18} className="animate-spin" />{lang === "en" ? "Sending request…" : lang === "mr" ? "रिक्वेस्ट पाठवत आहे…" : "रिक्वेस्ट भेज रहे हैं…"}</span>
-                    : <>🚚 {lang === "en" ? "Send" : lang === "mr" ? "पाठवा" : "भेजें"}{bookReady && selectedTopEntry && !agreedFareModeOn() ? ` · ${fmt(selectedTopEntry.fare)}` : ""}</>}
+                    : <>🚚 {lang === "en" ? "Send" : lang === "mr" ? "पाठवा" : "भेजें"}</>}
                 </button>
               ); })()}
             </>
           )}
-          {pickupSelected && flowStep === "vehicle" && placesReady && returnFareNote}
         </div>
         {listShown && flowStep === "vehicle" && (
         <div data-vehicle-list aria-disabled={!listActive} onMouseDown={(e) => { if (typingField === "pickup") e.preventDefault(); /* keep the keyboard / layout still so the tap lands */ }} className="space-y-2.5" style={listActive ? undefined : { pointerEvents: "none", userSelect: "none", opacity: 0.5 }}>
@@ -7813,7 +7096,7 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                       <div data-category-eta className="text-xs font-bold" style={{ color: C.inkSoft }}>
                         {mins != null ? <>⏱ {lang === "en" ? `${mins} min away` : lang === "mr" ? `${mins} मिनिटांवर` : `${mins} मिनट दूर`}</> : null}
                       </div>
-                      {showFares && top ? (<div data-category-fare className={`${isPicked ? "text-2xl px-4 py-1" : "text-lg px-3.5 py-0.5"} font-black rounded-full`} style={{ color: isPicked ? "#FFFFFF" : C.navy, background: isPicked ? C.navy : "rgba(0,82,204,0.09)" }}>{fmt(top.fare)}</div>) : <span />}
+                      <span />
                     </div>
                     {(() => {
                       const dims = customerListCategoryDims(grp.index);
@@ -8483,7 +7766,7 @@ function CustomerTripSummary({ trip, lang, onDone }) {
   );
 }
 
-function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cancelBooking, rateBooking, lang, onChangeLang, onLogout, customerProfile, customerMobile, onUpdateProfile, raiseAlert, onOpenTerms, adminNotifications, fareTiers, adminRouteFares, dieselPricePerLitre, returnPct }) {
+function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cancelBooking, rateBooking, lang, onChangeLang, onLogout, customerProfile, customerMobile, onUpdateProfile, raiseAlert, onOpenTerms, adminNotifications, fareTiers }) {
   const [menuOpen, setMenuOpen] = useState(false);
   // Whether the booking-creation screen shown below is CustomerBooking
   // (current/immediate ride) or CustomerAdvanceBooking (scheduled ride) —
@@ -8886,10 +8169,10 @@ function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cance
               onAddAnother={() => setAddingAnother(true)} />
           ) : advanceOpen ? (
             <CustomerAdvanceBooking requestByCategory={requestByCategory} vehicleTypes={vehicleTypes} recentTrips={recentTrips} lang={lang} drivers={drivers}
-              locationPermission={locationPermission} fareTiers={fareTiers} adminRouteFares={adminRouteFares} bookings={bookings} dieselPricePerLitre={dieselPricePerLitre} returnPct={returnPct} flowTrack={flowTrack} />
+              locationPermission={locationPermission} fareTiers={fareTiers}  bookings={bookings}  flowTrack={flowTrack} />
           ) : (
             <CustomerBooking requestByCategory={requestByCategory} vehicleTypes={vehicleTypes} recentTrips={recentTrips} lang={lang} drivers={drivers}
-              locationPermission={locationPermission} fareTiers={fareTiers} adminRouteFares={adminRouteFares} bookings={bookings} dieselPricePerLitre={dieselPricePerLitre} returnPct={returnPct} flowTrack={flowTrack} />
+              locationPermission={locationPermission} fareTiers={fareTiers}  bookings={bookings}  flowTrack={flowTrack} />
           )
         ) : (
           <div>
@@ -11104,404 +10387,21 @@ function DriverProfileEdit({ driver, setDriver, lang, onChangeLang, onLogout, on
 // calculated fare (calculateFare/fareTiers) is shown per category before
 // the customer books.
 
-// Lets a driver record what the market is actually charging for a
-// specific, well-known route (Pune-Kolhapur, Pune-Mumbai, etc.) — a flat
-// capacity-tier ₹/km formula doesn't track real long-distance rates well,
-// so instead every driver who quotes the same route (matched loosely by
-// pickup/drop text, see routeTextsMatch) has their number averaged
-// together, and that average becomes the fare shown to customers for that
-// route (see getRouteAverageFare/resolveFare) — taking priority over the
-// generic formula whenever it's available. Opened from the small button
-// next to the refresh button in DriverApp's header, not shown inline on
-// the dashboard, since this is an occasional "log a route" action rather
-// than something checked on every visit.
-// ONE "By km / By ton" + 1-3 km fixed rate for the Admin Rate Calculator AND the driver's Set Fare (owner 2026-11-07: "sync both ... the toggle of 'According to the Km'
-// and 'According to ton' functioning exactly as in the Admin rate calculator ... keep the rate 1-3 km consistent in both"). These were private to AdminPanel.jsx; they live
-// here now so both screens call the very same functions.
-// Per ton: the route rate = rate per ton x tons of load; the SYSTEM SUGGESTION for the per-ton rate is the km-based route rate divided by the vehicle's capacity in tons,
-// rounded UP to a whole rupee (a full load always earns at least the km-based rate). Example: 750 kg, route Rs 1,548 -> 2,065 / ton; 2,065 x 0.75 t = Rs 1,549.
-// The load a category carries = the weight limit the customer list shows for it ("750 kg", the same as its 750 kg fare tier); the top category (no limit) keeps its tier's weight.
-export function categoryLoadCapacityKg(categoryIndex, tier) {
-  const lim = CUSTOMER_LIST_CATEGORY_KG[categoryIndex];
-  return Number.isFinite(lim) && lim < FARE_TIER_MAX_KG_UNCAPPED ? lim : (tier ? tier.maxKg : 0);
-}
-export function suggestPerTonRate(kmRouteRate, capacityKg) {
-  const tons = (Number(capacityKg) || 0) / 1000;
-  const rate = Number(kmRouteRate) || 0;
-  return tons > 0 && rate > 0 ? Math.ceil(rate / tons - 1e-9) : null;
-}
-export function tonRouteTotal(perTonRate, tons) {
-  const r = Number(perTonRate) || 0, t = Number(tons) || 0;
-  return r > 0 && t > 0 ? Math.round(r * t) : null;
-}
-export function clampTonsToCapacity(tonsText, capacityKg) {
-  const cap = (Number(capacityKg) || 0) / 1000;
-  const t = Number(tonsText);
-  return cap > 0 && Number.isFinite(t) && t > cap ? String(cap) : tonsText;
-}
-// The 1-3 km Fixed Rate (outside the city: the Minimum charge) of a vehicle tier on a route: Admin's saved rate for this exact route + vehicle, else the tier's base
-// scaled by Admin's rates on the route's other vehicles, else the tier's own base -- with the market-rate change on a system (not a saved) rate.
-export function routeFixedRate(tier, zone, exactMatch, scaleRatio) {
-  if (!tier) return null;
-  const baseFix = zone === "out" ? tier.outerMin : tier.innerFix;
-  const mkt = exactMatch ? 1 : marketAdjustFactor();
-  return exactMatch ? (exactMatch.fix ?? null)
-    : (scaleRatio != null && baseFix != null ? Math.round(baseFix * mkt * scaleRatio / 10) * 10 : baseFix != null ? Math.round(baseFix * mkt) : baseFix);
-}
-
-function SetFareForm({ driver, routeFares, adminRouteFares, dieselPricePerLitre, fareTiers, lang, onClose, fleetVehicles }) {
-  const [pickup, setPickup] = useState("");
-  const [drop, setDrop] = useState("");
-  const [pickupCoords, setPickupCoords] = useState(null);
-  const [dropCoords, setDropCoords] = useState(null);
-  const [distance, setDistance] = useState(null);
-  const [totalFare, setTotalFare] = useState("");
-  // Fare basis (owner 2026-11-07, same as the Admin Rate Calculator): "km" = the driver types the route fare, "ton" = rate per ton x tons of load.
-  const [rateBasis, setRateBasis] = useState("km");
-  const [tons, setTons] = useState("");
-  const [tonsTouched, setTonsTouched] = useState(false);
-  const [perTon, setPerTon] = useState("");
-  const [perTonTouched, setPerTonTouched] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [savedFlash, setSavedFlash] = useState(false);
-  // TRANSPORTER ONLY (owner 2026-12-11: "in kiraya set kare of Drivers, I want a select vehicle only for transporter so they can set price correctly according to the vehicle category"):
-  // a fleet owner has several vehicles in different categories, so he picks WHICH vehicle (= which category) the fare is for. An ordinary driver has one vehicle and sees no such box.
-  const isOwner = !!driver.fleetOwner;
-  const ownerVehicles = isOwner ? (fleetVehicles || []).filter((v) => v.ownerMobile === driver.mobile && Number(v.capacityKg) > 0) : [];
-  const [selectedVehicleId, setSelectedVehicleId] = useState("");
-  const chosenVehicle = isOwner ? ownerVehicles.find((v) => v.id === selectedVehicleId) || null : null;
-  // A transporter with just ONE vehicle has nothing to choose: it is picked for him (owner 2026-12-11: the By ton form must be fillable).
-  useEffect(() => { if (isOwner && !selectedVehicleId && ownerVehicles.length === 1) setSelectedVehicleId(ownerVehicles[0].id); }, [isOwner, selectedVehicleId, ownerVehicles.length]);
-  const { isLoaded: mapsLoaded, hasKey: mapsHasKey } = useGoogleMaps();
-  const mapsReady = mapsHasKey && mapsLoaded;
-
-  useEffect(() => {
-    if (!mapsReady || pickupCoords || !pickup.trim()) return;
-    const t = setTimeout(() => { geocodeAddress(pickup).then((loc) => { if (loc) setPickupCoords(loc); }); }, 900);
-    return () => clearTimeout(t);
-  }, [pickup, pickupCoords, mapsReady]);
-  useEffect(() => {
-    if (!mapsReady || dropCoords || !drop.trim()) return;
-    const t = setTimeout(() => { geocodeAddress(drop).then((loc) => { if (loc) setDropCoords(loc); }); }, 900);
-    return () => clearTimeout(t);
-  }, [drop, dropCoords, mapsReady]);
-
-  // Straight-line estimate shows instantly, then silently upgrades to the
-  // real routed distance once it resolves — same pattern as CustomerBooking.
-  const distanceRequestRef = useRef(0);
-  useEffect(() => {
-    syncRouteDistance(pickupCoords, dropCoords, mapsReady, setDistance, distanceRequestRef, "set fare distance");
-  }, [pickupCoords, dropCoords, mapsReady]);
-
-  const myRoutes = (routeFares || []).filter((r) => r.driverMobile === driver.mobile);
-  // This driver's own vehicle capacity/bracket — captured on save() below
-  // so Admin can see it on every entry, and so the crowd-sourced average
-  // (getRouteAverageFare) only ever blends quotes from similarly-sized
-  // vehicles instead of mixing a mini-truck's number with a big truck's.
-  const myCapacityKg = isOwner ? (chosenVehicle ? Number(chosenVehicle.capacityKg) : null) : (driver.vehicleSpec?.capacityKg || null);
-  // Owner 2026-11-10: the driver is in the SAME category as on the customer list / the ring / the Admin calculator, and Set Fare prices that category's tier (categoryTopTier), exactly the row Admin sets.
-  const myTier = myCapacityKg != null ? categoryTopTier(customerListCategoryIndex(myCapacityKg), fareTiers) : null;
-
-  // Owner 2026-11-07 ("sync the Admin rate calculator and the drivers' Set Fare ... keep the rate 1-3 km consistent in both"): the SAME numbers the Admin Rate Calculator
-  // shows for this vehicle on this route -- the 1-3 km Fixed Rate (Minimum charge outside the city; routeFixedRate: Admin's saved route rate -> scaled -> the tier's own),
-  // the system route fare (the very table the customer list is built from), and the By km / By ton basis (suggestPerTonRate / tonRouteTotal / clampTonsToCapacity).
-  const km = distance || 0;
-  const zone = zoneFor(pickupCoords?.lat, pickupCoords?.lng, dropCoords?.lat, dropCoords?.lng, distance);
-  const exactMatch = myTier && pickup.trim() && drop.trim()
-    ? findExactAdminRoute(pickup, drop, myTier.maxKg, zone, false, adminRouteFares, pickupCoords?.lat, pickupCoords?.lng, dropCoords?.lat, dropCoords?.lng) : null;
-  const scaleRatio = myTier && pickup.trim() && drop.trim() && !exactMatch
-    ? getRouteScaleRatio(pickup, drop, zone, false, adminRouteFares, fareTiers, pickupCoords?.lat, pickupCoords?.lng, dropCoords?.lat, dropCoords?.lng, dieselPricePerLitre) : null;
-  const fixedRate = routeFixedRate(myTier, zone, exactMatch, scaleRatio);
-  const systemTable = myTier && km > 0
-    ? buildRouteFareTable({ tiers: fareTiers, pickup, drop, distance: km, pickupLat: pickupCoords?.lat, pickupLng: pickupCoords?.lng, dropLat: dropCoords?.lat, dropLng: dropCoords?.lng, adminRouteFares, dieselPricePerLitre })
-    : null;
-  const systemTotal = systemTable && myTier ? systemTable[myTier.maxKg] : null;
-  const myLoadKg = myTier ? categoryLoadCapacityKg(customerListCategoryIndex(myCapacityKg), myTier) : 0;
-  const capacityTons = myLoadKg / 1000;
-  const tonsValue = rateBasis === "ton" ? (tonsTouched ? tons : (capacityTons > 0 && capacityTons < 1000 ? String(capacityTons) : "")) : "";
-  const perTonSuggested = myTier ? suggestPerTonRate(systemTotal, myLoadKg) : null;
-  const perTonValue = rateBasis === "ton" ? (perTonTouched ? perTon : (perTonSuggested != null ? String(perTonSuggested) : "")) : "";
-  const tonTotal = rateBasis === "ton" ? tonRouteTotal(perTonValue, tonsValue) : null;
-  const effectiveTotal = rateBasis === "ton" ? (tonTotal != null ? String(tonTotal) : "") : totalFare;
-  // 1-3 km Fixed Rate -> the rest of the route fare, spread over the km beyond the first 3 (same "fixed + (km - 3) x rate" shape as the Admin calculator); outside the city the rate per km.
-  const fixedFare1to3 = zone === "out" ? null : fixedRate;
-  const perKmRate = effectiveTotal !== "" && km > 0
-    ? (zone === "out" ? Math.round(Number(effectiveTotal) / km)
-      : (km > 3 && fixedRate != null ? Math.round((Number(effectiveTotal) - fixedRate) / (km - 3)) : null))
-    : null;
-
-  // Once another driver has already quoted this same route, surface their
-  // number (or the average across everyone who has) right here so this
-  // driver isn't guessing — a tap fills Total Fare with it, but typing
-  // over it afterward is always still allowed.
-  const routeSuggestion = (() => {
-    if (!pickup.trim() || !drop.trim()) return null;
-    const others = (routeFares || []).filter((r) => r.driverMobile !== driver.mobile);
-    const avg = getRouteAverageFare(pickup, drop, others, pickupCoords?.lat, pickupCoords?.lng, dropCoords?.lat, dropCoords?.lng, myTier?.maxKg);
-    return avg ? { totalFare: avg.avgFare, count: avg.count } : null;
-  })();
-  const useSuggestion = () => {
-    if (!routeSuggestion) return;
-    setTotalFare(String(routeSuggestion.totalFare));
-    setSavedFlash(false);
-  };
-
-  // Tapping a saved route reloads it into the form for editing — since the
-  // doc id is derived from the pickup/drop text (see save() below), saving
-  // again with the SAME text overwrites this exact entry; changing the
-  // text creates a new one and leaves this one as-is (removable below).
-  const editRoute = (r) => {
-    setPickup(r.pickupName || ""); setDrop(r.dropName || "");
-    setPickupCoords(null); setDropCoords(null);
-    if (isOwner) setSelectedVehicleId(r.fleetVehicleId && ownerVehicles.some((v) => v.id === r.fleetVehicleId) ? r.fleetVehicleId : "");
-    setTotalFare(r.totalFare != null ? String(r.totalFare) : "");
-    setRateBasis(r.rateBasis === "ton" ? "ton" : "km");
-    if (r.rateBasis === "ton") { setTons(r.tons != null ? String(r.tons) : ""); setTonsTouched(true); setPerTon(r.perTon != null ? String(r.perTon) : ""); setPerTonTouched(true); }
-    else { setTons(""); setTonsTouched(false); setPerTon(""); setPerTonTouched(false); }
-    setSavedFlash(false);
-  };
-  // Requiring resolved coordinates (whenever Maps is actually available) is
-  // deliberate, not just a nice-to-have: this entry's whole reason to exist
-  // is to be matched by GPS against a customer's own typed address (see
-  // getRouteAverageFare) -- a save that goes through before geocoding
-  // catches up silently produces a coordinate-less entry that can only
-  // ever match by loose text containment, which two people describing the
-  // same real place in different words/scripts will often fail. Still
-  // allowed with no coords at all if Maps genuinely isn't loaded, matching
-  // the text-fallback this was always meant to cover.
-  const locationResolved = !mapsReady || (pickupCoords != null && dropCoords != null);
-  const canSave = pickup.trim() && drop.trim() && effectiveTotal !== "" && !saving && locationResolved && (!isOwner || !!myTier);
-  const save = async () => {
-    if (!canSave) return;
-    setSaving(true);
-    // A transporter can quote the same route for several categories, so the category is part of his entry's id (an ordinary driver's id is unchanged).
-    const docId = `${driver.mobile}__${sanitizeForDocId(pickup)}__${sanitizeForDocId(drop)}${isOwner && myTier ? `__${myTier.maxKg}` : ""}`;
-    try {
-      await createDoc("routeFares", docId, {
-        driverMobile: driver.mobile,
-        pickupName: pickup.trim(), dropName: drop.trim(),
-        pickupKey: normalizeRouteText(pickup), dropKey: normalizeRouteText(drop),
-        // Real coordinates, not just text — see locationsNear/
-        // getRouteAverageFare. Google's autocomplete returns place names in
-        // whatever script the device's locale prefers, so two drivers
-        // quoting the identical real route can end up with completely
-        // different-looking pickupKey/dropKey text; matching by GPS
-        // location instead lets the average still find them both.
-        pickupLat: pickupCoords?.lat ?? null, pickupLng: pickupCoords?.lng ?? null,
-        dropLat: dropCoords?.lat ?? null, dropLng: dropCoords?.lng ?? null,
-        estimatedKm: distance,
-        fixedFare1to3,
-        totalFare: Number(effectiveTotal) || 0,
-        // Fare basis (same fields as an Admin rate): for a per-ton entry the load (tons) and the rate per ton are kept so the form can reopen as "per ton".
-        rateBasis,
-        tons: rateBasis === "ton" ? Number(tonsValue) || null : null,
-        perTon: rateBasis === "ton" ? Number(perTonValue) || null : null,
-        perKmRate,
-        capacityKg: myCapacityKg,
-        tierMaxKg: myTier?.maxKg ?? null,
-        ...(isOwner ? { fleetVehicleId: selectedVehicleId } : {}),
-      });
-      setPickup(""); setDrop(""); setPickupCoords(null); setDropCoords(null); setDistance(null);
-      setTotalFare(""); setRateBasis("km"); setTons(""); setTonsTouched(false); setPerTon(""); setPerTonTouched(false);
-      setSavedFlash(true);
-    } catch (e) { console.error(e); }
-    setSaving(false);
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" style={{ background: "rgba(15,27,45,0.55)" }} onClick={onClose}>
-      <div className="w-full max-w-sm rounded-t-2xl overflow-hidden max-h-[85vh] flex flex-col" style={{ background: C.paper }} onClick={(e) => e.stopPropagation()}>
-        <div className="px-5 py-4 flex items-center justify-between shrink-0" style={{ background: C.navy }}>
-          <h3 className="text-sm font-bold" style={{ color: "#fff" }}>{lang === "en" ? "Set Fare" : lang === "mr" ? "भाडे सेट करा" : "किराया सेट करें"}</h3>
-          <button onClick={onClose} className="text-base font-bold" style={{ color: "#fff" }}>✕</button>
-        </div>
-        <div className="p-4 space-y-3 overflow-y-auto">
-          <div className="rounded-lg p-3 text-xs font-semibold" style={{ background: C.metallicGold, color: "#000000" }}>
-            {lang === "en"
-              ? "Wherever you travel/ ride to and fro, fill out this form so that we can better provide rides."
-              : lang === "mr"
-              ? "तुम्ही जिथे-जिथे प्रवास करता/ये-जा करता, तिथला हा फॉर्म भरा जेणेकरून आम्ही चांगल्या प्रकारे राईड्स देऊ शकू."
-              : "आप जहां-जहां सफर करते हैं/आना-जाना करते हैं, वहां का यह फॉर्म भरें ताकि हम बेहतर तरीके से राइड्स दे सकें।"}
-          </div>
-
-          {isOwner && (
-            <div data-set-fare-vehicle-box>
-              <label className="block text-[11px] font-bold mb-1" style={{ color: C.inkSoft }}>{lang === "en" ? "Vehicle" : lang === "mr" ? "गाडी" : "गाड़ी"}</label>
-              <select data-set-fare-vehicle value={selectedVehicleId} onChange={(e) => { setSelectedVehicleId(e.target.value); setTotalFare(""); setTons(""); setTonsTouched(false); setPerTon(""); setPerTonTouched(false); setSavedFlash(false); }}
-                className="w-full rounded-lg px-3 py-3 text-sm font-bold" style={{ background: C.bg, border: `1.5px solid ${chosenVehicle ? C.line : C.marigoldDeep}`, color: C.ink }}>
-                <option value="">{lang === "en" ? "Select vehicle" : lang === "mr" ? "गाडी निवडा" : "गाड़ी चुनें"}</option>
-                {ownerVehicles.map((v) => (
-                  <option key={v.id} value={v.id}>{[v.vehicleNumber, vehicleCategoryText(v.capacityKg, lang)].filter(Boolean).join(" · ")}</option>
-                ))}
-              </select>
-              {!chosenVehicle && (
-                <div data-set-fare-vehicle-note className="text-[11px] font-semibold mt-1" style={{ color: C.marigoldDeep }}>
-                  {ownerVehicles.length === 0
-                    ? (lang === "en" ? "Add a vehicle first (menu → My vehicles), then set its fare." : lang === "mr" ? "आधी गाडी जोडा (मेनू → माझ्या गाड्या), मग त्याचे भाडे सेट करा." : "पहले गाड़ी जोड़ें (मेनू → मेरी गाड़ियाँ), फिर उसका किराया सेट करें।")
-                    : (lang === "en" ? "Select the vehicle first - the fare is set for its category." : lang === "mr" ? "आधी गाडी निवडा - भाडे त्या श्रेणीसाठी सेट होते." : "पहले गाड़ी चुनें - किराया उसी कैटेगरी के लिए सेट होगा।")}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Owner 2026-12-11: "match the pickup drop (only) with the Customers flow so that the suggestions for them is exactly same as it is for Customer": the SAME LocationField the customer uses, with the
-              same props (no city-only mode -> the server's Google-Maps-style specific-place suggestions with km labels, same placeholders, the soft bias around the driver's own last position, and around the Pickup for Drop). */}
-          <LocationField lang={lang} value={pickup}
-            onChange={(e) => { setPickup(e.target.value); setPickupCoords(null); setSavedFlash(false); }}
-            onPlaceSelected={(p) => { setPickup(p.name); setPickupCoords({ lat: p.lat, lng: p.lng }); setSavedFlash(false); }}
-            mapsReady={mapsReady}
-            placeholder={lang === "en" ? "Pickup" : lang === "mr" ? "सामान कुठून उचलायचे आहे? (पिकअप)" : "सामान उठाने का पता"}
-            biasLat={driver.lastKnownLocation?.lat ?? undefined} biasLng={driver.lastKnownLocation?.lng ?? undefined} />
-          <LocationField lang={lang} value={drop}
-            onChange={(e) => { setDrop(e.target.value); setDropCoords(null); setSavedFlash(false); }}
-            onPlaceSelected={(p) => { setDrop(p.name); setDropCoords({ lat: p.lat, lng: p.lng }); setSavedFlash(false); }}
-            mapsReady={mapsReady}
-            placeholder={lang === "en" ? "Drop" : lang === "mr" ? "सामान कुठे उतरवायचे आहे? (ड्रॉप)" : "सामान छोड़ने का पता"}
-            biasLat={(pickupCoords?.lat ?? driver.lastKnownLocation?.lat) ?? undefined} biasLng={(pickupCoords?.lng ?? driver.lastKnownLocation?.lng) ?? undefined} />
-
-          {routeSuggestion && (
-            <div className="rounded-lg p-3 flex items-center justify-between gap-2" style={{ background: C.bg, border: `1.5px solid ${C.marigoldDeep}` }}>
-              <div className="text-xs font-semibold flex-1 min-w-0" style={{ color: C.ink }}>
-                {lang === "en"
-                  ? `${routeSuggestion.count > 1 ? "Other drivers charge" : "Another driver charges"} ~${fmt(routeSuggestion.totalFare)} for this route${routeSuggestion.count > 1 ? ` (avg of ${routeSuggestion.count})` : ""}.`
-                  : lang === "mr"
-                  ? `या रूटसाठी ${routeSuggestion.count > 1 ? "इतर ड्रायव्हर्स" : "एक ड्रायव्हर"} ~${fmt(routeSuggestion.totalFare)} आकारतात${routeSuggestion.count > 1 ? ` (${routeSuggestion.count} चा सरासरी)` : ""}.`
-                  : `इस रूट के लिए ${routeSuggestion.count > 1 ? "अन्य ड्राइवर" : "एक ड्राइवर"} ~${fmt(routeSuggestion.totalFare)} लेते हैं${routeSuggestion.count > 1 ? ` (${routeSuggestion.count} का औसत)` : ""}।`}
-              </div>
-              <button onClick={useSuggestion} className="shrink-0 rounded-lg px-3 py-2 text-xs font-bold text-white" style={{ background: C.marigoldDeep }}>
-                {lang === "en" ? "Use this" : lang === "mr" ? "हे वापरा" : "इसे उपयोग करें"}
-              </button>
-            </div>
-          )}
-
-          <div>
-            <div className="text-[11px] font-bold mb-1" style={{ color: C.inkSoft }}>{lang === "en" ? "Estimated km" : lang === "mr" ? "अंदाजे किमी" : "अनुमानित किमी"}</div>
-            <div className="rounded-lg p-2.5 text-sm font-black" style={{ background: C.bg, border: `1px solid ${C.line}`, color: C.ink, fontFamily: monoFont }}>
-              {!pickup.trim() || !drop.trim() ? "—" : distance !== null ? formatTripKm(distance, lang) : (lang === "en" ? "Calculating..." : lang === "mr" ? "गणना होत आहे..." : "गणना हो रही है...")}
-            </div>
-          </div>
-
-          {/* Fare basis (owner 2026-11-07): the same "By km" / "By ton" toggle as the Admin Rate Calculator. By ton opens the load in tons (never above the vehicle's
-              capacity) and the rate per ton (system suggestion pre-filled); the fare for the route is then rate per ton x tons. */}
-          <div data-rate-basis className="rounded-xl p-1 grid grid-cols-2 gap-1" style={{ border: `1.5px solid ${C.line}`, background: C.bg }}>
-            {[["km", lang === "en" ? "By km" : lang === "mr" ? "किमीनुसार" : "किमी के हिसाब से"], ["ton", lang === "en" ? "By ton" : lang === "mr" ? "टनानुसार" : "टन के हिसाब से"]].map(([key, label]) => (
-              <button key={key} type="button" data-rate-basis-btn={key} aria-pressed={rateBasis === key} onClick={() => { setRateBasis(key); setSavedFlash(false); }}
-                className="rounded-lg py-2.5 text-xs font-extrabold"
-                style={{ background: rateBasis === key ? C.navy : "transparent", color: rateBasis === key ? "#FFFFFF" : C.inkSoft }}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {rateBasis === "ton" && (
-            <div data-rate-ton-fields className="grid grid-cols-2 gap-3">
-              <div>
-                <div className="text-[11px] font-bold mb-1" style={{ color: C.inkSoft }}>{lang === "en" ? "Load weight (tons)" : lang === "mr" ? "मालाचे वजन (टन)" : "माल का वजन (टन)"}</div>
-                <input type="number" inputMode="decimal" step="0.01" min="0" value={tonsValue}
-                  onChange={(e) => { setTons(clampTonsToCapacity(e.target.value, myLoadKg)); setTonsTouched(true); setSavedFlash(false); }}
-                  className="w-full rounded-lg p-2.5 text-sm font-bold outline-none" style={{ background: C.bg, border: `1px solid ${C.line}`, color: C.ink }} placeholder={lang === "en" ? "e.g. 0.75" : "उदा. 0.75"} />
-                {myTier && <div className="text-[10px] mt-1" style={{ color: C.inkSoft }}>{lang === "en" ? `Not above your vehicle's ${capacityTons} t` : lang === "mr" ? `तुमच्या गाडीच्या ${capacityTons} टनांपेक्षा जास्त नाही` : `आपकी गाड़ी की ${capacityTons} टन क्षमता से ज़्यादा नहीं`}</div>}
-              </div>
-              <div>
-                <div className="text-[11px] font-bold mb-1" style={{ color: C.inkSoft }}>{lang === "en" ? "Rate per ton (₹)" : "प्रति टन दर (₹)"}</div>
-                <input type="number" inputMode="numeric" min="0" value={perTonValue}
-                  onChange={(e) => { setPerTon(e.target.value); setPerTonTouched(true); setSavedFlash(false); }}
-                  className="w-full rounded-lg p-2.5 text-sm font-bold outline-none" style={{ background: C.bg, border: `1px solid ${perTonTouched ? C.marigoldDeep : C.line}`, color: perTonTouched ? C.marigoldDeep : C.ink }} placeholder={lang === "en" ? "Rate" : "दर"} />
-                {myTier && perTonSuggested != null && <div className="text-[10px] mt-1" style={{ color: C.inkSoft }}>{lang === "en" ? `System suggestion ₹${perTonSuggested}/t` : lang === "mr" ? `सिस्टम सुचवलेले ₹${perTonSuggested}/टन` : `सिस्टम सुझाव ₹${perTonSuggested}/टन`}</div>}
-              </div>
-            </div>
-          )}
-
-          <div>
-            <div className="text-[11px] font-bold mb-1" style={{ color: C.inkSoft }}>{lang === "en" ? "Total Fare" : lang === "mr" ? "एकूण भाडे" : "कुल किराया"}</div>
-            <input type="number" inputMode="numeric" value={effectiveTotal} readOnly={rateBasis === "ton"}
-              onChange={(e) => { setTotalFare(e.target.value); setSavedFlash(false); }}
-              className="w-full rounded-lg p-2.5 text-sm font-bold outline-none" style={{ background: C.bg, border: `1px solid ${C.line}`, color: C.ink }}
-              placeholder={lang === "en" ? "Fill total fare" : lang === "mr" ? "एकूण भाडे भरा" : "कुल किराया भरें"} />
-          </div>
-
-          {(effectiveTotal !== "" || fixedRate != null) && myTier && km > 0 && (
-            <div data-fixed-rate-1-3 className="rounded-lg p-2.5 text-[11px] font-semibold space-y-0.5" style={{ background: C.bg, border: `1px solid ${C.line}`, color: C.inkSoft }}>
-              <div>
-                {zone === "out"
-                  ? (lang === "en" ? "Minimum charge" : lang === "mr" ? "मिनिमम चार्ज" : "मिनिमम चार्ज")
-                  : (lang === "en" ? "1–3 km Fixed Rate" : lang === "mr" ? "1–3 किमी फिक्स्ड दर" : "1–3 किमी फिक्स्ड दर")}: <b style={{ color: C.ink }}>{fixedRate != null ? fmt(fixedRate) : "—"}</b>
-              </div>
-              {perKmRate != null && (
-                <div>
-                  {zone === "out"
-                    ? (lang === "en" ? "Rate per km" : lang === "mr" ? "प्रति किमी दर" : "प्रति किमी दर")
-                    : (lang === "en" ? "Rate beyond 3 km" : lang === "mr" ? "3 किमी नंतरचा दर" : "3 किमी के बाद दर")}: <b style={{ color: C.ink }}>{fmt(perKmRate)}/km</b>
-                </div>
-              )}
-            </div>
-          )}
-
-          {myRoutes.length > 0 && (
-            <div className="pt-2" style={{ borderTop: `1px solid ${C.line}` }}>
-              <div className="text-xs font-bold mb-2" style={{ color: C.inkSoft }}>{lang === "en" ? "Your saved routes (tap to edit — only Admin can remove an entry)" : lang === "mr" ? "तुमचे सेव्ह केलेले रूट्स (एडिट करण्यासाठी टॅप करा — फक्त अ‍ॅडमिन एंट्री काढू शकतो)" : "आपके सेव किए गए रूट (एडिट करने के लिए टैप करें — केवल एडमिन एंट्री हटा सकता है)"}</div>
-              <div className="space-y-1.5">
-                {myRoutes.map((r) => (
-                  <button key={r.id} onClick={() => editRoute(r)} className="w-full text-left rounded-lg p-2.5" style={{ background: C.bg, border: `1px solid ${C.line}` }}>
-                    <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>{r.pickupName}</div>
-                    <div className="text-xs font-bold break-words min-w-0" style={{ color: C.ink }}>→ {r.dropName}</div>
-                    <div className="text-[11px] mt-0.5" style={{ color: C.inkSoft }}>{fmt(r.totalFare)}{isOwner && r.capacityKg ? ` · ${vehicleCategoryText(r.capacityKg, lang)}` : ""}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-        {/* Kept outside the scrollable area above (shrink-0, not part of the
-            flex-1 scroll region) so Save always stays on screen no matter
-            how much content — the guidance note, the route suggestion, the
-            saved-routes list — pushes above it. Bottom padding adds the
-            device's safe-area-inset-bottom on top of the usual 16px so this
-            sheet, which touches the true bottom edge of the screen (see the
-            "items-end" wrapper below), clears the on-screen Android
-            nav bar on edge-to-edge devices instead of sitting under it. */}
-        <div className="px-4 pt-3 shrink-0" style={{ borderTop: `1px solid ${C.line}`, background: C.paper, paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}>
-          {!locationResolved && pickup.trim() && drop.trim() && (
-            <div className="text-[11px] font-semibold text-center mb-1.5" style={{ color: C.marigoldDeep }}>
-              {lang === "en" ? "Resolving exact location — wait a moment before saving" : lang === "mr" ? "नेमके ठिकाण शोधले जात आहे — सेव्ह करण्यापूर्वी थोडे थांबा" : "सटीक स्थान खोजा जा रहा है — सेव करने से पहले थोड़ा रुकें"}
-            </div>
-          )}
-          {isOwner && !chosenVehicle && ownerVehicles.length > 0 && (
-            <div data-set-fare-vehicle-save-hint className="text-[11px] font-semibold text-center mb-1.5" style={{ color: C.marigoldDeep }}>
-              {lang === "en" ? "Select the vehicle at the top to save this fare." : lang === "mr" ? "हे भाडे सेव्ह करण्यासाठी वरती गाडी निवडा." : "यह किराया सेव करने के लिए ऊपर गाड़ी चुनें।"}
-            </div>
-          )}
-          <button onClick={save} disabled={!canSave} className="w-full rounded-lg py-3 font-bold text-sm"
-            style={{ background: canSave ? C.success : "#E5EAF2", color: canSave ? "#fff" : "#9AA3B0" }}>
-            {saving ? "…" : (lang === "en" ? "Save" : lang === "mr" ? "सेव्ह करा" : "सेव करें")}
-          </button>
-          {savedFlash && (
-            <div className="rounded-lg p-2 mt-2 text-xs font-bold text-center" style={{ background: C.success, color: "#fff" }}>
-              {lang === "en" ? "Saved." : lang === "mr" ? "सेव्ह झाले." : "सेव हो गया।"}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ONE ACCEPT (owner 2026-11-03: "there are 2 accept buttons to be clicked ... keep it to Accept on the ring notification if the app is killed /
 // in background; if in app then that screen's accept button works along with the sound only, no wake / full screen"). While the driver's Home
 // screen is open ON SCREEN, DriverApp tells the server (drivers/{mobile}.appForegroundAt, a server timestamp, every 15 s) so the Cloud Functions
 // send NO ring / full-screen push for that driver (functions/index.js isAppOpenNow, 30 s window); the in-app load card + sound (untouched)
 // do the job. The stamp is cleared the moment the app is hidden, closed or leaves Home. No stamp / an old stamp = the ring works as before.
 const APP_OPEN_BEAT_MS = 15000;
-function DriverApp({ driver, setDriver, bookings, driverRespondBooking, completeBooking, startLoading, cancelBooking, tripLog, vehicleTypes, addVehicleType, raiseAlert, minWallet, lang, onChangeLang, onLogout, withdrawals, requestWithdrawal, rechargeRequests, requestRecharge, onOpenTerms, adminNotifications, routeFares, adminRouteFares, dieselPricePerLitre, fareTiers, fleetVehicles, fleetPrivateById }) {
+function DriverApp({ driver, setDriver, bookings, driverRespondBooking, completeBooking, startLoading, cancelBooking, tripLog, vehicleTypes, addVehicleType, raiseAlert, minWallet, lang, onChangeLang, onLogout, withdrawals, requestWithdrawal, rechargeRequests, requestRecharge, onOpenTerms, adminNotifications, fareTiers, fleetVehicles, fleetPrivateById }) {
   const [tab, setTab] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [setFareOpen, setSetFareOpen] = useState(false);
   // Tapping "Share App" in the hamburger menu doesn't open WhatsApp right
   // away — it first drops down the ₹200 payout note in place, and only a
   // second tap (now "Continue to WhatsApp") actually shares. Reset shut
   // whenever the menu itself closes, so it's always collapsed on reopen.
   const [shareNoteOpen, setShareNoteOpen] = useState(false);
   const [settingsView, setSettingsView] = useState(null); // 'kyc' | 'helpline' | 'profile' | null
-  useBackHandler(setFareOpen, () => setSetFareOpen(false), 30);
   useBackHandler(menuOpen, () => { setMenuOpen(false); setShareNoteOpen(false); }, 10);
   useBackHandler(!!settingsView, () => setSettingsView(null), 10);
   useBackHandler(tab !== "home", () => setTab("home"), 5);
@@ -11663,17 +10563,6 @@ function DriverApp({ driver, setDriver, bookings, driverRespondBooking, complete
       {/* Sits just left of the global pull-to-refresh button (see AppRoot),
           both fixed to the viewport at the same top offset — this is the
           only role that needs a second top-right action. */}
-      {/* Owner 2026-10-29: Set Fare lives ONLY on the driver's main (idle home)
-          page -- not on Wallet, My Trips, Advance rides, Profile or an active trip. */}
-      {RATE_TOOLS_ACTIVE && realHamburgerVisible && (
-        <button onClick={() => setSetFareOpen(true)}
-          className="fixed z-50 h-9 pl-2.5 pr-3 rounded-full flex items-center gap-1 shadow-lg"
-          style={{ background: C.navy, right: 56, top: "calc(env(safe-area-inset-top, 0px) + 12px)" }}>
-          <IndianRupee size={14} color="#fff" />
-          <span className="text-xs font-bold" style={{ color: "#fff" }}>{lang === "en" ? "Set Fare" : lang === "mr" ? "भाडे सेट करा" : "किराया सेट करें"}</span>
-        </button>
-      )}
-      {RATE_TOOLS_ACTIVE && setFareOpen && <SetFareForm driver={driver} fleetVehicles={fleetVehicles} routeFares={routeFares} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} fareTiers={fareTiers} lang={lang} onClose={() => setSetFareOpen(false)} />}
       {/* Owner 2026-10-31: the hamburger row is FIXED at the top (outside the scrolling area). */}
         {realHamburgerVisible && (
           <div className="relative z-20 shrink-0 flex items-center justify-between gap-2 px-5 pt-3 pb-1" style={{ background: C.bg }}>
@@ -12356,52 +11245,16 @@ export default function App() {
   const [bookings, setBookings] = useState([]);
   const [withdrawals, setWithdrawals] = useState([]);
   const [rechargeRequests, setRechargeRequests] = useState([]);
-  const [settings, setSettingsLocal] = useState({ commissionPct: 0, bonusPct: 2, minWallet: 500, returnPct: 15, dieselPricePerLitre: DIESEL_BASELINE_PRICE_PER_LITRE });
+  const [settings, setSettingsLocal] = useState({ commissionPct: 0, bonusPct: 2, minWallet: 500, });
   const commissionPct = settings.commissionPct;
   const bonusPct = settings.bonusPct;
   const minWallet = settings.minWallet;
-  // The Return Load discount % (see markReturnMode/isReturnLoadFor below) --
-  // app-wide, Admin-set (same AdminRateCalculator switch/pills as before,
-  // now actually synced here instead of usePersistedState's per-browser
-  // localStorage, per the guide's own section 7a note that the real app
-  // needs this in Firestore, not just the demo's browser storage). `?? 15`
-  // covers a settings/main doc created before this field existed.
-  const returnPct = settings.returnPct ?? 15;
-  // Market rate change (owner 2026-11-05): applied at the root, during render, BEFORE any child computes a fare, so every screen quotes the same adjusted formula rate.
-  const marketAdjustPct = RATE_TOOLS_ACTIVE ? clampMarketAdjustPct(settings.marketAdjustPct ?? 0) : 0; // rate tools in the background (owner 2026-12-13): the saved market % is ignored (0 = the plain formula)
-  applyMarketAdjustPct(marketAdjustPct);
-  const agreedFareMode = settings.agreedFareMode !== false; // AGREED FARE (owner 2026-12-12): ON BY DEFAULT ("I want it on default"); Admin -> Rates switch is only the emergency OFF (an explicit false)
-  applyAgreedFareMode(agreedFareMode);
   setLiveEstimateRates(settings.estimateRates); // ESTIMATE FARE RANGE (owner 2026-12-29, N142): Admin's rates, read by the customer's review screen (the server stamps the same numbers on the booking for drivers)
-  // Always the code constant now, never settings.fareTiers — Admin has no
-  // UI to edit this (removed from Admin Settings, since Admin's own
-  // route+bracket overrides and driver-submitted averages are the real
-  // pricing model now), and reading it from Firestore was a real landmine:
-  // getOrCreateDoc only seeds `fareTiers` into settings/main the FIRST time
-  // that doc is ever created, so on an already-live install it's stuck
-  // holding whatever DEFAULT_FARE_TIERS looked like back then, forever —
-  // editing this file would silently do nothing in production. This generic
-  // per-km formula still runs invisibly as the last resort for a route with
-  // neither an Admin override nor a driver-submitted average, so it stays
-  // readable everywhere resolveFare needs it, just always from code now.
+  // The vehicle tiers (weight ladder, no prices) always come from the code constant, never from Firestore.
   const fareTiers = DEFAULT_FARE_TIERS;
-  // Owner request (2026-10-23): diesel price must move every fare quote
-  // calculateFare computes, not just already-saved Admin route overrides
-  // (the old AdminRatesDiesel +/- control's only effect). Moved to
-  // settings/main (same pattern returnPct already uses, same reason: a
-  // live price has to be readable on every customer's own device, not
-  // just sit in one admin's browser localStorage) -- `?? DIESEL_BASELINE...`
-  // covers a settings/main doc created before this field existed.
-  const dieselPricePerLitre = RATE_TOOLS_ACTIVE ? (settings.dieselPricePerLitre ?? DIESEL_BASELINE_PRICE_PER_LITRE) : DIESEL_BASELINE_PRICE_PER_LITRE; // rate tools in the background: the live diesel price is ignored (baseline = no diesel adjustment)
-  // ratesDieselBase: the diesel price rates saved BEFORE they carried a stamp stand at -- written once, with the first change.
-  const setDieselPricePerLitre = (v) => patchDoc("settings", "main", { dieselPricePerLitre: typeof v === "function" ? v(dieselPricePerLitre) : v, ...(settings.ratesDieselBase == null ? { ratesDieselBase: dieselPricePerLitre } : {}) }).catch((e) => console.error(e));
   const setCommissionPct = (v) => patchDoc("settings", "main", { commissionPct: typeof v === "function" ? v(commissionPct) : v }).catch((e) => console.error(e));
   const setBonusPct = (v) => patchDoc("settings", "main", { bonusPct: typeof v === "function" ? v(bonusPct) : v }).catch((e) => console.error(e));
   const setMinWallet = (v) => patchDoc("settings", "main", { minWallet: typeof v === "function" ? v(minWallet) : v }).catch((e) => console.error(e));
-  const setReturnPct = (v) => patchDoc("settings", "main", { returnPct: typeof v === "function" ? v(returnPct) : v }).catch((e) => console.error(e));
-  // ratesMarketBase: the market % rates saved BEFORE they carried a stamp stand at -- written once, with the first change (so nothing moves the day this ships).
-  const setAgreedFareMode = (on) => patchDoc("settings", "main", { agreedFareMode: on === true }).catch((e) => console.error(e));
-  const setMarketAdjustPct = (v) => patchDoc("settings", "main", { marketAdjustPct: clampMarketAdjustPct(typeof v === "function" ? v(marketAdjustPct) : v), ...(settings.ratesMarketBase == null ? { ratesMarketBase: marketAdjustPct } : {}) }).catch((e) => console.error(e));
   // Bumped by hand in Admin Settings each time a new Production release
   // actually goes out on the Play Console — there's no client-reachable API
   // that tells the app "what's live in Production" on its own, so this
@@ -12424,15 +11277,6 @@ export default function App() {
   // denied and never retries once the user actually signs in.
   const authDeps = [role, customerAuth.verified, driverAuth.verified, adminAuth];
   useEffect(() => (firestoreReady ? subscribeCollection("drivers", setDrivers, null) : undefined), authDeps);
-  // Crowd-sourced route fares a driver enters via "Set Fare" (see
-  // SetFareForm) for common long-distance routes (Pune-Kolhapur, Pune-
-  // Mumbai, etc.) where a flat capacity-tier ₹/km formula doesn't track
-  // real market rates well — see getRouteAverageFare. Requires sign-in to
-  // read (not public like vehicleTypes) since each entry carries a real
-  // driver phone number in its driverMobile field — writes are further
-  // scoped to the owning driver (or Admin) in firestore.rules.
-  const [routeFares, setRouteFares] = useState([]);
-  useEffect(() => (firestoreReady && RATE_TOOLS_ACTIVE ? subscribeCollection("routeFares", setRouteFares, null) : undefined), authDeps); // driver Set Fare entries: only read while the rate tools are active
   // FLEET OWNERS (owner 2026-11-08): the public part of every fleet vehicle (every signed-in user: the customer's vehicle list counts them) and the PRIVATE part (driver
   // name + phone, vehicle number, document photos) only for the owner themself (scoped query) and Admin. See src/FleetOwner.jsx and firestore.rules.
   const [fleetVehicles, setFleetVehicles] = useState([]);
@@ -12458,45 +11302,6 @@ export default function App() {
   // broad-read-plus-client-filter trade-off as bookings/routeFares.
   const [bookingExtras, setBookingExtras] = useState([]);
   useEffect(() => (firestoreReady ? subscribeCollection("bookingExtras", setBookingExtras, null) : undefined), authDeps);
-  // Admin's own route+tier fare overrides (see AdminRateCalculator, opened
-  // from AdminRouteFares) — takes priority over routeFares above whenever
-  // it exists for a given route/tier (see getAdminRouteOverride/
-  // resolveFare). Same sign-in-required read as routeFares; writes are
-  // Admin-only in firestore.rules.
-  //
-  // Debounced deliberately, unlike every other subscription here: the
-  // Maharashtra Rate Card bulk import (see AdminRateCalculator) writes up
-  // to 880 docs to this exact collection in quick succession, and this
-  // same client is subscribed to it — Firestore's onSnapshot fires once
-  // per local write applied to cache and again per server ack, so a raw
-  // subscription re-renders the ENTIRE app (this state lives at the root)
-  // roughly 1,500+ times over the course of one import. On a real phone
-  // that showed up as the whole page going unresponsive and the browser
-  // silently reloading/backing out mid-import. Collapsing bursts into one
-  // update every 400ms keeps the UI responsive during a bulk write while
-  // staying effectively real-time for the normal one-entry-at-a-time case
-  // this collection sees the rest of the time.
-  const [adminRouteFaresRaw, setAdminRouteFares] = useState([]);
-  // Surfaced in the Admin Rate Calculator so "the list is empty" and "the
-  // read is actually failing" are never indistinguishable again -- a
-  // permission error here previously just vanished into the console with
-  // adminRouteFares silently stuck at its initial [].
-  const [adminRouteFaresError, setAdminRouteFaresError] = useState(null);
-  const adminRouteFares = useMemo(() => !RATE_TOOLS_ACTIVE ? NO_SAVED_RATES : applyDieselToSavedRates(applyMarketToSavedRates(adminRouteFaresRaw, marketAdjustPct, settings.ratesMarketBase), dieselPricePerLitre, settings.ratesDieselBase), [adminRouteFaresRaw, marketAdjustPct, settings.ratesMarketBase, dieselPricePerLitre, settings.ratesDieselBase]);
-  useEffect(() => {
-    if (!firestoreReady || !RATE_TOOLS_ACTIVE) return undefined; // rate tools in the background: nothing reads the saved rates
-    let timer = null;
-    let latest = null;
-    const unsub = subscribeCollection("adminRouteFares", (data) => {
-      setAdminRouteFaresError(null);
-      latest = data;
-      if (timer) return;
-      timer = setTimeout(() => { setAdminRouteFares(latest); timer = null; }, 400);
-    }, null, (err) => setAdminRouteFaresError(err?.code || err?.message || "unknown error"));
-    return () => { unsub(); if (timer) clearTimeout(timer); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, authDeps);
-
   // The daily health check's latest result (see dailyHealthCheckMorning/
   // Night in functions/index.js) -- public-read on purpose (see
   // firestore.rules), so this loads even before Admin signs in; only
@@ -12615,7 +11420,7 @@ export default function App() {
     // create before subscribing would leave everyone stuck on defaults
     // forever if that one initial call is slow on a flaky connection.
     const unsub = subscribeDoc("settings", "main", (data) => { if (data) setSettingsLocal(data); });
-    getOrCreateDoc("settings", "main", { commissionPct: 0, bonusPct: 2, minWallet: 500, returnPct: 15, dieselPricePerLitre: DIESEL_BASELINE_PRICE_PER_LITRE })
+    getOrCreateDoc("settings", "main", { commissionPct: 0, bonusPct: 2, minWallet: 500 })
       .catch((e) => console.error("[settings init]", e));
     return unsub;
   }, []);
@@ -12850,7 +11655,7 @@ export default function App() {
   // category itself (resolveFareForTier), not any specific driver. Returns
   // an error message string to show the customer (nobody eligible at all
   // right now), or null on success.
-  const requestByCategory = ({ pickup, drop, tierMaxKg, listCategory, listCategoryKg, customerWeight, weightIsCapacity, distance, scheduledFor, pickupLat, pickupLng, dropLat, dropLng, pickupPlaceId, dropPlaceId, returnTrip, oneWayFare, returnFare, returnPct: returnPctUsed, fare: fareOverride }) => {
+  const requestByCategory = ({ pickup, drop, tierMaxKg, listCategory, listCategoryKg, customerWeight, weightIsCapacity, distance, scheduledFor, pickupLat, pickupLng, dropLat, dropLng, pickupPlaceId, dropPlaceId, returnTrip }) => {
     // BLOCKED CUSTOMER (owner 2026-11-22): Admin's Block on the Customers list stops every booking; firestore.rules refuse the booking too.
     if (customer?.blacklisted) return lang === "en" ? "Your account has been blocked by Apna Transport -- you cannot book vehicles. Please call us." : lang === "mr" ? "तुमचे खाते अपना ट्रान्सपोर्टने ब्लॉक केले आहे — तुम्ही गाडी बुक करू शकत नाही. कृपया आम्हाला फोन करा." : "आपका अकाउंट अपना ट्रांसपोर्ट द्वारा ब्लॉक कर दिया गया है — आप गाड़ी बुक नहीं कर सकते। कृपया हमें फोन करें।";
     // PICKUP ONLY INSIDE PUNE (owner 2026-11-22, src/serviceArea.js): the screen already refuses an outside pickup; this is the last check before the request goes out.
@@ -12864,12 +11669,6 @@ export default function App() {
     if (!anyEligible) {
       return lang === "en" ? "No vehicles available nearby right now — please try again shortly." : lang === "mr" ? "सध्या जवळपास कोणतेही वाहन उपलब्ध नाही — कृपया थोड्या वेळाने पुन्हा प्रयत्न करा." : "अभी आसपास कोई वाहन उपलब्ध नहीं है — कृपया थोड़ी देर बाद फिर कोशिश करें।";
     }
-    // fareOverride (set by CustomerBooking's driver picker -- see bookDriver)
-    // is the exact, already outlier-corrected fare the customer was actually
-    // shown and tapped to accept. Only re-resolved here for a caller with no
-    // specific card shown (there currently isn't one, but this keeps the
-    // function safe to call without one).
-    const fare = fareOverride ?? resolveFareForTier(tierMaxKg, pickup, drop, distance, fareTiers, pickupLat, pickupLng, dropLat, dropLng, adminRouteFares, dieselPricePerLitre);
     createDoc("bookings", bookingId, {
       // tierMaxKg is the source of truth for dispatch/eligibility (see
       // isDriverBroadcastEligible) -- weight is only ever shown to
@@ -12878,11 +11677,11 @@ export default function App() {
       // one) rather than the category ceiling itself. vehicle stays null
       // until someone actually accepts (driverRespondBooking) -- unlike
       // the old single-target model, nobody specific is chosen yet.
-      pickup, drop, vehicle: null, tierMaxKg, ...(listCategory != null ? { listCategory } : {}), ...(listCategoryKg != null ? { listCategoryKg } : {}), weight: customerWeight ?? tierMaxKg, ...(weightIsCapacity ? { weightIsCapacity: true } : {}), distance, status: "AwaitingDriver", bids: [], ...(agreedFareModeOn() ? { fare: null, systemFare: fare, fareFlow: "agree", fareZone: zoneFor(pickupLat, pickupLng, dropLat, dropLng, distance) } : { fare }),
-      ...(biddingModeOn() ? { bidding: true, bidCount: 0 } : {}), // BIDDING (owner 2026-12-15): drivers send a fare, the customer picks one (functions/bidding.js)
+      pickup, drop, vehicle: null, tierMaxKg, ...(listCategory != null ? { listCategory } : {}), ...(listCategoryKg != null ? { listCategoryKg } : {}), weight: customerWeight ?? tierMaxKg, ...(weightIsCapacity ? { weightIsCapacity: true } : {}), distance, status: "AwaitingDriver", bids: [], fare: null, fareFlow: "agree", fareZone: zoneFor(pickupLat, pickupLng, dropLat, dropLng, distance),
+      bidding: true, bidCount: 0, // BIDDING (owner 2026-12-15): drivers send a fare, the customer picks one (functions/bidding.js); the only format since 2026-12-29
       pendingDriverName: null, pendingDriverMobile: null, pendingBidId: null, hours: 0, extraHourRate: 0, acceptedAt: serverTimestamp(),
       declinedBy: [],
-      driverName: null, progress: 0, scheduledFor: scheduledFor || null, returnTrip: !!returnTrip, ...(returnTrip ? { oneWayFare: oneWayFare ?? null, returnFare: returnFare ?? null, returnPct: returnPctUsed ?? null } : {}), customerMobile: customerAuth.mobile || "",
+      driverName: null, progress: 0, scheduledFor: scheduledFor || null, returnTrip: !!returnTrip, customerMobile: customerAuth.mobile || "",
       // Stamped once at booking time (same pattern as driverName/customerMobile
       // above) since the booking itself has no other link back to the
       // customer's profile doc — needed for the driver's post-trip invoice-
@@ -12987,7 +11786,6 @@ export default function App() {
         // buildBill() needs it to show the return discount as its own
         // bill line (guide section 15) instead of back-computing it
         // from the already-discounted fare and losing a rupee to rounding.
-        ...(isReturn ? { fare: claimedFare, originalFare: b.fare, isReturn: true, returnPct } : {}),
       });
     } catch (e) {
       console.error(e);
@@ -13429,7 +12227,7 @@ export default function App() {
           <CustomerApp bookings={bookings} requestByCategory={requestByCategory} drivers={driversForCustomer} vehicleTypes={vehicleTypes}
             cancelBooking={cancelBooking} rateBooking={rateBooking} lang={lang} onChangeLang={chooseLang} onLogout={logout}
             customerProfile={customer} customerMobile={customerAuth.mobile} onUpdateProfile={updateCustomerProfile} raiseAlert={raiseAlert} onOpenTerms={() => setShowTerms(true)}
-            adminNotifications={adminNotifications} fareTiers={fareTiers} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} returnPct={returnPct} />
+            adminNotifications={adminNotifications} fareTiers={fareTiers} />
         )}
         {role === "driver" && !driverResubmitting && (!driverAuth.verified || !driver || !driver.vehicleSpec) && (
           <DriverOnboarding lang={lang} authInstance={driverFirebaseAuth}
@@ -13500,7 +12298,7 @@ export default function App() {
             tripLog={tripLog} vehicleTypes={vehicleTypes} addVehicleType={addVehicleType} raiseAlert={raiseAlert}
             minWallet={minWallet} lang={lang} onChangeLang={chooseLang} onLogout={logout}
             withdrawals={withdrawals} requestWithdrawal={requestWithdrawal} rechargeRequests={rechargeRequests} requestRecharge={requestRecharge}
-            onOpenTerms={() => setShowTerms(true)} adminNotifications={adminNotifications} routeFares={routeFares} adminRouteFares={adminRouteFares} dieselPricePerLitre={dieselPricePerLitre} fareTiers={fareTiers}
+            onOpenTerms={() => setShowTerms(true)} adminNotifications={adminNotifications}  fareTiers={fareTiers}
             fleetVehicles={fleetVehicles} fleetPrivateById={fleetPrivateById} />
         )}
         {/* IN-APP HELPER (owner 2026-11-24): the helper ("Your Helper" / "अपना मददगार" / "आपला मददगार"), bottom right of every signed-in Customer / Driver screen (not Admin). Mounted once here, so no screen's own code is edited. */}
@@ -13537,16 +12335,14 @@ export default function App() {
           <div className="flex-1 overflow-y-auto">
             <Suspense fallback={<AdminLoadingFallback />}>
               <AdminPanel fareRoutes={fareRoutes} flowSessions={flowSessions} deleteCustomerFlowSessions={deleteCustomerFlowSessions} drivers={drivers} customers={allCustomers} updateDriverKyc={updateDriverKyc} updateDriverVehicleSpec={updateDriverVehicleSpec} bookings={bookings} tripLog={tripLog} toggleBlacklist={toggleBlacklist} deleteDriver={deleteDriver} deleteCustomer={deleteCustomer} toggleCustomerBlock={toggleCustomerBlock}
-                commissionPct={commissionPct} setCommissionPct={setCommissionPct} minWallet={minWallet} setMinWallet={setMinWallet}
-                returnPct={returnPct} setReturnPct={setReturnPct} marketAdjustPct={marketAdjustPct} setMarketAdjustPct={setMarketAdjustPct} agreedFareMode={agreedFareMode} setAgreedFareMode={setAgreedFareMode} routeAverages={routeAverages}
-                dieselPricePerLitre={dieselPricePerLitre} setDieselPricePerLitre={setDieselPricePerLitre}
+                commissionPct={commissionPct} setCommissionPct={setCommissionPct} minWallet={minWallet} setMinWallet={setMinWallet}  routeAverages={routeAverages} 
                 bonusPct={bonusPct} setBonusPct={setBonusPct} latestVersionCode={settings.latestVersionCode} setLatestVersionCode={setLatestVersionCode} updateUrl={settings.updateUrl} setUpdateUrl={setUpdateUrl}
                
                 fareTiers={fareTiers} lang={lang} onLogout={logout}
                 withdrawals={withdrawals} approveWithdrawal={approveWithdrawal} rechargeRequests={rechargeRequests} approveRecharge={approveRecharge} rejectRecharge={rejectRecharge}
                 vehicleTypes={vehicleTypes} addVehicleType={addVehicleType}
                 expenses={expenses} expenseCategories={expenseCategories} addExpense={addExpense} addExpenseCategory={addExpenseCategory} adminNotifications={adminNotifications} deleteAdminNotification={deleteAdminNotification}
-                bugs={bugs} setBugStatus={setBugStatus} addBug={addBug} routeFares={routeFares} adminRouteFares={adminRouteFares} adminRouteFaresError={adminRouteFaresError} systemHealth={systemHealth}
+                bugs={bugs} setBugStatus={setBugStatus} addBug={addBug}  systemHealth={systemHealth}
                 fleetVehicles={fleetVehicles} fleetPrivate={fleetPrivate} setFleetKyc={(id, status) => patchDoc("fleetVehicles", id, { kyc: status }).catch((e) => console.error(e))} />
             </Suspense>
           </div>

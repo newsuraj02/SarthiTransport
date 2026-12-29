@@ -185,14 +185,13 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isOwnPhone(mobile) && resource.data.get('blacklisted', false) != true);
     }
 
-    // BOOKING CREATE (owner 2026-12-15, after drivers started rides with no fare entered): a customer's booking must be an agreed-fare booking (`fareFlow: "agree"`, no fare typed by the app) unless
-    // Admin has switched the mode OFF (settings/main.agreedFareMode == false). So an old cached customer app -- or any client that forgets the field -- can no longer create an old-style booking
-    // that carries a ready-made fare and skips the fare step.
+    // BOOKING CREATE (owner 2026-12-15, after drivers started rides with no fare entered): a customer's booking must be an agreed-fare booking (`fareFlow: "agree"`, no fare typed by the app).
+    // Since 2026-12-29 there is NO switch that turns this off (the Agreed fare mode switch and the old formula fare were deleted), so an old cached customer app -- or any client that forgets the
+    // field -- can never create an old-style booking that carries a ready-made fare and skips the fare step.
     match /bookings/{id} {
       allow read: if isSignedIn();
       allow create: if isOwnPhone(request.resource.data.customerMobile) && !customerIsBlocked(request.resource.data.customerMobile) && notStaleSession(request.resource.data.customerMobile)
-        && (request.resource.data.get('fareFlow', null) == 'agree'
-            || get(/databases/$(database)/documents/settings/main).data.get('agreedFareMode', true) == false);
+        && request.resource.data.get('fareFlow', null) == 'agree';
       // driverMobile is only ever set once (driverRespondBooking, the
       // moment a direct request OR an accepted bid actually gets accepted
       // by that driver -- see App.jsx) -- before that, a booking is still

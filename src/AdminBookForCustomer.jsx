@@ -2,14 +2,14 @@
 // Admin types the customer's mobile + name, picks Pickup / Drop (the same place boxes as everywhere), Now or an Advance day (when opened for an Advance customer) and the vehicle category.
 // The drivers of that category -- and the transporters' vehicles -- are listed, busy ones hidden, each with a Call button and ONE action, Send: it puts a BIDDING request on that one phone
 // (functions/index.js adminRingDriver; an ordinary driver's own phone, or the OWNER's for the ONE vehicle picked). He sends a fare, the fares show on his row, and Admin picks one
-// (adminAcceptBid) -- then the usual OTP flow. The customer pays the driver directly; the formula fare is computed only as the hidden background number the request carries.
+// (adminAcceptBid) -- then the usual OTP flow. The customer pays the driver directly; no fare is calculated anywhere (the old hidden formula was deleted 2026-12-29); the estimate range is stamped on the request by the server.
 import { useBackHandler } from "./backButton.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Phone } from "lucide-react";
 import AdminWhatsappButton from "./AdminWhatsappButton.jsx";
 import {
-  C, LocationField, geocodeAddress, syncRouteDistance, buildRouteFareTable, categoryRouteFare, customerListCategoryOptions, vehicleCategoryText,
-  gpsStatus, haversineKm, localDateKey, fmt, formatTripKm, getAdminRouteOverride, findDriverLoadConflict,
+  C, LocationField, geocodeAddress, syncRouteDistance, categoryTopTier, customerListCategoryOptions, vehicleCategoryText,
+  gpsStatus, haversineKm, localDateKey, fmt, formatTripKm, findDriverLoadConflict,
 } from "./App.jsx";
 import { useGoogleMaps } from "./googleMapsContext.jsx";
 import { adminRingDriver, adminAcceptBidCall } from "./firebaseClient";
@@ -132,7 +132,7 @@ function AdminBidPicker({ bookingId, lang }) {
   );
 }
 
-export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehicles = [], fleetPrivate = [], fareTiers, adminRouteFares, dieselPricePerLitre, returnPct = 0, prefill = null, lang, onClose }) {
+export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehicles = [], fleetPrivate = [], fareTiers, prefill = null, lang, onClose }) {
   useBackHandler(true, onClose, 30); // Android Back = Close (owner 2026-11-13)
   const { isLoaded: mapsLoaded, hasKey: mapsHasKey } = useGoogleMaps();
   const mapsReady = mapsHasKey && mapsLoaded;
@@ -174,29 +174,15 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
   const options = useMemo(() => customerListCategoryOptions(lang), [lang]);
   const km = distance || 0;
   const placesReady = !!pickupCoords && !!dropCoords && km > 0;
-  // THE fare: the same table the customer's vehicle list and the Admin Rate Calculator read.
-  const fareTable = useMemo(
-    () => (placesReady ? buildRouteFareTable({ tiers: fareTiers, pickup, drop, distance: km, pickupLat: pickupCoords.lat, pickupLng: pickupCoords.lng, dropLat: dropCoords.lat, dropLng: dropCoords.lng, adminRouteFares, dieselPricePerLitre }) : null),
-    [placesReady, fareTiers, pickup, drop, km, pickupCoords, dropCoords, adminRouteFares, dieselPricePerLitre]
-  );
-  // One-way: the category's fare ({ fare, tierMaxKg }). ROUND TRIP (the customer's own rule): total = one-way + return, where return = Admin's saved return rate for the swapped
-  // route if there is one, otherwise the one-way fare less Admin's return %. Returns { fare (what is booked), tierMaxKg, oneWayFare?, returnFare? }.
-  const fareFor = (i) => {
-    const base = fareTable ? categoryRouteFare(i, fareTiers, fareTable) : null;
-    if (!base || !returnTrip) return base;
-    const saved = getAdminRouteOverride(drop, pickup, base.tierMaxKg, adminRouteFares, dropCoords?.lat, dropCoords?.lng, pickupCoords?.lat, pickupCoords?.lng, fareTiers, km, null, true);
-    const returnFare = saved != null ? Math.round(saved) : Math.round(base.fare * (1 - (Number(returnPct) || 0) / 100));
-    return { ...base, oneWayFare: base.fare, returnFare, fare: base.fare + returnFare };
-  };
   const chosen = categoryIndex != null ? options.find((o) => o.index === categoryIndex) : null;
-  const chosenFare = chosen ? fareFor(chosen.index) : null;
+  const chosenTierMaxKg = chosen ? categoryTopTier(chosen.index, fareTiers).maxKg : null; // the vehicle tier (weight ladder) the request is stamped with -- never a price
   const days = useMemo(() => advanceDays(lang), [lang]);
   const scheduledFor = when === "advance" && advanceDate ? `${advanceDate} 08:00` : null;
 
   const mobileOk = customerMobile.length === 10;
   const nameOk = isValidPersonName(customerName);
   const whenOk = when === "now" || !!advanceDate;
-  const ready = mobileOk && nameOk && placesReady && whenOk && !!chosen && !!chosenFare && chosenFare.fare > 0;
+  const ready = mobileOk && nameOk && placesReady && whenOk && !!chosen && chosenTierMaxKg != null;
 
   // BUSY ONES ARE HIDDEN (owner 2026-12-16): a driver / vehicle on a trip that clashes with this one is not listed (the server refuses it too) -- unless Admin already sent him a request from
   // this sheet, so his status, bids and the pickup OTP stay on screen after he is picked.
@@ -241,10 +227,10 @@ export default function AdminBookForCustomer({ bookings = [], drivers, fleetVehi
       ...(target.fleetVehicleId ? { fleetVehicleId: target.fleetVehicleId } : { driverMobile: target.mobile }),
       pickup, drop, pickupLat: pickupCoords.lat, pickupLng: pickupCoords.lng, dropLat: dropCoords.lat, dropLng: dropCoords.lng,
       pickupPlaceId, dropPlaceId, placeLang: lang,
-      fare: chosenFare.fare, tierMaxKg: chosenFare.tierMaxKg, listCategory: chosen.index,
+      tierMaxKg: chosenTierMaxKg, listCategory: chosen.index,
       listCategoryKg: chosen.index >= options.length - 1 ? 999999 : chosen.capacityKg,
       distance: km, scheduledFor,
-      ...(returnTrip ? { returnTrip: true, oneWayFare: chosenFare.oneWayFare, returnFare: chosenFare.returnFare, returnPct: Number(returnPct) || 0 } : {}),
+      ...(returnTrip ? { returnTrip: true } : {}),
     });
     setWorking(false);
     setConfirming(null);

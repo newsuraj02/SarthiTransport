@@ -74,7 +74,7 @@ function bidEstimateFields(booking, fare) {
 // -> { write: boolean, estimate } : what the stamp trigger should do for a freshly created booking.
 function planEstimateStamp({ booking, rates }) {
   if (!booking) return { write: false, estimate: null };
-  const est = estimateSnapshot(estimateFareRange({ rates, categoryKg: booking.listCategoryKg, distanceKm: booking.distance }));
+  const est = estimateSnapshot(estimateFareRange({ rates, categoryKg: booking.listCategoryKg, distanceKm: (Number(booking.distance) || 0) * (booking.returnTrip === true ? 2 : 1) }));
   const had = booking.estimate == null ? null : booking.estimate;
   if (JSON.stringify(est) === JSON.stringify(had)) return { write: false, estimate: est };
   if (est == null && had == null) return { write: false, estimate: null };

@@ -10,7 +10,7 @@ const haversineKm = (a, b, c, d) => { const R = 6371, x = rad(c - a), y = rad(d 
 const hasLoadConflict = (load, mine) => (mine || []).length > 0; // any running trip = busy (the real rule is windowed; this test only needs busy / free)
 const helpers = { hasLoadConflict, notificationLockHours: () => 0, haversineKm };
 
-const booking = (o = {}) => ({ id: "B1", bidding: true, fareFlow: "agree", fare: null, systemFare: 2000, status: "AwaitingDriver", customerMobile: "8000000001", customerName: "Ravi", pickup: "Hinjewadi", drop: "Hadapsar",
+const booking = (o = {}) => ({ id: "B1", bidding: true, fareFlow: "agree", fare: null, status: "AwaitingDriver", customerMobile: "8000000001", customerName: "Ravi", pickup: "Hinjewadi", drop: "Hadapsar",
   pickupLat: 18.59, pickupLng: 73.74, dropLat: 18.5, dropLng: 73.93, distance: 22, listCategoryKg: 1200, tierMaxKg: 1200, weight: 1200, ...o });
 const driver = (o = {}) => ({ name: "Suresh", online: true, kyc: "Approved", blacklisted: false, vehicleSpec: { type: "Pickup", capacityKg: 1200, vehicleNumber: "MH12AB1234" }, lastKnownLocation: { lat: 18.6, lng: 73.75 }, ...o });
 const ctx = (o = {}) => ({ mine: [], fleetMine: () => [], hasLoadConflict, notificationLockHours: () => 0, haversineKm, ...o });

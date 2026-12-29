@@ -3,7 +3,7 @@
  * pickup, drop and a box to enter the fare for bidding and a send button ... the customer sees the bids as they come in and accepts whichever works ... then it proceeds to the OTP";
  * answers: transporters bid too (with the vehicle they pick), Advance bookings bid too, once the customer picks a bid the driver is assigned (no refusal)).
  *
- * How it works. A customer booking made while bidding is ON carries `bidding: true` (and `fareFlow: "agree"`, `fare: null`, the hidden `systemFare`). The ring goes out exactly as before
+ * How it works. Every customer booking carries `bidding: true` (and `fareFlow: "agree"`, `fare: null`, plus the stamped `estimate` range). The ring goes out exactly as before
  * (functions/index.js onDirectRequestBroadcast + the later rounds), but an Accept no longer claims the load: a driver sends a BID = one fare, stored in `bookingBids/{bookingId}__{driverMobile}`
  * by the callable `submitBid` (the same rule that decides who is rung -- tripLock.evaluateNewLoadDriver -- is checked again, without the "app is open" condition because the app being open is
  * exactly when a driver bids). Only the customer of the booking, the bidding driver and Admin can read a bid (firestore.rules), so drivers never see each other's quotes.
