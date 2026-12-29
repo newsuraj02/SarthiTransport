@@ -1642,3 +1642,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: 0-3 km label reads Price 0-3km, highlighted
 - changed (3): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking
+
+## 2026-12-29 -- Owner 2026-12-29: customer sees only Price 0-3km, driver card shows it too (BasePriceBox)
+- changed (8): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#CustomerBooking, code:src/BidUI.jsx#imports, code:src/BidUI.jsx#BidBox, code:src/BidUI.jsx#BidsPanel
+- added (1): code:src/BidUI.jsx#BasePriceBox

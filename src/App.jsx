@@ -51,7 +51,7 @@ import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessag
 import { agreeFareNeeded } from "./agreedFareRules.js";
 import { AgreeFare } from "./AgreeFare.jsx";
 import { isBidLoad, myBidFor, isAdminRingBidForOther } from "./biddingRules.js";
-import { BidBox, BidWaiting, BidLostToast, BidsPanel, EstimateRange } from "./BidUI.jsx";
+import { BidBox, BidWaiting, BidLostToast, BidsPanel, BasePriceBox } from "./BidUI.jsx";
 import { setLiveEstimateRates, liveEstimate } from "./estimateFare.js"; // ESTIMATE FARE RANGE (owner 2026-12-29, N142)
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, sendTestRing, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress } from "./firebaseClient";
@@ -7046,8 +7046,8 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                   {lang === "en" ? "No online vehicle of this type is available near this pickup right now — choose another vehicle." : lang === "mr" ? "सध्या या पिकअपजवळ या प्रकारची ऑनलाइन गाडी उपलब्ध नाही — दुसरी गाडी निवडा." : "अभी इस पिकअप के पास इस तरह की कोई ऑनलाइन गाड़ी उपलब्ध नहीं है — दूसरी गाड़ी चुनें।"}
                 </p>
               )}
-              {/* ESTIMATE FARE RANGE (owner 2026-12-29, N142): an estimate only, shown once Pickup, Drop and the vehicle are chosen and the distance is known; hidden (booking still works) when it cannot be worked out. */}
-              {placesReady && selectedCategory != null && !typingField && <EstimateRange estimate={liveEstimate(customerListCategoryLimitKg(selectedCategory), estKm != null && returnTrip ? distance * 2 : estKm)} lang={lang} roundTrip={returnTrip} />}
+              {/* ESTIMATE FARE RANGE (owner 2026-12-29, N142): an estimate only, owner 2026-12-29: the customer sees ONLY the 0-3 km price (Price 0-3km), never the trip range; shown once Pickup, Drop and the vehicle are chosen. */}
+              {placesReady && selectedCategory != null && !typingField && <BasePriceBox categoryKg={customerListCategoryLimitKg(selectedCategory)} lang={lang} />}
               {(() => { const bookReady = canBook && !typingField && !!selectedTopEntry && !sendingKey; return (
                 <button type="button" data-confirm-book disabled={!bookReady} onClick={() => selectedTopEntry && bookDriver(selectedTopEntry, selectedCategory)}
                   className="w-full rounded-2xl py-4 font-extrabold text-base flex items-center justify-center gap-2"
