@@ -1649,3 +1649,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: driver fare box pre-filled with the estimate mid (N146)
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/BidUI.jsx#BidBox
+
+## 2026-12-29 -- Driver fare box pre-fill uses the same rounded figure as the middle chip (N146)
+- changed (2): code:scripts/verifyInvariants.mjs#checks, code:src/BidUI.jsx#BidBox

@@ -50,7 +50,7 @@ export function EstimateTagChip({ estimate, fare, lang }) {
 
 export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = {}, lang, onDecline, declining = false }) {
   // Owner 2026-12-29: the fare box opens PRE-FILLED with the calculated estimate (the middle figure of the trip range); the driver edits it or taps Send to accept it as it is.
-  const [value, setValue] = useState(() => { const m = b.estimate && Number(b.estimate.mid); return Number.isFinite(m) && m > 0 ? String(Math.round(m)) : ""; });
+  const [value, setValue] = useState(() => { const m = b.estimate ? Math.round(Number(b.estimate.mid) / 10) * 10 : NaN; return Number.isFinite(m) && m > 0 ? String(m) : ""; }); // the SAME figure as the middle chip
   const [vehicleId, setVehicleId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
