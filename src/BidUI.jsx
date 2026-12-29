@@ -104,7 +104,7 @@ export function BidBox({ booking: b, driver, fleetFree = [], fleetPrivateById = 
       <div className="flex items-center rounded-lg px-3" style={{ background: C.paper, border: `2px solid ${C.marigoldDeep}` }}>
         <span className="text-lg font-black mr-1" style={{ color: C.navy }}>₹</span>
         <input ref={inputRef} data-bid-input value={value} onChange={(e) => { typedRef.current = true; setValue(cleanFareInput(e.target.value)); }} onFocus={(e) => e.target.select()} inputMode="numeric" maxLength={6}
-          placeholder={L(lang, "Enter fare", "भाड़ा डालें", "भाडे टाका")} className="w-full py-1.5 text-xl font-black outline-none bg-transparent" style={{ color: C.ink }} />
+          placeholder={L(lang, "Enter fare", "भाड़ा डालें", "भाडे टाका")} className="w-full py-1.5 text-xl font-black outline-none bg-transparent" style={{ color: "#6B7280" }} />
       </div>
       {error && <div className="text-xs font-bold text-center" style={{ color: C.safety }}>{error}</div>}
       {warned && tooHigh && (

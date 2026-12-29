@@ -1690,3 +1690,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: Base fare renamed 0-3km Fare (wording)
 - changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/AdminEstimateRates.jsx#AdminEstimateRates, code:src/App.jsx#CustomerBooking
+
+## 2026-12-29 -- Owner 2026-12-29: fare text grey in the BidBox and the ring screen (native, next build)
+- changed (4): code:CLAUDE.md, code:android/app/src/main/res/layout/activity_ringing_booking.xml, code:scripts/verifyInvariants.mjs#checks, code:src/BidUI.jsx#BidBox
