@@ -35,14 +35,41 @@ export function askPermission(key, lang = "hi") {
   });
 }
 
+// When Android refuses to open a Settings screen (or the phone maker's screen is locked down) the opener used to only log to the console and the driver saw
+// nothing happen. `settingsOpenFailed()` shows a short notice with the manual way instead (owner 2026-12-29: "yes implement these").
+const FAIL = {
+  en: "Couldn't open that screen. Open Settings → Apps → Apna Transport → Permissions and turn it ON.",
+  hi: "वह स्क्रीन नहीं खुल सकी। Settings → Apps → Apna Transport → Permissions में जाकर ON करें।",
+  mr: "ती स्क्रीन उघडता आली नाही. Settings → Apps → Apna Transport → Permissions मध्ये जाऊन ON करा.",
+};
+let lastLang = "hi";
+let failListener = null;
+export function settingsOpenFailed() { if (failListener) failListener(FAIL[lastLang] || FAIL.hi); }
+
 export default function PermissionAskHost() {
   const [cur, setCur] = useState(pending);
+  const [failMsg, setFailMsg] = useState(null);
   useEffect(() => { listener = setCur; if (pending) setCur(pending); return () => { listener = null; }; }, []);
-  if (!cur) return null;
+  useEffect(() => {
+    failListener = (m) => setFailMsg(m);
+    return () => { failListener = null; };
+  }, []);
+  useEffect(() => {
+    if (!failMsg) return undefined;
+    const t = setTimeout(() => setFailMsg(null), 9000);
+    return () => clearTimeout(t);
+  }, [failMsg]);
+  if (cur) lastLang = cur.lang === "en" || cur.lang === "mr" ? cur.lang : "hi";
+  const failEl = failMsg ? (
+    <div data-permission-open-failed className="fixed left-4 right-4 bottom-6 z-[210] rounded-2xl px-4 py-3 text-sm font-medium text-center" style={{ background: "#44474B", color: "#FFFFFF" }} onClick={() => setFailMsg(null)}>{failMsg}</div>
+  ) : null;
+  if (!cur) return failEl;
   const lg = cur.lang === "en" || cur.lang === "mr" ? cur.lang : "hi";
   const [title, hint] = Q[cur.key][lg];
   const answer = (ok) => { const p = cur; pending = null; setCur(null); p.resolve(ok); };
   return (
+    <>
+    {failEl}
     <div data-permission-ask={cur.key} className="fixed inset-0 z-[200] flex items-center justify-center px-6" style={{ background: "rgba(0,0,0,0.6)" }}>
       <div className="w-full max-w-sm rounded-[28px] px-6 pt-6 pb-5 text-center" style={{ background: "#44474B" }}>
         <svg width="36" height="36" viewBox="0 0 24 24" fill="#CFBCFF" className="mx-auto mb-3" aria-hidden="true"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2Zm6-6V11a6 6 0 0 0-4.5-5.8V4.5a1.5 1.5 0 0 0-3 0v.7A6 6 0 0 0 6 11v5l-2 2v1h16v-1l-2-2Z" /></svg>
@@ -52,5 +79,6 @@ export default function PermissionAskHost() {
         <button data-permission-deny onClick={() => answer(false)} className="w-full rounded-full py-4 mt-3 text-lg font-semibold" style={{ background: "#E6DEFF", color: "#2B0F6B" }}>{BTN.deny[lg]}</button>
       </div>
     </div>
+    </>
   );
 }

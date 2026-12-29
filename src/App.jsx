@@ -9,7 +9,7 @@ const FleetAssignSheet = lazy(() => import("./FleetOwner.jsx").then((m) => ({ de
 const FleetSendBar = lazy(() => import("./FleetOwner.jsx").then((m) => ({ default: m.FleetSendBar })));
 const AdminPanel = lazy(() => import("./AdminPanel.jsx").then((m) => ({ default: m.AdminPanel })));
 const HelperWidget = lazy(() => import("./HelperWidget.jsx"));
-import PermissionAskHost, { askPermission } from "./PermissionAsk.jsx";
+import PermissionAskHost, { askPermission, settingsOpenFailed } from "./PermissionAsk.jsx";
 // OWNER 2026-12-08: "keep the AI Helper in background as we have setup WhatsApp support" -- the in-app helper button is PAUSED (not shown to anyone). Nothing else was removed: the component, the server callable askHelper and Admin's Helper questions / Teach AI stay. Set this to true and deploy hosting to bring it back.
 const HELPER_WIDGET_ENABLED = false;
 const AdminLogin = lazy(() => import("./AdminPanel.jsx").then((m) => ({ default: m.AdminLogin })));
@@ -2416,7 +2416,7 @@ function useAnnouncementPlayingUrl() {
 // isNativePlatform() (see isNativeApp in ./firebaseClient) instead.
 const SettingsBridgeNative = registerPlugin("SettingsBridge");
 function openNativeSettingsBridge(target) {
-  SettingsBridgeNative.open({ target }).catch((e) => console.error("[settingsBridge]", e));
+  SettingsBridgeNative.open({ target }).catch((e) => { console.error("[settingsBridge]", e); settingsOpenFailed(); });
 }
 
 // Triggers Android's real "Turn on Location?" system dialog (Google Play
@@ -2533,7 +2533,7 @@ async function canDrawOverlays() {
 }
 async function openOverlaySettings() {
   if (!isNativeApp) return;
-  try { await RingingBridgeNative.openOverlaySettings(); } catch (e) { console.error("[ringingBridge] overlay", e); }
+  try { await RingingBridgeNative.openOverlaySettings(); } catch (e) { console.error("[ringingBridge] overlay", e); settingsOpenFailed(); }
 }
 
 // Owner request (2026-10-19): real driver/customer signup-completion
@@ -2560,9 +2560,12 @@ async function requestBatteryOptimizationExemption() {
 async function openAutoStartSettings() {
   if (!isNativeApp) return { opened: false };
   try {
-    return await PowerBridgeNative.openAutoStartSettings();
+    const r = await PowerBridgeNative.openAutoStartSettings();
+    if (r && r.opened === false) settingsOpenFailed();
+    return r;
   } catch (e) {
     console.error("[powerBridge]", e);
+    settingsOpenFailed();
     return { opened: false };
   }
 }

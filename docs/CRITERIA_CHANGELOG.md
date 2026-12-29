@@ -1703,3 +1703,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: shorter permission question text
 - changed (2): code:CLAUDE.md, code:src/PermissionAsk.jsx
+
+## 2026-12-29 -- Owner 2026-12-29: tell the driver when a permission Settings screen cannot be opened (openers call settingsOpenFailed)
+- changed (7): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#openNativeSettingsBridge, code:src/App.jsx#openOverlaySettings, code:src/App.jsx#openAutoStartSettings, code:src/PermissionAsk.jsx

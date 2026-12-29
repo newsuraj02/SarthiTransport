@@ -1857,7 +1857,10 @@ const checks = [
     const app = read("src/App.jsx"), pa = read("src/PermissionAsk.jsx");
     return pa.includes("export function askPermission") && pa.includes("data-permission-allow") && pa.includes("data-permission-deny") && ["location", "notifications", "ring"].every((k) => pa.includes(`  ${k}: {`))
       && app.includes('askPermission("ring", lang)') && app.includes("await ringConsent()") && !app.includes('askPermission("fullscreen"') && app.includes('askPermission("location", lang)') && app.includes('askPermission("notifications", lang)')
-      && app.includes("<PermissionAskHost />") && read("CLAUDE.md").includes("PERMISSION QUESTIONS: ONE ANDROID-STYLE");
+      && app.includes("<PermissionAskHost />") && read("CLAUDE.md").includes("PERMISSION QUESTIONS: ONE ANDROID-STYLE")
+      // a Settings screen that cannot be opened is told to the driver (owner 2026-12-29), not only logged
+      && pa.includes("export function settingsOpenFailed") && pa.includes("data-permission-open-failed")
+      && /SettingsBridgeNative\.open\(\{ target \}\)\.catch\([^\n]*settingsOpenFailed\(\)/.test(app) && /openOverlaySettings\(\); \} catch[^\n]*settingsOpenFailed\(\)/.test(app) && /r\.opened === false\) settingsOpenFailed\(\)/.test(app);
   }],
   ["DRIVER FARE BOX OPENS PRE-FILLED WITH THE CALCULATED ESTIMATE (owner 2026-12-29: 'enter the calculated fare inside the Enter Fare box and allow the drivers to change / accept too'; the box starts with the middle figure of the trip estimate range, selected on focus so typing replaces it, Send accepts it as it is; no estimate = empty box; contract N146)", () => {
     const ui = read("src/BidUI.jsx");
