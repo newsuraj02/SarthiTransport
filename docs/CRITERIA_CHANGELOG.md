@@ -1697,3 +1697,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2026-12-29 -- Owner 2026-12-29: Android-style permission questions before the Settings-only permission steps (frozen PermissionGate wrapped only)
 - changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#CustomerApp, code:src/App.jsx#DriverHome, code:src/App.jsx#App
 - added (1): code:src/PermissionAsk.jsx
+
+## 2026-12-29 -- Owner 2026-12-29: one combined permission question for the three lock-screen steps
+- changed (4): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#DriverHome, code:src/PermissionAsk.jsx

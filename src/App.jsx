@@ -8768,6 +8768,17 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
     setTried(triedRef.current);
     return true;
   };
+  // ONE question for the three lock-screen steps (lock-screen alert, display over other apps, autostart): asked at most once per install, only when one of
+  // them is really missing; "Allow" then opens each Settings screen in turn with no further question, "Don't allow" skips all three (owner 2026-12-29: minimal taps).
+  const ringConsent = async () => {
+    const v = triedRef.current["ring-consent"];
+    if (v === "yes") return true;
+    if (v === "no") return false;
+    const ok = await askPermission("ring", lang);
+    triedRef.current = { ...triedRef.current, "ring-consent": ok ? "yes" : "no" };
+    setTried(triedRef.current);
+    return ok;
+  };
   useEffect(() => {
     if (!isNativeApp || !driver.mobile) return;
     let busy = false;
@@ -8816,13 +8827,13 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
         const battery = await PowerBridgeNative.isIgnoringBatteryOptimizations().catch(() => ({ ignoring: true }));
         if (battery?.ignoring === false && firstTimeEver("battery")) { await requestBatteryOptimizationExemption(); return; }
         // 4. लॉक स्क्रीन पर पूरा लोड कार्ड (Android 14+)
-        if (!(await canUseFullScreenIntent()) && firstTimeEver("full_screen_intent")) { if (await askPermission("fullscreen", lang)) { openNativeSettingsBridge("full_screen_intent"); return; } }
+        if (!(await canUseFullScreenIntent()) && firstTimeEver("full_screen_intent")) { if (await ringConsent()) { openNativeSettingsBridge("full_screen_intent"); return; } }
         // 5. दूसरे ऐप के ऊपर दिखना
-        if (!(await canDrawOverlays()) && firstTimeEver("overlay")) { if (await askPermission("overlay", lang)) { await openOverlaySettings(); return; } }
+        if (!(await canDrawOverlays()) && firstTimeEver("overlay")) { if (await ringConsent()) { await openOverlaySettings(); return; } }
         // 6. Autostart (Xiaomi/Oppo/Vivo/Honor...)
         if (firstTimeEver("autostart")) {
           const { needed } = await needsAutoStartSettings();
-          if (needed && (await askPermission("autostart", lang))) { await openAutoStartSettings(); return; }
+          if (needed && (await ringConsent())) { await openAutoStartSettings(); return; }
         }
       } catch (e) {
         console.error("[permission gate]", e);

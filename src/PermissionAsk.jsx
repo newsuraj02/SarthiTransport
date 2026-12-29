@@ -16,20 +16,10 @@ const Q = {
     hi: ["क्या अपना ट्रांसपोर्ट को आपको नोटिफिकेशन भेजने की अनुमति दें?", "नए लोड की घंटी बजाने के लिए ज़रूरी है। अगली स्क्रीन पर Notifications ON करें।"],
     mr: ["अपना ट्रान्सपोर्टला तुम्हाला नोटिफिकेशन पाठवण्याची परवानगी द्यायची का?", "नवीन लोडची घंटी वाजवण्यासाठी आवश्यक. पुढच्या स्क्रीनवर Notifications ON करा."],
   },
-  fullscreen: {
-    en: ["Allow Apna Transport to show new loads on the lock screen?", "So the load rings and opens even when the phone is locked. On the next screen turn \"Full screen notifications\" ON."],
-    hi: ["क्या अपना ट्रांसपोर्ट को लॉक स्क्रीन पर नए लोड दिखाने की अनुमति दें?", "फ़ोन लॉक होने पर भी लोड की घंटी बजे, इसलिए। अगली स्क्रीन पर \"Full screen notifications\" ON करें।"],
-    mr: ["अपना ट्रान्सपोर्टला लॉक स्क्रीनवर नवीन लोड दाखवण्याची परवानगी द्यायची का?", "फोन लॉक असतानाही लोडची घंटी वाजावी म्हणून. पुढच्या स्क्रीनवर \"Full screen notifications\" ON करा."],
-  },
-  overlay: {
-    en: ["Allow Apna Transport to display over other apps?", "So the load screen can open on top of whatever you are doing. On the next screen turn it ON."],
-    hi: ["क्या अपना ट्रांसपोर्ट को दूसरे ऐप के ऊपर दिखने की अनुमति दें?", "ताकि आप कुछ भी कर रहे हों, लोड स्क्रीन ऊपर खुले। अगली स्क्रीन पर इसे ON करें।"],
-    mr: ["अपना ट्रान्सपोर्टला इतर अ‍ॅप्सवर दिसण्याची परवानगी द्यायची का?", "तुम्ही काहीही करत असाल तरी लोड स्क्रीन वर उघडावी म्हणून. पुढच्या स्क्रीनवर हे ON करा."],
-  },
-  autostart: {
-    en: ["Allow Apna Transport to start automatically?", "Your phone can stop the app in the background. On the next screen find Apna Transport and turn it ON."],
-    hi: ["क्या अपना ट्रांसपोर्ट को अपने-आप चालू होने की अनुमति दें?", "आपका फ़ोन ऐप को बैकग्राउंड में बंद कर सकता है। अगली स्क्रीन पर Apna Transport ढूँढकर ON करें।"],
-    mr: ["अपना ट्रान्सपोर्टला आपोआप सुरू होण्याची परवानगी द्यायची का?", "तुमचा फोन अ‍ॅप बॅकग्राउंडमध्ये बंद करू शकतो. पुढच्या स्क्रीनवर Apna Transport शोधून ON करा."],
+  ring: {
+    en: ["Allow Apna Transport to ring for new loads, even when the phone is locked?", "Next you will see up to 3 phone screens. Turn Apna Transport ON in each and press Back."],
+    hi: ["क्या अपना ट्रांसपोर्ट को फ़ोन लॉक होने पर भी नए लोड की घंटी बजाने की अनुमति दें?", "आगे 3 तक फ़ोन स्क्रीन आएँगी। हर एक में Apna Transport को ON करें और Back दबाएँ।"],
+    mr: ["अपना ट्रान्सपोर्टला फोन लॉक असतानाही नवीन लोडची घंटी वाजवण्याची परवानगी द्यायची का?", "पुढे 3 पर्यंत फोन स्क्रीन येतील. प्रत्येकात Apna Transport ON करा आणि Back दाबा."],
   },
 };
 const BTN = { allow: { en: "Allow", hi: "अनुमति दें", mr: "परवानगी द्या" }, deny: { en: "Don't allow", hi: "अनुमति न दें", mr: "परवानगी देऊ नका" } };

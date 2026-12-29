@@ -147,7 +147,7 @@
   "code:.github/workflows/check-16kb.yml": "aad711246a4158e2",
   "code:.github/workflows/verify.yml": "32112873df9a59fa",
   "code:.gitignore": "85eb3c01be479796",
-  "code:CLAUDE.md": "e03a9022588ac8ea",
+  "code:CLAUDE.md": "0f35b843c9e2c3f2",
   "code:DEPLOYMENT.md": "a767c307990b6406",
   "code:PLAY_STORE_LISTING.md": "90c972f484541e2e",
   "code:README.md": "b4c70b817af73015",
@@ -988,7 +988,7 @@
   "code:scripts/verifyInvariants.mjs#photo": "59f138fe9edd92a3",
   "code:scripts/verifyInvariants.mjs#fullDriver": "605a3e5eeea82853",
   "code:scripts/verifyInvariants.mjs#VM_ALL_LABELS": "0252744b92ef8156",
-  "code:scripts/verifyInvariants.mjs#checks": "f26ce74bccbd80c3",
+  "code:scripts/verifyInvariants.mjs#checks": "6e340ce67002aadd",
   "code:scripts/verifyInvariants.mjs#failed": "75a04c1b55cc94b4",
   "code:scripts/whyNoDriver.js": "0ef5652e7ff7e211",
   "code:scripts/wipeBookings.js": "1e5b18cba5b73211",
@@ -1413,7 +1413,7 @@
   "code:src/App.jsx#LoadingTimer": "30151f419f60aafd",
   "code:src/App.jsx#DriverOtpEntry": "58937653171c95c1",
   "code:src/App.jsx#DriverTripSummary": "0ad3017203259854",
-  "code:src/App.jsx#DriverHome": "e61c4bd79d282fc6",
+  "code:src/App.jsx#DriverHome": "43e8827ca4edbcea",
   "code:src/App.jsx#BELL_STEPS": "ce56f24ce8fa1e13",
   "code:src/App.jsx#LoadBellButton": "19150e07a7495be1",
   "code:src/App.jsx#DriverWallet": "7d19e815ccc4b654",
@@ -1468,6 +1468,7 @@
   "code:src/HelperWidget.jsx#LOCALE": "02807f545b5616dc",
   "code:src/HelperWidget.jsx#tr": "05bd05b8b9e265f2",
   "code:src/HelperWidget.jsx#HelperWidget": "b654c03714592f57",
+  "code:src/PermissionAsk.jsx": "999127b4a50e50b5",
   "code:src/SettingsDropdown.jsx": "0e533baabd832ac3",
   "code:src/VehicleModelPicker.jsx": "53a86f1a59508638",
   "code:src/WhatsappOptIn.jsx": "c93dc20dfd8e566a",
@@ -1713,7 +1714,6 @@
   "code:website/build.mjs#render": "44e10fdd3d7adb5c",
   "code:website/build.mjs#urls": "57edd8415f277ec3",
   "code:website/build.mjs#sm": "7e6429b49ea9acd0",
-  "code:website/content.mjs": "3f38aad6f6b3b311",
-  "code:src/PermissionAsk.jsx": "038728b636dfcc82"
+  "code:website/content.mjs": "3f38aad6f6b3b311"
  }
 }
