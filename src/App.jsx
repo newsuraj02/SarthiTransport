@@ -9,6 +9,7 @@ const FleetAssignSheet = lazy(() => import("./FleetOwner.jsx").then((m) => ({ de
 const FleetSendBar = lazy(() => import("./FleetOwner.jsx").then((m) => ({ default: m.FleetSendBar })));
 const AdminPanel = lazy(() => import("./AdminPanel.jsx").then((m) => ({ default: m.AdminPanel })));
 const HelperWidget = lazy(() => import("./HelperWidget.jsx"));
+import PermissionAskHost, { askPermission } from "./PermissionAsk.jsx";
 // OWNER 2026-12-08: "keep the AI Helper in background as we have setup WhatsApp support" -- the in-app helper button is PAUSED (not shown to anyone). Nothing else was removed: the component, the server callable askHelper and Admin's Helper questions / Teach AI stay. Set this to true and deploy hosting to bring it back.
 const HELPER_WIDGET_ENABLED = false;
 const AdminLogin = lazy(() => import("./AdminPanel.jsx").then((m) => ({ default: m.AdminLogin })));
@@ -7932,7 +7933,7 @@ function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cance
       try {
         const pushPerm = await checkPushPermission();
         if (pushPerm === "denied") {
-          if (!custPushGateTried.current) { custPushGateTried.current = true; openNativeSettingsBridge("notifications"); }
+          if (!custPushGateTried.current) { custPushGateTried.current = true; if (await askPermission("notifications", lang)) openNativeSettingsBridge("notifications"); }
         } else if (pushPerm !== "granted") {
           const r = await requestPushToken();
           if (r.ok) patchDoc("customers", customerMobile, { fcmToken: r.token }).catch((e) => console.error("[push token]", e));
@@ -8780,7 +8781,7 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
         const locPerm = locationPermRef.current?.permission;
         if (locPerm !== "granted") {
           if (locPerm === "denied") {
-            if (firstTimeEver("location-denied")) openNativeSettingsBridge("location");
+            if (firstTimeEver("location-denied") && (await askPermission("location", lang))) { openNativeSettingsBridge("location"); return; }
           } else {
             await locationPermRef.current?.enable?.();
             return;
@@ -8790,7 +8791,7 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
         const pushPerm = await checkPushPermission();
         if (pushPerm !== "granted") {
           if (pushPerm === "denied") {
-            if (firstTimeEver("push-denied")) openNativeSettingsBridge("notifications");
+            if (firstTimeEver("push-denied") && (await askPermission("notifications", lang))) { openNativeSettingsBridge("notifications"); return; }
           } else {
             const r = await requestPushToken();
             if (r.ok) patchDoc("drivers", driver.mobile, { fcmToken: r.token }).catch((e) => console.error("[push token]", e));
@@ -8815,13 +8816,13 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
         const battery = await PowerBridgeNative.isIgnoringBatteryOptimizations().catch(() => ({ ignoring: true }));
         if (battery?.ignoring === false && firstTimeEver("battery")) { await requestBatteryOptimizationExemption(); return; }
         // 4. लॉक स्क्रीन पर पूरा लोड कार्ड (Android 14+)
-        if (!(await canUseFullScreenIntent()) && firstTimeEver("full_screen_intent")) { openNativeSettingsBridge("full_screen_intent"); return; }
+        if (!(await canUseFullScreenIntent()) && firstTimeEver("full_screen_intent")) { if (await askPermission("fullscreen", lang)) { openNativeSettingsBridge("full_screen_intent"); return; } }
         // 5. दूसरे ऐप के ऊपर दिखना
-        if (!(await canDrawOverlays()) && firstTimeEver("overlay")) { await openOverlaySettings(); return; }
+        if (!(await canDrawOverlays()) && firstTimeEver("overlay")) { if (await askPermission("overlay", lang)) { await openOverlaySettings(); return; } }
         // 6. Autostart (Xiaomi/Oppo/Vivo/Honor...)
         if (firstTimeEver("autostart")) {
           const { needed } = await needsAutoStartSettings();
-          if (needed) { await openAutoStartSettings(); return; }
+          if (needed && (await askPermission("autostart", lang))) { await openAutoStartSettings(); return; }
         }
       } catch (e) {
         console.error("[permission gate]", e);
@@ -12315,6 +12316,8 @@ export default function App() {
         {HELPER_WIDGET_ENABLED && ((role === "customer" && customerAuth.verified) || (role === "driver" && driverAuth.verified)) && (
           <Suspense fallback={null}><HelperWidget role={role} lang={lang} phone={ADMIN_PHONE} /></Suspense>
         )}
+        {/* PERMISSION QUESTIONS (owner 2026-12-29): the one Android-style "Allow ...?" dialog the permission steps ask through (src/PermissionAsk.jsx). */}
+        {((role === "customer" && customerAuth.verified) || (role === "driver" && driverAuth.verified)) && <PermissionAskHost />}
         {/* WHATSAPP OPT-IN PROMPT: removed (owner 2026-12-21: default YES for everybody, "I do not want the opinion of the user"). */}
         {kickedNotice && (
           <div data-session-kicked className="fixed inset-0 z-[70] flex items-center justify-center p-6" style={{ background: "rgba(15,27,45,0.55)" }}>
