@@ -7096,7 +7096,12 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                       <div data-category-eta className="text-xs font-bold" style={{ color: C.inkSoft }}>
                         {mins != null ? <>⏱ {lang === "en" ? `${mins} min away` : lang === "mr" ? `${mins} मिनिटांवर` : `${mins} मिनट दूर`}</> : null}
                       </div>
-                      <span />
+                      {(() => { const base3 = liveEstimate(customerListCategoryLimitKg(grp.index), 3); return base3 ? (
+                        <div data-category-base-range className="text-right leading-tight" style={{ color: C.ink }}>
+                          <div className="text-[10px] font-bold" style={{ color: C.inkSoft }}>{lang === "en" ? "0–3 km · estimate" : lang === "mr" ? "0–3 किमी · अंदाज" : "0–3 किमी · अनुमान"}</div>
+                          <div className="text-base font-black">{fmt(base3.low)} – {fmt(base3.high)}</div>
+                        </div>
+                      ) : <span />; })()}
                     </div>
                     {(() => {
                       const dims = customerListCategoryDims(grp.index);
