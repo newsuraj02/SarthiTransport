@@ -1860,7 +1860,11 @@ const checks = [
       && app.includes("<PermissionAskHost />") && read("CLAUDE.md").includes("PERMISSION QUESTIONS: ONE ANDROID-STYLE")
       // a Settings screen that cannot be opened is told to the driver (owner 2026-12-29), not only logged
       && pa.includes("export function settingsOpenFailed") && pa.includes("data-permission-open-failed")
-      && /SettingsBridgeNative\.open\(\{ target \}\)\.catch\([^\n]*settingsOpenFailed\(\)/.test(app) && /openOverlaySettings\(\); \} catch[^\n]*settingsOpenFailed\(\)/.test(app) && /r\.opened === false\) settingsOpenFailed\(\)/.test(app);
+      && /SettingsBridgeNative\.open\(\{ target \}\)\.catch\([^\n]*settingsOpenFailed\(\)/.test(app) && /openOverlaySettings\(\); \} catch[^\n]*settingsOpenFailed\(\)/.test(app) && /r\.opened === false\) settingsOpenFailed\(\)/.test(app)
+      // the native openers report success even when nothing opened, so the gates re-read the permission after the driver returns (owner 2026-12-29: "yes, fix it")
+      && pa.includes("export function settingsStillOff") && app.includes("await settingsStillOffAfterReturn(openedRef)") && app.includes("await settingsStillOffAfterReturn(custOpenedRef)")
+      && ["location", "notifications", "full_screen_intent", "overlay", "autostart"].every((k) => app.includes(`trackSettingsOpen(openedRef, "${k}")`)) && app.includes('trackSettingsOpen(custOpenedRef, "notifications")')
+      && app.includes("noteAppLeft(openedRef)") && app.includes("noteAppLeft(custOpenedRef)");
   }],
   ["DRIVER FARE BOX OPENS PRE-FILLED WITH THE CALCULATED ESTIMATE (owner 2026-12-29: 'enter the calculated fare inside the Enter Fare box and allow the drivers to change / accept too'; the box starts with the middle figure of the trip estimate range, selected on focus so typing replaces it, Send accepts it as it is; no estimate = empty box; contract N146)", () => {
     const ui = read("src/BidUI.jsx");

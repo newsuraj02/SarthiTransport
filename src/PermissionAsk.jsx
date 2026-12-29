@@ -42,9 +42,17 @@ const FAIL = {
   hi: "वह स्क्रीन नहीं खुल सकी। Settings → Apps → Apna Transport → Permissions में जाकर ON करें।",
   mr: "ती स्क्रीन उघडता आली नाही. Settings → Apps → Apna Transport → Permissions मध्ये जाऊन ON करा.",
 };
+// The Settings screen DID open, the driver came back, and the switch is still OFF (owner 2026-12-29: "yes, fix it" -- the native openers report success even when
+// nothing opened, so the only honest check is the permission itself after the return).
+const OFF = {
+  en: "That permission is still OFF. Open Settings → Apps → Apna Transport → Permissions and turn it ON.",
+  hi: "वह अनुमति अभी भी OFF है। Settings → Apps → Apna Transport → Permissions में जाकर ON करें।",
+  mr: "ती परवानगी अजूनही OFF आहे. Settings → Apps → Apna Transport → Permissions मध्ये जाऊन ON करा.",
+};
 let lastLang = "hi";
 let failListener = null;
 export function settingsOpenFailed() { if (failListener) failListener(FAIL[lastLang] || FAIL.hi); }
+export function settingsStillOff() { if (failListener) failListener(OFF[lastLang] || OFF.hi); }
 
 export default function PermissionAskHost() {
   const [cur, setCur] = useState(pending);

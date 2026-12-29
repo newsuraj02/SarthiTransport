@@ -9,7 +9,7 @@ const FleetAssignSheet = lazy(() => import("./FleetOwner.jsx").then((m) => ({ de
 const FleetSendBar = lazy(() => import("./FleetOwner.jsx").then((m) => ({ default: m.FleetSendBar })));
 const AdminPanel = lazy(() => import("./AdminPanel.jsx").then((m) => ({ default: m.AdminPanel })));
 const HelperWidget = lazy(() => import("./HelperWidget.jsx"));
-import PermissionAskHost, { askPermission, settingsOpenFailed } from "./PermissionAsk.jsx";
+import PermissionAskHost, { askPermission, settingsOpenFailed, settingsStillOff } from "./PermissionAsk.jsx";
 // OWNER 2026-12-08: "keep the AI Helper in background as we have setup WhatsApp support" -- the in-app helper button is PAUSED (not shown to anyone). Nothing else was removed: the component, the server callable askHelper and Admin's Helper questions / Teach AI stay. Set this to true and deploy hosting to bring it back.
 const HELPER_WIDGET_ENABLED = false;
 const AdminLogin = lazy(() => import("./AdminPanel.jsx").then((m) => ({ default: m.AdminLogin })));
@@ -2534,6 +2534,37 @@ async function canDrawOverlays() {
 async function openOverlaySettings() {
   if (!isNativeApp) return;
   try { await RingingBridgeNative.openOverlaySettings(); } catch (e) { console.error("[ringingBridge] overlay", e); settingsOpenFailed(); }
+}
+
+// After the permission gate opens a Settings screen it calls `trackSettingsOpen(key)`. The native openers report success even when nothing opened, so two
+// honest checks run instead (owner 2026-12-29): (1) if the app never went to the background within 3.5 s the screen did not open -> "couldn't open" notice;
+// (2) when the driver comes back, `settingsStillOffAfterReturn(opened)` re-reads the permission itself and, if it is still OFF, shows the "still OFF" notice.
+// Autostart cannot be read, so it only gets check (1).
+function trackSettingsOpen(ref, key) {
+  if (ref.current?.timer) clearTimeout(ref.current.timer);
+  const o = { key, left: false, timer: null };
+  o.timer = setTimeout(() => { if (ref.current === o && !o.left) { ref.current = null; settingsOpenFailed(); } }, 3500);
+  ref.current = o;
+}
+function noteAppLeft(ref) { if (ref.current) ref.current.left = true; }
+async function permissionIsStillOff(key) {
+  try {
+    if (key === "location") {
+      if (!navigator.permissions?.query) return false;
+      return (await navigator.permissions.query({ name: "geolocation" })).state !== "granted";
+    }
+    if (key === "notifications") return (await checkPushPermission()) !== "granted";
+    if (key === "full_screen_intent") return !(await canUseFullScreenIntent());
+    if (key === "overlay") return !(await canDrawOverlays());
+  } catch (e) { console.error("[permission recheck]", e); }
+  return false;
+}
+async function settingsStillOffAfterReturn(ref) {
+  const o = ref.current;
+  if (!o || !o.left) return;
+  ref.current = null;
+  clearTimeout(o.timer);
+  if (await permissionIsStillOff(o.key)) settingsStillOff();
 }
 
 // Owner request (2026-10-19): real driver/customer signup-completion
@@ -7925,6 +7956,7 @@ function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cance
   // overlay/autostart steps here -- those are driver-only (background GPS
   // tracking, ring alert), not relevant to a customer's own device.
   const custPushGateTried = useRef(false);
+  const custOpenedRef = useRef(null);
   useEffect(() => {
     if (!isNativeApp || !customerMobile) return;
     let busy = false;
@@ -7934,9 +7966,10 @@ function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cance
       if (busy || cancelled) return;
       busy = true;
       try {
+        await settingsStillOffAfterReturn(custOpenedRef);
         const pushPerm = await checkPushPermission();
         if (pushPerm === "denied") {
-          if (!custPushGateTried.current) { custPushGateTried.current = true; if (await askPermission("notifications", lang)) openNativeSettingsBridge("notifications"); }
+          if (!custPushGateTried.current) { custPushGateTried.current = true; if (await askPermission("notifications", lang)) { trackSettingsOpen(custOpenedRef, "notifications"); openNativeSettingsBridge("notifications"); } }
         } else if (pushPerm !== "granted") {
           const r = await requestPushToken();
           if (r.ok) patchDoc("customers", customerMobile, { fcmToken: r.token }).catch((e) => console.error("[push token]", e));
@@ -7948,7 +7981,7 @@ function CustomerApp({ bookings, requestByCategory, drivers, vehicleTypes, cance
       }
     };
     step();
-    CapacitorApp.addListener("appStateChange", ({ isActive }) => { if (isActive) setTimeout(step, 700); })
+    CapacitorApp.addListener("appStateChange", ({ isActive }) => { if (!isActive) noteAppLeft(custOpenedRef); if (isActive) setTimeout(step, 700); })
       .then((h) => { if (cancelled) h.remove(); else handle = h; })
       .catch((e) => console.error("[customer push gate] appStateChange", e));
     return () => { cancelled = true; handle?.remove(); };
@@ -8765,6 +8798,7 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
   const [tried, setTried] = usePersistedState(`sarthi_permGateTriedEver_${driver.mobile || "x"}`, {});
   const triedRef = useRef(tried);
   triedRef.current = tried;
+  const openedRef = useRef(null);
   const firstTimeEver = (key) => {
     if (triedRef.current[key]) return false;
     triedRef.current = { ...triedRef.current, [key]: true };
@@ -8791,11 +8825,12 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
       if (busy || cancelled) return;
       busy = true;
       try {
+        await settingsStillOffAfterReturn(openedRef);
         // 1. लोकेशन
         const locPerm = locationPermRef.current?.permission;
         if (locPerm !== "granted") {
           if (locPerm === "denied") {
-            if (firstTimeEver("location-denied") && (await askPermission("location", lang))) { openNativeSettingsBridge("location"); return; }
+            if (firstTimeEver("location-denied") && (await askPermission("location", lang))) { trackSettingsOpen(openedRef, "location"); openNativeSettingsBridge("location"); return; }
           } else {
             await locationPermRef.current?.enable?.();
             return;
@@ -8805,7 +8840,7 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
         const pushPerm = await checkPushPermission();
         if (pushPerm !== "granted") {
           if (pushPerm === "denied") {
-            if (firstTimeEver("push-denied") && (await askPermission("notifications", lang))) { openNativeSettingsBridge("notifications"); return; }
+            if (firstTimeEver("push-denied") && (await askPermission("notifications", lang))) { trackSettingsOpen(openedRef, "notifications"); openNativeSettingsBridge("notifications"); return; }
           } else {
             const r = await requestPushToken();
             if (r.ok) patchDoc("drivers", driver.mobile, { fcmToken: r.token }).catch((e) => console.error("[push token]", e));
@@ -8830,13 +8865,13 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
         const battery = await PowerBridgeNative.isIgnoringBatteryOptimizations().catch(() => ({ ignoring: true }));
         if (battery?.ignoring === false && firstTimeEver("battery")) { await requestBatteryOptimizationExemption(); return; }
         // 4. लॉक स्क्रीन पर पूरा लोड कार्ड (Android 14+)
-        if (!(await canUseFullScreenIntent()) && firstTimeEver("full_screen_intent")) { if (await ringConsent()) { openNativeSettingsBridge("full_screen_intent"); return; } }
+        if (!(await canUseFullScreenIntent()) && firstTimeEver("full_screen_intent")) { if (await ringConsent()) { trackSettingsOpen(openedRef, "full_screen_intent"); openNativeSettingsBridge("full_screen_intent"); return; } }
         // 5. दूसरे ऐप के ऊपर दिखना
-        if (!(await canDrawOverlays()) && firstTimeEver("overlay")) { if (await ringConsent()) { await openOverlaySettings(); return; } }
+        if (!(await canDrawOverlays()) && firstTimeEver("overlay")) { if (await ringConsent()) { trackSettingsOpen(openedRef, "overlay"); await openOverlaySettings(); return; } }
         // 6. Autostart (Xiaomi/Oppo/Vivo/Honor...)
         if (firstTimeEver("autostart")) {
           const { needed } = await needsAutoStartSettings();
-          if (needed && (await ringConsent())) { await openAutoStartSettings(); return; }
+          if (needed && (await ringConsent())) { trackSettingsOpen(openedRef, "autostart"); await openAutoStartSettings(); return; }
         }
       } catch (e) {
         console.error("[permission gate]", e);
@@ -8845,7 +8880,7 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
       }
     };
     step();
-    CapacitorApp.addListener("appStateChange", ({ isActive }) => { if (isActive) setTimeout(step, 700); })
+    CapacitorApp.addListener("appStateChange", ({ isActive }) => { if (!isActive) noteAppLeft(openedRef); if (isActive) setTimeout(step, 700); })
       .then((h) => { if (cancelled) h.remove(); else handle = h; })
       .catch((e) => console.error("[permission gate] appStateChange", e));
     return () => { cancelled = true; handle?.remove(); };

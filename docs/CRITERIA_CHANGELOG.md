@@ -1706,3 +1706,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29: tell the driver when a permission Settings screen cannot be opened (openers call settingsOpenFailed)
 - changed (7): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#openNativeSettingsBridge, code:src/App.jsx#openOverlaySettings, code:src/App.jsx#openAutoStartSettings, code:src/PermissionAsk.jsx
+
+## 2026-12-29 -- Owner 2026-12-29: permission gates re-read the permission after the driver returns from Settings and show a notice if still OFF (frozen PermissionGate: openers wrapped only)
+- changed (6): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#CustomerApp, code:src/App.jsx#DriverHome, code:src/PermissionAsk.jsx
+- added (4): code:src/App.jsx#trackSettingsOpen, code:src/App.jsx#noteAppLeft, code:src/App.jsx#permissionIsStillOff, code:src/App.jsx#settingsStillOffAfterReturn
