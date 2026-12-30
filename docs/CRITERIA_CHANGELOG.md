@@ -1739,3 +1739,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-30 -- Owner 2026-12-30: ring screen shows est. distance just above Pickup (native layout, next build)
 - changed (4): code:CLAUDE.md, code:android/app/src/main/res/layout/activity_ringing_booking.xml, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-30 -- Owner 2026-12-30: Meta SDK removed from the Android app (unused, placeholder ids); unused parseReferrer deleted
+- changed (8): file:android/app/src/main/AndroidManifest.xml, code:CLAUDE.md, code:android/app/build.gradle, code:android/app/src/main/AndroidManifest.xml, code:android/app/src/main/res/values/strings.xml, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/entryLink.js

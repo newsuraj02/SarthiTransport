@@ -20,14 +20,6 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- Meta (Facebook) app-install ads (owner 2026-11-05). The Meta SDK starts itself
-             (facebook-core's content provider) and, with auto-logging on, reports the app
-             activation Meta uses to count an App Install. The real values are pasted in
-             res/values/strings.xml (facebook_app_id, facebook_client_token). -->
-        <meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/facebook_app_id" />
-        <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token" />
-        <meta-data android:name="com.facebook.sdk.AutoInitEnabled" android:value="true" />
-        <meta-data android:name="com.facebook.sdk.AutoLogAppEventsEnabled" android:value="true" />
 
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
@@ -185,7 +177,7 @@
          Android allows that (PermissionGate opens its settings screen once). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Owner 2026-11-27 (Play Console Advertising ID declaration = Yes: Analytics + Advertising or
-         marketing; the app contains the Meta SDK and Firebase Analytics). Android 13+ hands an app that
+         marketing; the app contains Firebase Analytics -- the Meta SDK was removed 2026-12-30). Android 13+ hands an app that
          lacks this permission a string of zeros instead of the advertising ID, and Play blocks the release.
          It is only a permission line: nothing else in the app reads or writes it. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" />

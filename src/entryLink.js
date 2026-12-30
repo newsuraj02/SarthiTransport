@@ -32,14 +32,8 @@ export function parseEntryUrl(url) {
   try { return parseEntryLink(new URL(String(url)).pathname); } catch { return null; }
 }
 
-// The Play Store URL a browser visitor is sent to; the referrer carries the role (Play passes it to the app on first launch).
+// The Play Store URL a browser visitor is sent to; the referrer carries the role in the Play listing's referrer data (nothing in the app reads it back -- the reader was removed 2026-12-30).
 export function playStoreUrlFor(entry, base = `https://play.google.com/store/apps/details?id=${PLAY_PACKAGE}`) {
   if (!entry) return base;
   return `${base}&referrer=${encodeURIComponent(`role=${entry.role}`)}`;
-}
-
-// Parse a Play install referrer string back ("role=customer") -> { role }, or null.
-export function parseReferrer(referrer) {
-  const role = String(new URLSearchParams(String(referrer || "")).get("role") || "").replace(/[^\w]/g, "").toLowerCase();
-  return ENTRY_ROLES.includes(role) ? { role } : null;
 }
