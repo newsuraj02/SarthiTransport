@@ -52,7 +52,7 @@ import { sendPhoneOtp, confirmPhoneOtp, signInAfterOtp, endOtpSession, otpMessag
 import { agreeFareNeeded } from "./agreedFareRules.js";
 import { AgreeFare } from "./AgreeFare.jsx";
 import { isBidLoad, myBidFor, isAdminRingBidForOther } from "./biddingRules.js";
-import { BidBox, BidWaiting, BidLostToast, BidsPanel } from "./BidUI.jsx";
+import { BidBox, BidWaiting, BidChecking, BidLostToast, BidsPanel } from "./BidUI.jsx";
 import { setLiveEstimateRates, liveEstimate } from "./estimateFare.js"; // ESTIMATE FARE RANGE (owner 2026-12-29, N142)
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress } from "./firebaseClient";
@@ -8588,7 +8588,15 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
   const [cancelError, setCancelError] = useState("");
   // BIDDING (owner 2026-12-15): this driver's own bids (scoped query -- firestore.rules let only the bidding driver, the booking's customer and Admin read a bid).
   const [driverBids, setDriverBids] = useState([]);
-  useEffect(() => (firestoreReady && driver?.mobile ? subscribeWhere("bookingBids", "driverMobile", driver.mobile, setDriverBids) : undefined), [driver?.mobile]);
+  // Owner 2026-12-30: until the FIRST answer for this driver's bids has arrived the card must not show the fare box (a quote already sent from the full-screen ring would flash it again on a cold start); a 6 s fallback so a failed read never hides the box for good.
+  const [driverBidsLoaded, setDriverBidsLoaded] = useState(false);
+  useEffect(() => {
+    if (!(firestoreReady && driver?.mobile)) { setDriverBidsLoaded(true); return undefined; }
+    setDriverBidsLoaded(false);
+    const fallback = setTimeout(() => setDriverBidsLoaded(true), 6000);
+    const unsub = subscribeWhere("bookingBids", "driverMobile", driver.mobile, (rows) => { setDriverBids(rows); setDriverBidsLoaded(true); });
+    return () => { clearTimeout(fallback); if (typeof unsub === "function") unsub(); };
+  }, [driver?.mobile]);
   const myTrip = bookings.find((b) => b.status === "Ongoing" && isDriverRecord(b, driver) && !isFutureAdvance(b.scheduledFor));
   // Snapshot of the trip End Trip was just tapped on — the booking flips to
   // "Completed" immediately (see LoadingTimer's onEnded), which makes myTrip
@@ -9134,6 +9142,13 @@ function DriverHome({ driver, bookings, driverRespondBooking, completeBooking, s
             const isReturn = !b.returnTrip && isReturnLoadFor(driver, b); // a customer's Round trip already carries its own return discount -- never stack the Return Load one on top
             const bidLoad = isBidLoad(b);
             // Owner 2026-12-15: once the fare is sent the card shows ONLY a spinner + "waiting for the customer's response" (no route, no fare, no buttons).
+            if (bidLoad && !driverBidsLoaded) {
+              return (
+                <div key={b.id} className="rounded-xl p-3 shadow-sm" style={{ background: C.paper, border: `2px solid ${C.marigoldDeep}` }}>
+                  <BidChecking lang={lang} />
+                </div>
+              );
+            }
             if (bidLoad && myBidFor(driverBids, b.id)?.status === "open") {
               return (
                 <div key={b.id} className="rounded-xl p-3 shadow-sm" style={{ background: C.paper, border: `2px solid ${C.marigoldDeep}` }}>

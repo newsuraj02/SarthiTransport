@@ -139,6 +139,16 @@ export function BidWaiting({ lang }) {
   );
 }
 
+// Shown for a moment while the app is still reading this driver's own bids (owner 2026-12-30): a quote sent from the full-screen ring must NOT flash the fare box again on a cold start.
+export function BidChecking({ lang }) {
+  return (
+    <div data-bid-checking className="flex flex-col items-center justify-center gap-3 py-8 text-center">
+      <Loader2 size={34} color={C.marigoldDeep} className="animate-spin" />
+      <div className="text-base font-extrabold" style={{ color: C.ink }}>{L(lang, "Checking…", "जाँच रहे हैं…", "तपासत आहे…")}</div>
+    </div>
+  );
+}
+
 // "The customer booked someone else": when this driver's bid turns `lost` (the customer picked another bid) a notice shows once, at the top of the driver's screen (owner 2026-12-15).
 const LOST_SEEN_KEY = "sarthi_bid_lost_seen";
 const readSeen = () => { try { return JSON.parse(localStorage.getItem(LOST_SEEN_KEY) || "[]"); } catch { return []; } };

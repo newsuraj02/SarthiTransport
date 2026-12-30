@@ -1720,3 +1720,10 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-30 -- Owner 2026-12-30: review-screen figure label Estimate fare -> Basic fare (wording only, hosting only)
 - changed (3): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking
+
+## 2026-12-30 -- Owner 2026-12-30: driver load card shows Checking until his own bids are read, so a quote sent from the ring screen is not asked for again (hosting only)
+- changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#DriverHome
+- added (1): code:src/BidUI.jsx#BidChecking
+
+## 2026-12-30 -- re-point bidding screens check at the bids subscription with a loaded flag
+- changed (1): code:scripts/verifyInvariants.mjs#checks
