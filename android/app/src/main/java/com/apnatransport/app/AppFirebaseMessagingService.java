@@ -60,7 +60,7 @@ public class AppFirebaseMessagingService extends MessagingService {
         super.onMessageReceived(remoteMessage);
         Map<String, String> data = remoteMessage.getData();
         String type = data.get("type");
-        if ("load_taken".equals(type)) { closeLoad(this, data.get("bookingId")); return; }
+        if ("load_taken".equals(type)) { BadgeCounter.drop(this); closeLoad(this, data.get("bookingId")); return; }
         if (!"direct_request_ring".equals(type)) return;
         showRingingNotification(this, data);
         sendRingAck(data);
@@ -109,6 +109,8 @@ public class AppFirebaseMessagingService extends MessagingService {
         String rid = data.get("bookingId");
         if (rid != null && !rid.startsWith("TEST-") && !RUNG.add(rid)) return;
         createRingChannelIfNeeded(ctx);
+        // Owner 2026-12-30: a NEW real load adds 1 to the launcher-icon number even while the app is closed (BadgeCounter); the app sets the true count when opened.
+        if (rid == null || !rid.startsWith("TEST-")) BadgeCounter.bump(ctx);
 
         Intent fullScreenIntent = new Intent(ctx, RingingBookingActivity.class);
         fullScreenIntent.putExtra("bookingId", data.get("bookingId"));

@@ -1745,3 +1745,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-30 -- Owner 2026-12-30: Meta SDK text removed from public/privacy.html
 - changed (2): code:CLAUDE.md, code:public/privacy.html
+
+## 2026-12-30 -- Owner 2026-12-30: native launcher badge bump on new load rings while the app is closed (next native build)
+- changed (6): code:CLAUDE.md, code:android/app/build.gradle, code:android/app/src/main/java/com/apnatransport/app/AppFirebaseMessagingService.java, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/appBadge.js
+- added (1): code:android/app/src/main/java/com/apnatransport/app/BadgeCounter.java

@@ -113,6 +113,9 @@ dependencies {
     // through the native SDK rather than firebase/analytics in JS.
     implementation "com.google.firebase:firebase-analytics"
 
+    // Owner 2026-12-30: BadgeCounter.java calls ShortcutBadger directly (the badge plugin declares it as a private `implementation`, so the app must list it too; same version as the plugin).
+    implementation "me.leolin:ShortcutBadger:1.1.22@aar"
+
     // Owner-reported real-device bug (2026-10-18): Accept from the full-
     // screen ring fails to reach MainActivity every single time when the
     // app was fully killed, landing on the home screen instead, even with
