@@ -1856,7 +1856,7 @@ const checks = [
   ["BASE FARE ONLY ON THE VEHICLE-LIST ROWS; 'ESTIMATE FARE' LABEL; RING SCREEN FARE BOX IS PRE-FILLED (owner 2026-12-29: 'remove the base fare box from the driver card and the customer waiting screen, I just want the base fare in the vehicle selection category boxes; replace Estimate Total fare with Estimate fare; implement the same on the driver full ring screen'; the ring-screen part is NATIVE and ships with the next native build)", () => {
     const app = read("src/App.jsx"), ui = read("src/BidUI.jsx"), fn = read("functions/index.js");
     const ring = read("android/app/src/main/java/com/apnatransport/app/RingingBookingActivity.java"), fcm = read("android/app/src/main/java/com/apnatransport/app/AppFirebaseMessagingService.java"), lw = read("android/app/src/main/java/com/apnatransport/app/LoadWatcher.java");
-    return !/BasePriceBox/.test(ui) && !/BasePriceBox/.test(app) && app.includes("data-category-base-range") && app.includes('"Estimate fare"') && !app.includes('"Estimate total fare"')
+    return !/BasePriceBox/.test(ui) && !/BasePriceBox/.test(app) && app.includes("data-category-base-range") && app.includes('"Basic fare"') && !app.includes('"Estimate fare"') && !app.includes('"Estimate total fare"')
       && fn.includes("async function ringEstimateMid(load)") && fn.includes("estimateMid: String(estimateMid)")
       && fcm.includes('putExtra("estimateMid"') && lw.includes('data.put("estimateMid"') && lw.includes('doc.get("estimate")')
       && ring.includes('intent.getStringExtra("estimateMid")') && ring.includes("fare.setText(estimateMid)") && ring.includes("setSelectAllOnFocus(true)")

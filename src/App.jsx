@@ -7056,10 +7056,10 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
                 <div data-est-km className="text-xl font-black min-w-0 break-words" style={{ color: C.ink }}>
                   {estKm != null && `${lang === "en" ? "Distance:" : lang === "mr" ? "अंतर:" : "दूरी:"} ${estKm} ${lang === "en" ? "km" : "किमी"}`}
                 </div>
-                {/* Owner 2026-12-29: "Estimate fare" (was Estimate total fare) at the right end of the km line -- ONE figure (the middle of the trip estimate, nearest 10; a Round trip = both ways), shown once a vehicle is picked. */}
+                {/* Owner 2026-12-30: "Basic fare" (was Estimate fare) at the right end of the km line -- ONE figure (the middle of the trip estimate, nearest 10; a Round trip = both ways), shown once a vehicle is picked. */}
                 {(() => { const tot = selectedCategory != null && estKm != null ? liveEstimate(customerListCategoryLimitKg(selectedCategory), returnTrip ? distance * 2 : estKm) : null; return tot ? (
                   <div data-est-total-fare className="shrink-0 text-right leading-tight">
-                    <div className="text-sm font-extrabold" style={{ color: C.inkSoft }}>{lang === "en" ? "Estimate fare" : lang === "mr" ? "अंदाजे भाडे" : "अनुमानित भाड़ा"}</div>
+                    <div className="text-sm font-extrabold" style={{ color: C.inkSoft }}>{lang === "en" ? "Basic fare" : lang === "mr" ? "बेसिक भाडे" : "बेसिक भाड़ा"}</div>
                     <div className="text-2xl font-black" style={{ color: C.ink }}>{fmt(Math.round(tot.mid / 10) * 10)}</div>
                   </div>
                 ) : null; })()}
@@ -11709,7 +11709,7 @@ export default function App() {
       // one) rather than the category ceiling itself. vehicle stays null
       // until someone actually accepts (driverRespondBooking) -- unlike
       // the old single-target model, nobody specific is chosen yet.
-      // The "Estimate fare" figure the customer saw on the review screen (owner 2026-12-29: the driver's Enter Fare box must open with exactly that number): the middle of the trip estimate, nearest 10, from the SAME inputs the screen used.
+      // The review-screen fare figure the customer saw on the review screen (owner 2026-12-29: the driver's Enter Fare box must open with exactly that number): the middle of the trip estimate, nearest 10, from the SAME inputs the screen used.
       ...(() => { const e = listCategoryKg != null && distance > 0 ? liveEstimate(listCategoryKg, returnTrip ? distance * 2 : tripKmRounded(distance)) : null; return e && Number(e.mid) > 0 ? { estimateFare: Math.round(Number(e.mid) / 10) * 10 } : {}; })(),
       pickup, drop, vehicle: null, tierMaxKg, ...(listCategory != null ? { listCategory } : {}), ...(listCategoryKg != null ? { listCategoryKg } : {}), weight: customerWeight ?? tierMaxKg, ...(weightIsCapacity ? { weightIsCapacity: true } : {}), distance, status: "AwaitingDriver", bids: [], fare: null, fareFlow: "agree", fareZone: zoneFor(pickupLat, pickupLng, dropLat, dropLng, distance),
       bidding: true, bidCount: 0, // BIDDING (owner 2026-12-15): drivers send a fare, the customer picks one (functions/bidding.js); the only format since 2026-12-29

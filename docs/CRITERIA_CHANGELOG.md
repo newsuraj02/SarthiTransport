@@ -1717,3 +1717,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-29 -- Owner 2026-12-29 asked for fewer permission taps: driver PermissionGate no longer auto-opens autostart; denied location shows Android's own box first (hosting only)
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#DriverHome
+
+## 2026-12-30 -- Owner 2026-12-30: review-screen figure label Estimate fare -> Basic fare (wording only, hosting only)
+- changed (3): code:CLAUDE.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#CustomerBooking
