@@ -30,12 +30,15 @@ public class RingingBridgePlugin extends Plugin {
         Intent intent = getActivity().getIntent();
         String action = intent.getStringExtra("ringAction");
         String bookingId = intent.getStringExtra("ringBookingId");
+        long quoteFare = intent.getLongExtra("ringQuoteFare", 0L);
         intent.removeExtra("ringAction");
         intent.removeExtra("ringBookingId");
+        intent.removeExtra("ringQuoteFare");
 
         JSObject result = new JSObject();
         result.put("action", action);
         result.put("bookingId", bookingId);
+        if (quoteFare > 0) result.put("quoteFare", quoteFare);
         call.resolve(result);
     }
 

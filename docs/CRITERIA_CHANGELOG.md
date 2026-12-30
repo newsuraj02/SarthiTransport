@@ -1727,3 +1727,9 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-30 -- re-point bidding screens check at the bids subscription with a loaded flag
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-30 -- Owner 2026-12-30: ring screen hands a typed fare to the app when it cannot send it itself (native, next build)
+- changed (7): code:CLAUDE.md, code:android/app/src/main/java/com/apnatransport/app/RingingBookingActivity.java, code:android/app/src/main/java/com/apnatransport/app/RingingBridgePlugin.java, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#App
+
+## 2026-12-30 -- contract row N154 wording (pin name)
+- changed (1): code:docs/SYSTEM_CONTRACTS.md

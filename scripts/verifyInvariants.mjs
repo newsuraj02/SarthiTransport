@@ -1745,6 +1745,14 @@ const checks = [
       && app.indexOf("if (bidLoad && !driverBidsLoaded)") > 0 && app.indexOf("if (bidLoad && !driverBidsLoaded)") < app.indexOf('if (bidLoad && myBidFor(driverBids, b.id)?.status === "open")')
       && read("CLAUDE.md").includes("A QUOTE SENT FROM THE RING IS NOT ASKED FOR AGAIN");
   }],
+  ["BIDDING: A FARE TYPED ON THE FULL-SCREEN RING THAT THE RING SCREEN COULD NOT SEND ITSELF IS HANDED TO THE APP AND SENT THERE (owner 2026-12-30, NATIVE, ships with the NEXT native build)", () => {
+    const ring = read("android/app/src/main/java/com/apnatransport/app/RingingBookingActivity.java"), bridge = read("android/app/src/main/java/com/apnatransport/app/RingingBridgePlugin.java"), app = read("src/App.jsx");
+    return ring.includes("respond(bookingId, true, fareToSend);") && ring.includes('intent.putExtra("ringQuoteFare", quoteFare)') && ring.includes("private void respond(String bookingId, boolean accept, long quoteFare)")
+      && bridge.includes('intent.getLongExtra("ringQuoteFare", 0L)') && bridge.includes('intent.removeExtra("ringQuoteFare")') && bridge.includes('result.put("quoteFare", quoteFare)')
+      && app.includes("({ action, bookingId, quoteFare })") && app.includes("quoteFare: Number(quoteFare) > 0 ? Number(quoteFare) : 0")
+      && app.includes("submitBidCall(pending.bookingId, pending.quoteFare)") && app.includes('driverRespondBookingRef.current(pending.bookingId, true).catch((e) => console.error("[ringQuote] open", e))')
+      && read("CLAUDE.md").includes("A FARE TYPED ON THE RING SCREEN IS HANDED TO THE APP");
+  }],
   ["BIDDING: THE LOWEST FARE'S BOX IS GREEN (EVEN ALONE) AND 'CHOOSE THIS DRIVER' IS GREEN (owner 2026-12-17)", () => {
     const ui = stripComments(read("src/BidUI.jsx"), "BidUI.jsx");
     const i = ui.indexOf("export function BidsPanel"); const p = ui.slice(i);

@@ -267,8 +267,9 @@ public class RingingBookingActivity extends AppCompatActivity {
                         break;
                     case "open_app":
                         // A transporter (must pick the vehicle) or no native sign-in: the app's own load card takes the quote.
-                        Toast.makeText(this, "ऐप में भाड़ा भेजें", Toast.LENGTH_LONG).show();
-                        respond(bookingId, true);
+                        // Owner 2026-12-30: hand the typed fare to the app, which sends it with its own session -- the driver is not asked again.
+                        Toast.makeText(this, "भाड़ा ऐप को दे रहे हैं…", Toast.LENGTH_LONG).show();
+                        respond(bookingId, true, fareToSend);
                         break;
                     case "bad_fare":
                         Toast.makeText(this, "यह भाड़ा सही नहीं है — दोबारा डालें", Toast.LENGTH_LONG).show();
@@ -336,6 +337,11 @@ public class RingingBookingActivity extends AppCompatActivity {
     }
 
     private void respond(String bookingId, boolean accept) {
+        respond(bookingId, accept, 0L);
+    }
+
+    // quoteFare > 0: the fare the driver typed on this screen when it could not send it itself; the app (JS) sends it as his quote (see RingingBridgePlugin "quoteFare").
+    private void respond(String bookingId, boolean accept, long quoteFare) {
         stopRinging();
         // singleTask (see MainActivity in AndroidManifest.xml) means this
         // either brings the already-running WebView instance to the front
@@ -346,6 +352,7 @@ public class RingingBookingActivity extends AppCompatActivity {
         Intent intent = new Intent(this, MainActivity.class);
         intent.putExtra("ringAction", accept ? "acceptBooking" : "rejectBooking");
         intent.putExtra("ringBookingId", bookingId);
+        if (quoteFare > 0) intent.putExtra("ringQuoteFare", quoteFare);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(intent);
         finish();

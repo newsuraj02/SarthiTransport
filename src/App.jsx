@@ -55,7 +55,7 @@ import { isBidLoad, myBidFor, isAdminRingBidForOther } from "./biddingRules.js";
 import { BidBox, BidWaiting, BidChecking, BidLostToast, BidsPanel } from "./BidUI.jsx";
 import { setLiveEstimateRates, liveEstimate } from "./estimateFare.js"; // ESTIMATE FARE RANGE (owner 2026-12-29, N142)
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
-import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress } from "./firebaseClient";
+import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress, submitBidCall } from "./firebaseClient";
 import { registerPlugin, Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { useBackHandler, runBackHandlers } from "./backButton.js";
@@ -11898,6 +11898,17 @@ export default function App() {
     if (verdict === "wait") return;
     pendingRingActionRef.current = null;
     if (verdict !== "go") return;
+    // Owner 2026-12-30: a fare typed on the ring screen that the ring screen could not send itself is sent HERE with the app's own session, so the driver is not asked for it again. If the server needs more (a transporter must pick a vehicle) or it fails, fall back to opening the load card as before.
+    if (pending.accept && pending.quoteFare > 0) {
+      const tb = bookingsLatestRef.current.find((x) => x.id === pending.bookingId);
+      if (tb && isBidLoad(tb)) {
+        submitBidCall(pending.bookingId, pending.quoteFare).then((r) => {
+          if (r && r.ok) return;
+          driverRespondBookingRef.current(pending.bookingId, true).catch((e) => console.error("[ringQuote] open", e));
+        }).catch((e) => console.error("[ringQuote]", e));
+        return;
+      }
+    }
     driverRespondBookingRef.current(pending.bookingId, pending.accept).then((err) => { if (err && !isDriverKycComplete(driverLatestRef.current)) window.alert(err); /* the refusal for an incomplete KYC is shown, never silent (owner 2026-11-15); other outcomes behave exactly as before */ }).catch((e) => console.error("[ringingBridge] respond", e));
   };
   // Whenever the bookings (or the driver) change, give a parked ring tap another chance.
@@ -11915,11 +11926,11 @@ export default function App() {
   useEffect(() => {
     if (!isNativeApp || role !== "driver" || !driverAuth.verified) return;
     const check = () => {
-      consumePendingRingAction().then(({ action, bookingId }) => {
+      consumePendingRingAction().then(({ action, bookingId, quoteFare }) => {
         if (!bookingId || (action !== "acceptBooking" && action !== "rejectBooking")) return;
         // Admin's test ring (adminTestRing) -- nothing to claim; just confirm it worked.
         if (String(bookingId).startsWith("TEST-")) { try { localStorage.setItem("sarthi_testRingOkAt", String(Date.now())); } catch { /* storage off */ } window.dispatchEvent(new Event("sarthi-test-ring-ok")); return; }
-        pendingRingActionRef.current = { bookingId, accept: action === "acceptBooking", at: Date.now() };
+        pendingRingActionRef.current = { bookingId, accept: action === "acceptBooking", at: Date.now(), quoteFare: Number(quoteFare) > 0 ? Number(quoteFare) : 0 };
         settleRingActionNow();
       });
     };
