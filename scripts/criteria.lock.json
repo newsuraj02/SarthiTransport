@@ -148,7 +148,7 @@
   "code:.github/workflows/check-16kb.yml": "aad711246a4158e2",
   "code:.github/workflows/verify.yml": "32112873df9a59fa",
   "code:.gitignore": "85eb3c01be479796",
-  "code:CLAUDE.md": "54e5c53b52ca2d14",
+  "code:CLAUDE.md": "b9e949f01e2f0a63",
   "code:DEPLOYMENT.md": "a767c307990b6406",
   "code:PLAY_STORE_LISTING.md": "90c972f484541e2e",
   "code:README.md": "b4c70b817af73015",
@@ -220,6 +220,7 @@
   "code:android/app/src/main/java/com/apnatransport/app/ApnaApplication.java": "3914eec9b0f35a8c",
   "code:android/app/src/main/java/com/apnatransport/app/AppFirebaseMessagingService.java": "68ab12bdd6e456e1",
   "code:android/app/src/main/java/com/apnatransport/app/AppUpdateBridgePlugin.java": "59db747ad29ac98c",
+  "code:android/app/src/main/java/com/apnatransport/app/BadgeCounter.java": "6cb2040c8640ae98",
   "code:android/app/src/main/java/com/apnatransport/app/FusedLocationBridgePlugin.java": "639ac9afccb824f5",
   "code:android/app/src/main/java/com/apnatransport/app/LoadWatcher.java": "e44f9460ef702bb0",
   "code:android/app/src/main/java/com/apnatransport/app/LocationBridgePlugin.java": "01ca4c93fc1bd64c",
@@ -1724,7 +1725,6 @@
   "code:website/build.mjs#render": "44e10fdd3d7adb5c",
   "code:website/build.mjs#urls": "57edd8415f277ec3",
   "code:website/build.mjs#sm": "7e6429b49ea9acd0",
-  "code:website/content.mjs": "3f38aad6f6b3b311",
-  "code:android/app/src/main/java/com/apnatransport/app/BadgeCounter.java": "6cb2040c8640ae98"
+  "code:website/content.mjs": "3f38aad6f6b3b311"
  }
 }
