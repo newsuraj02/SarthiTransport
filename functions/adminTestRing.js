@@ -7,7 +7,8 @@
  */
 const { staleTokenMobiles } = require("./tripLock");
 
-const MAX_MESSAGE_CHARS = 200;
+const MAX_MESSAGE_CHARS = 800; // the NEW ring screen shows the whole message (`adminMessage`); the installed one gets only the first OLD_SCREEN_CHARS inside its weight block
+const OLD_SCREEN_CHARS = 200;
 const DEFAULT_MESSAGE = "यह एडमिन की तरफ से टेस्ट घंटी है।";
 const SINGLE_COOLDOWN_MS = 30 * 1000; // same as the driver's own test bell
 const BULK_COOLDOWN_MS = 10 * 60 * 1000; // one "all drivers" test ring per 10 minutes
@@ -30,7 +31,9 @@ function adminTestRingData(message, nowMs) {
     bookingId: `TEST-${nowMs}`,
     pickup: "🔔 एडमिन टेस्ट घंटी — यह असली लोड नहीं है",
     drop: "बंद करने के लिए कोई भी बटन दबाएँ",
-    weight: `📣 एडमिन का संदेश:\n${cleanMessage(message)}\n\nवज़न: 0`,
+    weight: `📣 एडमिन का संदेश:\n${cleanMessage(message).slice(0, OLD_SCREEN_CHARS)}\n\nवज़न: 0`,
+    // Owner 2026-12-30: the NEW native ring screen shows an Admin message as a plain message (no Pickup / Drop / Weight blocks, one OK button); an older screen ignores this key.
+    adminMessage: cleanMessage(message),
   };
 }
 

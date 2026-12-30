@@ -96,6 +96,12 @@ public class RingingBookingActivity extends AppCompatActivity {
         findViewById(R.id.ringingAcceptButton).setOnClickListener(v -> respond(bookingId, true));
         findViewById(R.id.ringingRejectButton).setOnClickListener(v -> respond(bookingId, false));
 
+        // Owner 2026-12-30: an Admin message is a message, not a load -- no Pickup / Drop / Weight blocks, the whole text, one OK button.
+        String adminMessage = intent.getStringExtra("adminMessage");
+        if (adminMessage != null && !adminMessage.trim().isEmpty()) {
+            showAdminMessage(adminMessage.trim());
+            biddingLoad = false;
+        } else
         if (biddingLoad) setUpQuoteBox(bookingId, intent.getStringExtra("estimateMid"), intent.getStringExtra("distance"), intent.getStringExtra("customerName"), intent.getStringExtra("advanceText"), "1".equals(intent.getStringExtra("roundTrip")));
 
         // The full-screen-intent notification itself already served its
@@ -191,6 +197,20 @@ public class RingingBookingActivity extends AppCompatActivity {
             vibrator.cancel();
             vibrator = null;
         }
+    }
+
+    private void showAdminMessage(String message) {
+        findViewById(R.id.ringingPickupLabel).setVisibility(View.GONE);
+        findViewById(R.id.ringingPickup).setVisibility(View.GONE);
+        findViewById(R.id.ringingDropLabel).setVisibility(View.GONE);
+        findViewById(R.id.ringingDrop).setVisibility(View.GONE);
+        ((TextView) findViewById(R.id.ringingWeightLabel)).setText("📣 एडमिन का संदेश");
+        ((TextView) findViewById(R.id.ringingWeight)).setText(message);
+        findViewById(R.id.ringingAcceptButton).setVisibility(View.GONE);
+        Button ok = findViewById(R.id.ringingRejectButton);
+        ok.setText("ठीक है");
+        ok.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF0052CC));
+        ok.setOnClickListener(v -> { stopRinging(); finish(); });
     }
 
     // ---- Quote from the ring screen (owner 2026-12-18) ----

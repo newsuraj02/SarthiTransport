@@ -64,7 +64,7 @@ col("drivers").set("9000000007", drv("9000000007", { online: false, appForegroun
   out.push([m && /Namaste test/.test(m.data.weight) && /वज़न: 0$/.test(m.data.weight) && !m.data.ackKey && !m.data.ackUrl ? "ok  " : "BUG?", "Admin's message is in the weight block (spaces tidied), the text ends 'वज़न: 0' (the screen adds किग्रा), no delivery-receipt key", JSON.stringify(m && m.data.weight)]);
   out.push([col("bookings").size === 0 && col("ringDeliveries").size === 0 ? "ok  " : "BUG?", "no booking and no ringDelivery was created", String(col("bookings").size)]);
   await t("same driver again at once: refused (30 s)", { ...admin, data: { mobile: "9000000001" } }, (r) => r && r.reason === "too_soon" && sent.length === 1);
-  await t("a blocked driver can be test-rung one by one (Admin's own call), a long message is cut to 200 characters", { ...admin, data: { mobile: "9000000002", message: "x".repeat(500) } }, (r) => r && r.ok && sent[1].data.weight.length < 260);
+  await t("a blocked driver can be test-rung one by one (Admin's own call), a long message is cut to 800 characters (the full text in adminMessage for the new ring screen, only the first 200 in the old screen's weight block)", { ...admin, data: { mobile: "9000000002", message: "x".repeat(900) } }, (r) => r && r.ok && sent[1].data.weight.length < 260 && sent[1].data.adminMessage.length === 800);
   failToken = "tok-dead";
   await t("a dead token: send_failed + token cleared", { ...admin, data: { mobile: "9000000006" } }, (r) => r && r.reason === "send_failed" && col("drivers").get("9000000006").fcmToken === null);
   failToken = null;

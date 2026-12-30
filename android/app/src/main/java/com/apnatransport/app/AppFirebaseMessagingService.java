@@ -123,6 +123,7 @@ public class AppFirebaseMessagingService extends MessagingService {
         fullScreenIntent.putExtra("customerName", data.get("customerName"));
         fullScreenIntent.putExtra("advanceText", data.get("advanceText"));
         fullScreenIntent.putExtra("roundTrip", data.get("roundTrip"));
+        fullScreenIntent.putExtra("adminMessage", data.get("adminMessage"));
         fullScreenIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
 
         int piFlags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_IMMUTABLE : 0);
