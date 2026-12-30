@@ -1754,6 +1754,11 @@ const checks = [
       && app.includes("submitBidCall(pending.bookingId, pending.quoteFare)") && app.includes('driverRespondBookingRef.current(pending.bookingId, true).catch((e) => console.error("[ringQuote] open", e))')
       && read("CLAUDE.md").includes("A FARE TYPED ON THE RING SCREEN IS HANDED TO THE APP");
   }],
+  ["RING SCREEN: THE EST. DISTANCE SITS JUST ABOVE PICKUP (owner 2026-12-30, NATIVE, ships with the NEXT native build)", () => {
+    const lay = read("android/app/src/main/res/layout/activity_ringing_booking.xml");
+    const d = lay.indexOf('android:id="@+id/ringingDistance"'), pk = lay.indexOf('android:id="@+id/ringingPickupLabel"'), tg = lay.indexOf('android:id="@+id/ringingTags"');
+    return tg > 0 && d > tg && pk > d && lay.includes('android:text="अनुमानित दूरी"') && read("CLAUDE.md").includes("RING SCREEN SHOWS THE EST. DISTANCE JUST ABOVE PICKUP");
+  }],
   ["BIDDING: THE LOWEST FARE'S BOX IS GREEN (EVEN ALONE) AND 'CHOOSE THIS DRIVER' IS GREEN (owner 2026-12-17)", () => {
     const ui = stripComments(read("src/BidUI.jsx"), "BidUI.jsx");
     const i = ui.indexOf("export function BidsPanel"); const p = ui.slice(i);

@@ -1736,3 +1736,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-30 -- Owner 2026-12-30: Admin message on the ring screen shown as a message (native, next build); test ring cap 800 chars
 - changed (7): code:CLAUDE.md, code:android/app/src/main/java/com/apnatransport/app/AppFirebaseMessagingService.java, code:android/app/src/main/java/com/apnatransport/app/RingingBookingActivity.java, code:android/app/src/main/res/layout/activity_ringing_booking.xml, code:functions/adminTestRing.js, code:scripts/serverTests/adminTestRing.cjs, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-30 -- Owner 2026-12-30: ring screen shows est. distance just above Pickup (native layout, next build)
+- changed (4): code:CLAUDE.md, code:android/app/src/main/res/layout/activity_ringing_booking.xml, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks
