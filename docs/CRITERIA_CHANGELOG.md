@@ -1759,3 +1759,10 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-31 -- invariants now run the two new server tests
 - changed (1): code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-31 -- Owner 2026-12-31: speed up OTP (minInstances on 4 OTP functions, parallel role lookups)
+- changed (11): fn:otpSignIn, fn:checkMobileRegistered, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/aisensyFunctions.js#exportsList, code:functions/index.js#fn:otpSignIn, code:functions/index.js#fn:checkMobileRegistered, code:functions/index.js#mobileHasRoleAccount, code:functions/roleLock.js, code:functions/smsFunctions.js#exportsList, code:scripts/verifyInvariants.mjs#checks
+
+## 2026-12-31 -- Owner 2026-12-31: OTP Firebase-only (no AiSensy/DLT-SMS channel), minInstances on checkMobileRegistered + otpSignIn, parallel role lookups
+- changed (7): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/aisensyFunctions.js#exportsList, code:functions/smsFunctions.js#exportsList, code:scripts/verifyInvariants.mjs#checks, code:src/phoneOtp.js#prepareOtp, code:src/phoneOtp.js#sendPhoneOtp
+- added (1): code:src/phoneOtp.js#FIREBASE_ONLY_OTP

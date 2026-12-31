@@ -15,6 +15,11 @@ import { otpFirebaseAuth, otpFunctions } from "./firebaseClient";
 
 export const OTP_RESEND_SECONDS = 30;
 
+// FIREBASE-ONLY OTP (owner 2026-12-31: "I dont want to proceed with AiSensy, just keep the Firebase for OTP"): while this is true, sign-up / login OTP goes ONLY by Firebase Phone Auth
+// (SMS + reCAPTCHA). The WhatsApp (AiSensy) and DLT-SMS channels below are not called, not even probed -- their code and the server functions stay, switched off from here. Set to false to bring
+// them back (then also put `minInstances` back on requestWhatsappOtp / verifySmsOtp if the speed matters).
+export const FIREBASE_ONLY_OTP = true;
+
 // Firebase error code -> one of our reasons (pure; pinned by verifyInvariants).
 export function otpReason(code) {
   switch (code) {
@@ -80,6 +85,16 @@ const makeVerifier = (containerId) => {
 const preloadVerifier = (containerId) => { try { const v = makeVerifier(containerId); if (v) v.render().catch(() => { dropVerifier(); }); } catch { dropVerifier(); } };
 export function prepareOtp(containerId) {
   try {
+    if (FIREBASE_ONLY_OTP) {
+      // only what the Firebase path needs: wake the account check + sign-in functions (once per 5 minutes) and load reCAPTCHA now, while the number is typed
+      if (otpFunctions && Date.now() - warm.at > WARM_TTL_MS) {
+        warm.at = Date.now();
+        httpsCallable(otpFunctions, "checkMobileRegistered")({ role: "customer", mobile: "" }).catch(() => {});
+        httpsCallable(otpFunctions, "otpSignIn")({}).catch(() => {});
+      }
+      preloadVerifier(containerId);
+      return;
+    }
     if (otpFunctions && Date.now() - warm.at > WARM_TTL_MS) {
       warm.at = Date.now(); warm.waOff = null; warm.smsOff = null;
       const probe = (name, key, offReason) => httpsCallable(otpFunctions, name)({ mobile: "", role: "customer", mode: "login" })
@@ -100,7 +115,7 @@ export function prepareOtp(containerId) {
 
 // Sends the SMS OTP. -> { ok: true, confirmation } | { ok: false, reason }.  `opts.mode` = "login" | "signup"; the role comes from the box id (recaptcha-otp-driver / -customer).
 export async function sendPhoneOtp(mobile, containerId, opts = {}) {
-  if (otpFunctions) {
+  if (otpFunctions && !FIREBASE_ONLY_OTP) {
     // WhatsApp OTP through AiSensy (owner 2026-12-03): tried FIRST, only while Admin switched it on after a successful test (the server answers "wa_otp_off" otherwise). A RESEND stays on WhatsApp (up to 3 messages per code, owner 2026-12-18), then ("wa_resend"), a failure, the daily limit or anything unexpected simply continues below with the SMS OTP / Firebase Phone Auth, so nobody is ever stuck waiting for WhatsApp.
     if (!opts.viaSms && !channelKnownOff("waOff")) try { // viaSms = the person tapped "Send by SMS instead": WhatsApp is skipped
       const wrole = String(containerId || "").includes("driver") ? "driver" : "customer";

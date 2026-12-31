@@ -14,8 +14,8 @@ function otherRoleOf(role) {
 async function lookupMobileRoles(role, hasAccount) {
   const thisRole = role === "driver" ? "driver" : "customer";
   const other = otherRoleOf(thisRole);
-  const exists = await hasAccount(thisRole);
-  const otherRoleExists = await hasAccount(other);
+  // SPEED (owner 2026-12-31, OTP): both lookups are independent, so they run TOGETHER (before: one after the other). A real lookup error in either still throws.
+  const [exists, otherRoleExists] = await Promise.all([hasAccount(thisRole), hasAccount(other)]);
   return { exists, otherRoleExists, otherRole: other };
 }
 

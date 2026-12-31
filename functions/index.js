@@ -1801,7 +1801,7 @@ exports.rateHelperAnswer = onCall({ region: "asia-south1" }, async (request) => 
 // role does not have yet, and not the other role's), `mode` "login" signs in an existing account (a login, or a profile only -- an Admin-added driver -- gets its login made here, the
 // OTP being the proof the number is theirs). A login on a number with no account gets "no_account": nothing is created, so no driver account exists without the completed form (the client
 // calls signup only at the final "Create Account" of the documents form). The session then lives on the phone until the person logs out: Firebase's refresh token does not expire.
-exports.otpSignIn = onCall({ region: "asia-south1" }, async (request) => {
+exports.otpSignIn = onCall({ region: "asia-south1", minInstances: 1 }, async (request) => {
   const { role, mode, mobile: proofMobile, proof } = request.data || {};
   const toRole = role === "driver" ? "driver" : "customer";
   const toMode = mode === "signup" ? "signup" : "login";
@@ -1931,7 +1931,7 @@ if (process.env.ENFORCE_OTP_SIGNUP === "1") {
 // (nobody has an account yet). ONE ROLE PER NUMBER (owner 2026-11-12): a
 // Customer number cannot become a Driver and vice versa (functions/roleLock.js).
 // Reveals only yes/no facts the sign-up screen would reveal anyway.
-exports.checkMobileRegistered = onCall({ region: "asia-south1" }, async (request) => {
+exports.checkMobileRegistered = onCall({ region: "asia-south1", minInstances: 1 }, async (request) => {
   const { role, mobile } = request.data || {};
   if (typeof mobile !== "string" || !/^\d{10}$/.test(mobile)) throw new HttpsError("invalid-argument", "A 10-digit mobile is required.");
   const toRole = role === "driver" ? "driver" : "customer";
@@ -1947,14 +1947,12 @@ exports.checkMobileRegistered = onCall({ region: "asia-south1" }, async (request
 
 // Does this mobile hold an account in `role`? A PIN login (Auth user) or the role's profile document. Throws on a real lookup error.
 async function mobileHasRoleAccount(mobile, role) {
-  try {
-    await getAuth().getUserByEmail(pinAuthEmail(mobile, role));
-    return true;
-  } catch (e) {
-    if (e.code !== "auth/user-not-found") throw e;
-  }
-  const snap = await db.collection(role === "driver" ? "drivers" : "customers").doc(mobile).get();
-  return snap.exists;
+  // SPEED (owner 2026-12-31, OTP): the PIN-login lookup and the profile read are independent, so they run TOGETHER; either one finding the account is enough. A real error in either throws.
+  const [hasLogin, snap] = await Promise.all([
+    getAuth().getUserByEmail(pinAuthEmail(mobile, role)).then(() => true, (e) => { if (e.code !== "auth/user-not-found") throw e; return false; }),
+    db.collection(role === "driver" ? "drivers" : "customers").doc(mobile).get(),
+  ]);
+  return hasLogin || snap.exists;
 }
 
 // ADMIN SWITCH ROLE (owner 2026-11-19: "a Switch button, only Admin can switch": Driver -> Customer and Customer -> Driver, one tap + a confirm in every row). All decisions are in
