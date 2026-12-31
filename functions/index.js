@@ -4,6 +4,7 @@ const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https")
 const crypto = require("crypto");
 const { ringWeightText, formatScheduledFor } = require("./ringText");
 const { SINGLE_COOLDOWN_MS, BULK_COOLDOWN_MS, isNightIST, cleanMessage, adminTestRingData, bulkTargets, pushMessage } = require("./adminTestRing");
+const customerRing = require("./adminRingCustomer");
 const { isUnmatchedExpired, expiryPatch } = require("./unmatchedExpiry");
 const { deleteBookingsCascade } = require("./rideDelete");
 const { buildDaySnapshot, istDayRange } = require("./funnelSnapshot");
@@ -807,9 +808,19 @@ async function synthesizeBroadcastAudio(text, docId) {
 // now. Does NOT reach a closed/backgrounded app -- that would need a real
 // FCM push + a native service to trigger playback, which needs a new
 // native Android build the owner doesn't want to ship yet.
+// Announcement photo: a "data:image/jpeg;base64,..." string from the Admin app -> the JPEG bytes, or an Error. At most 2.5 MB, and the bytes must really start like a JPEG.
+const ANNOUNCEMENT_IMAGE_MAX_BYTES = 2.5 * 1024 * 1024;
+function decodeAnnouncementImage(dataUrl) {
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
+  if (!m) throw new Error("not a JPEG data URL");
+  const bytes = Buffer.from(m[1], "base64");
+  if (bytes.length < 100 || bytes.length > ANNOUNCEMENT_IMAGE_MAX_BYTES) throw new Error(`photo size ${bytes.length} not allowed`);
+  if (!(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)) throw new Error("not JPEG bytes");
+  return bytes;
+}
 exports.sendAdminNotification = onCall({ region: "asia-south1" }, async (request) => {
   if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
-  const { target, message, audience, speak } = request.data || {};
+  const { target, message, audience, speak, imageData } = request.data || {};
   const text = (message || "").trim();
   if (!text) throw new HttpsError("invalid-argument", "message is required.");
   const toRole = audience === "customer" ? "customer" : "driver";
@@ -856,6 +867,25 @@ exports.sendAdminNotification = onCall({ region: "asia-south1" }, async (request
     }
   }
 
+  // PHOTO (owner 2026-12-31: "let admin add photos to announcements"): a compressed JPEG the Admin app sends as a data URL. Checked here (JPEG bytes, <= 2.5 MB),
+  // stored in Storage with the Admin SDK (so no Storage rules change) and read back by every recipient through its public URL, exactly like the spoken MP3.
+  // A bad / failed photo never blocks the text announcement: it is sent without it and Admin is told (`imageFailed`).
+  let imageUrl = null;
+  let imageFailed = false;
+  if (imageData) {
+    try {
+      const bytes = decodeAnnouncementImage(imageData);
+      const bucket = getStorage().bucket();
+      const file = bucket.file(`adminBroadcasts/${docRef.id}.jpg`);
+      await file.save(bytes, { metadata: { contentType: "image/jpeg" } });
+      await file.makePublic();
+      imageUrl = `https://storage.googleapis.com/${bucket.name}/${file.name}`;
+    } catch (e) {
+      imageFailed = true;
+      console.error("[sendAdminNotification] photo not attached:", e.message);
+    }
+  }
+
   await docRef.set({
     toRole,
     target: target && target !== "all" ? target : "all",
@@ -865,11 +895,25 @@ exports.sendAdminNotification = onCall({ region: "asia-south1" }, async (request
     message: text,
     speak: wantSpeak,
     audioUrl,
+    imageUrl,
     recipientCount,
     createdAt: FieldValue.serverTimestamp(),
   });
 
-  return { ok: true, sentCount: recipientCount };
+  return { ok: true, sentCount: recipientCount, imageAttached: !!imageUrl, imageFailed };
+});
+
+// The photo goes when its announcement goes (the hourly 24 h clean-up OR Admin's own Delete): otherwise the files would pile up in Storage for ever.
+exports.cleanupAdminBroadcastImage = onDocumentWritten("adminNotifications/{id}", async (event) => {
+  const before = event.data?.before;
+  const after = event.data?.after;
+  if (after?.exists || !before?.exists) return;
+  if (!before.data()?.imageUrl) return;
+  try {
+    await getStorage().bucket().file(`adminBroadcasts/${event.params.id}.jpg`).delete({ ignoreNotFound: true });
+  } catch (e) {
+    console.error("[cleanupAdminBroadcastImage] could not delete the photo:", e.message);
+  }
 });
 
 // Admin Announcements accumulate forever otherwise — meant to be a
@@ -1323,6 +1367,68 @@ exports.adminTestRing = onCall({ region: "asia-south1", timeoutSeconds: 300 }, a
     }
   }
   await db.collection("adminTestRingLog").add({ at: now, mode: "all", sent, failed, skipped, message });
+  return { ok: true, mode: "all", sent, failed, skipped };
+});
+
+// ADMIN RING TO CUSTOMERS (owner 2026-12-31, option A): a loud TRAY notification (sound + vibration, "new_load_alerts" channel) to ONE customer or to EVERY customer with a push token.
+// Not the drivers' full-screen ring: no Accept / Reject, nothing assigned, no booking. Cooldowns live in `adminRingCustomerLog` (never on the customer's own profile).
+exports.adminRingCustomer = onCall({ region: "asia-south1", timeoutSeconds: 300 }, async (request) => {
+  if (request.auth?.token?.admin !== true) throw new HttpsError("permission-denied", "Admin access required.");
+  const d = request.data || {};
+  const now = Date.now();
+  const message = customerRing.cleanCustomerMessage(d.message);
+  if (!message) return { ok: false, reason: "message", message: "Write the message the customer should see." };
+  if (d.all !== true) {
+    const mobile = String(d.mobile || "").replace(/\D/g, "").slice(-10);
+    if (!/^[6-9]\d{9}$/.test(mobile)) return { ok: false, reason: "mobile", message: "Choose a customer (10-digit mobile)." };
+    const snap = await db.collection("customers").doc(mobile).get();
+    if (!snap.exists) return { ok: false, reason: "not_found", message: "No customer with that number." };
+    const cus = snap.data();
+    if (!cus.fcmToken) return { ok: false, reason: "no_token", message: "This phone has no push token (notifications were never allowed, the app was not opened since install, or it is a web visitor), so it cannot ring. Call or WhatsApp the customer instead." };
+    const logRef = db.collection("adminRingCustomerLog").doc(mobile);
+    const last = await logRef.get();
+    const lastAt = last.exists ? Number(last.data().lastAt) || 0 : 0;
+    if (lastAt && now - lastAt < customerRing.SINGLE_COOLDOWN_MS) return { ok: false, reason: "too_soon", message: "Wait 30 seconds before ringing the same customer again." };
+    await logRef.set({ lastAt: now });
+    try {
+      await getMessaging().send(customerRing.customerRingPush(cus.fcmToken, message));
+    } catch (e) {
+      console.error("[adminRingCustomer] send failed:", e.message);
+      await clearStaleFcmTokenOnFailure("customers", mobile, e);
+      return { ok: false, reason: "send_failed", message: "The push could not be sent (the phone's token is old). Call or WhatsApp the customer instead." };
+    }
+    await db.collection("adminRingCustomerLog").add({ at: now, mode: "single", mobile, sent: 1, message });
+    return { ok: true, mode: "single", mobile, name: cus.name || mobile, sent: 1 };
+  }
+  // EVERY customer
+  if (d.confirmAll !== true) return { ok: false, reason: "confirm", message: "Confirm the ring to all customers." };
+  if (isNightIST(now) && d.allowNight !== true) return { ok: false, reason: "night", message: "It is night in India (10 pm to 7 am). Ringing every customer now will wake them. Confirm again to send anyway." };
+  const lastRef = db.collection("adminRingCustomerLog").doc("_bulk");
+  const last = await lastRef.get();
+  const lastAt = last.exists ? Number(last.data().lastAt) || 0 : 0;
+  if (lastAt && now - lastAt < customerRing.BULK_COOLDOWN_MS) return { ok: false, reason: "too_soon", message: `An "all customers" ring was sent ${Math.ceil((now - lastAt) / 60000)} min ago. Wait 10 minutes between them.`, waitSec: Math.ceil((customerRing.BULK_COOLDOWN_MS - (now - lastAt)) / 1000) };
+  const all = await db.collection("customers").get();
+  const { targets, skipped } = customerRing.customerBulkTargets(all.docs.map((x) => ({ id: x.id, ...x.data() })));
+  if (!targets.length) return { ok: false, reason: "nobody", message: "No customer has a push token.", skipped };
+  await lastRef.set({ lastAt: now });
+  let sent = 0, failed = 0;
+  for (let i = 0; i < targets.length; i += 500) {
+    const chunk = targets.slice(i, i + 500);
+    let res;
+    try {
+      res = await getMessaging().sendEach(chunk.map((t) => customerRing.customerRingPush(t.token, message)));
+    } catch (e) {
+      console.error("[adminRingCustomer] sendEach failed:", e.message);
+      failed += chunk.length;
+      continue;
+    }
+    for (let j = 0; j < res.responses.length; j++) {
+      if (res.responses[j].success) { sent++; continue; }
+      failed++;
+      await clearStaleFcmTokenOnFailure("customers", chunk[j].mobile, res.responses[j].error);
+    }
+  }
+  await db.collection("adminRingCustomerLog").add({ at: now, mode: "all", sent, failed, skipped, message });
   return { ok: true, mode: "all", sent, failed, skipped };
 });
 

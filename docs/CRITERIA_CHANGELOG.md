@@ -1752,3 +1752,10 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2026-12-30 -- Owner 2026-12-30: standing note - wait for owner before triggering build 48, always share the batch list
 - changed (1): code:CLAUDE.md
+
+## 2026-12-31 -- Owner 2026-12-31: Admin ring to customers (loud tray notification) + photo on announcements
+- changed (11): fn:sendAdminNotification, file:src/firebaseClient.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:functions/index.js#fn:sendAdminNotification, code:scripts/verifyInvariants.mjs#checks, code:src/AdminPanel.jsx#imports, code:src/AdminPanel.jsx#AdminNotify, code:src/App.jsx#AnnouncementAlertBanner, code:src/App.jsx#AnnouncementsInbox, code:src/firebaseClient.js#sendAdminNotification
+- added (13): fn:cleanupAdminBroadcastImage, fn:adminRingCustomer, code:functions/index.js#customerRing, code:functions/index.js#ANNOUNCEMENT_IMAGE_MAX_BYTES, code:functions/index.js#decodeAnnouncementImage, code:functions/index.js#fn:cleanupAdminBroadcastImage, code:functions/index.js#fn:adminRingCustomer, code:src/App.jsx#announcementPhotoDataUrl, code:src/App.jsx#AnnouncementImage, code:src/firebaseClient.js#adminRingCustomer, code:functions/adminRingCustomer.js, code:scripts/serverTests/adminAnnouncementPhoto.cjs, code:scripts/serverTests/adminRingCustomer.cjs
+
+## 2026-12-31 -- invariants now run the two new server tests
+- changed (1): code:scripts/verifyInvariants.mjs#checks

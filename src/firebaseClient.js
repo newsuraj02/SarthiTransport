@@ -172,12 +172,12 @@ export const geoGetAddress = (payload) => callGeo("getAddress", payload);
 // TextToSpeech, even app-closed/killed -- see AdminBroadcastSpeakService.java
 // and the "admin_broadcast" message type in AppFirebaseMessagingService.java.
 // Always resolves (never throws) with { ok, reason? }.
-export async function sendAdminNotification(target, message, audience = "driver", speak = false) {
+export async function sendAdminNotification(target, message, audience = "driver", speak = false, imageData = null) {
   const functions = functionsByRole[activeRole];
   if (!functions) return { ok: false, reason: "not_configured" };
   try {
     const call = httpsCallable(functions, "sendAdminNotification");
-    const result = await call({ target, message, audience, speak });
+    const result = await call(imageData ? { target, message, audience, speak, imageData } : { target, message, audience, speak });
     return result.data;
   } catch (e) {
     console.error("[adminNotify] callable failed", e);
@@ -196,6 +196,21 @@ export async function adminTestRing(opts) {
     return result.data;
   } catch (e) {
     console.error("[adminTestRing] callable failed", e);
+    return { ok: false, reason: "error", message: e?.code === "functions/not-found" ? "The server part is not deployed yet (firebase deploy --only functions)." : "Could not send -- try again." };
+  }
+}
+
+// ADMIN RING TO CUSTOMERS (owner 2026-12-31; functions/index.js: adminRingCustomer): a loud TRAY notification (sound + vibration) to ONE customer (opts.mobile) or EVERY
+// customer with a push token (opts.all + opts.confirmAll, at night also opts.allowNight); opts.message is required. Never throws: { ok, sent?, failed?, skipped?, reason?, message? }.
+export async function adminRingCustomer(opts) {
+  const functions = functionsByRole[activeRole];
+  if (!functions) return { ok: false, reason: "not_configured", message: "Not connected." };
+  try {
+    const call = httpsCallable(functions, "adminRingCustomer");
+    const result = await call(opts || {});
+    return result.data;
+  } catch (e) {
+    console.error("[adminRingCustomer] callable failed", e);
     return { ok: false, reason: "error", message: e?.code === "functions/not-found" ? "The server part is not deployed yet (firebase deploy --only functions)." : "Could not send -- try again." };
   }
 }

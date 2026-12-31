@@ -2837,6 +2837,7 @@ function AnnouncementAlertBanner({ announcement, onView, lang }) {
         <div className="flex-1 min-w-0">
           <div className="text-[11px] font-bold text-white mb-0.5">📢 {lang === "en" ? "New message from Admin" : lang === "mr" ? "अ‍ॅडमिनकडून नवीन संदेश" : "एडमिन से नया संदेश"}</div>
           <div className="text-xs" style={{ color: "#FFFFFF" }}>{announcement.message}</div>
+          <AnnouncementImage url={announcement.imageUrl} lang={lang} dark />
         </div>
         {/* Owner request (2026-10-25): replay the spoken version in case it
             was missed the first time -- only shown for a notification that
@@ -2885,7 +2886,7 @@ function AnnouncementsInbox({ adminNotifications, myMobile, toRole, lang, onOpen
                 <span className="text-[10px] shrink-0" style={{ color: C.inkSoft }}>{formatTime(n.createdAt)}</span>
               </div>
               <div className="flex items-start justify-between gap-2">
-                <div className="text-sm flex-1 min-w-0" style={{ color: C.ink }}>{n.message}</div>
+                <div className="text-sm flex-1 min-w-0" style={{ color: C.ink }}>{n.message}<AnnouncementImage url={n.imageUrl} lang={lang} /></div>
                 {n.audioUrl && (
                   <button onClick={() => toggleAnnouncementAudio(n.audioUrl)} className="shrink-0 p-1.5 rounded-full" style={{ background: C.marigoldDeep }} aria-label={playingUrl === n.audioUrl ? (lang === "en" ? "Stop" : lang === "mr" ? "थांबवा" : "रोकें") : (lang === "en" ? "Play" : lang === "mr" ? "वाजवा" : "सुनें")}>
                     {playingUrl === n.audioUrl ? <Square size={13} color="#FFFFFF" fill="#FFFFFF" /> : <Volume2 size={13} color="#FFFFFF" />}
@@ -5364,6 +5365,35 @@ function resizeImageToCanvas(file, maxDim = 900) {
     };
     reader.readAsDataURL(file);
   });
+}
+
+// ANNOUNCEMENT PHOTO (owner 2026-12-31): a photo Admin attaches to an announcement is shrunk here (longest side 1280 px, JPEG 0.8 -- big enough to read a poster, ~150-400 KB)
+// and handed to the server as a data URL. Resolves { dataUrl } or { error: "toobig" | "timeout" | "decode" }; never throws.
+export async function announcementPhotoDataUrl(file) {
+  try {
+    const canvas = await resizeImageToCanvas(file, 1280);
+    return { dataUrl: canvas.toDataURL("image/jpeg", 0.8) };
+  } catch (e) {
+    return { error: ["toobig", "timeout", "decode"].includes(e?.message) ? e.message : "decode" };
+  }
+}
+
+// The photo of an announcement (banner + inbox): a picture capped in height, TAP = the whole photo full screen (tap again or Android Back closes it) so a poster can be read.
+function AnnouncementImage({ url, lang, dark = false }) {
+  const [open, setOpen] = useState(false);
+  useBackHandler(open, () => setOpen(false), 60);
+  if (!url) return null;
+  return (
+    <>
+      <img src={url} alt="" loading="lazy" data-announcement-image onClick={() => setOpen(true)} className="w-full rounded-lg mt-2" style={{ maxHeight: 180, objectFit: "cover", border: `1px solid ${dark ? "rgba(255,255,255,0.35)" : C.line}` }} />
+      {open && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-3" data-announcement-image-full style={{ background: "rgba(0,0,0,0.92)" }} onClick={() => setOpen(false)}>
+          <img src={url} alt="" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+          <div className="absolute top-3 right-3 text-xs font-bold px-3 py-1.5 rounded-full" style={{ background: "rgba(255,255,255,0.18)", color: "#fff" }}>{lang === "en" ? "Close" : lang === "mr" ? "बंद करा" : "बंद करें"}</div>
+        </div>
+      )}
+    </>
+  );
 }
 
 // Resizes a photo and uploads it to Firebase Storage at `path` (overwriting

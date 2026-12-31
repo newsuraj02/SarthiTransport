@@ -40,7 +40,7 @@ import AdminSwitchRole from "./AdminSwitchRole.jsx";
 import { logAdminCall, CallChip } from "./adminCallLog.jsx";
 import AdminWhatsappButton from "./AdminWhatsappButton.jsx";
 import { buildContactRows, contactsToCsv } from "./contactsExport.js";
-import { adminFirebaseAuth, sendAdminNotification, adminTestRing, resolveChangeLogEntry, createCsvDownloadLink, runHealthCheckNow } from "./firebaseClient";
+import { adminFirebaseAuth, sendAdminNotification, adminTestRing, adminRingCustomer, resolveChangeLogEntry, createCsvDownloadLink, runHealthCheckNow } from "./firebaseClient";
 import { createDoc, removeDoc, removeDocFields, subscribeDoc } from "./firestoreStore";
 import {
   C, DEFAULT_EXPENSE_CATEGORIES, EN_LABELS, MR_LABELS,
@@ -49,7 +49,7 @@ import {
   isFutureAdvance, isLikelyUninstalled, localDateKey, getDriverKycMissing,
   monoFont, pad2, partitionDriversByInstallStatus, partitionDriversByInstallAndKyc, kycProblemText, isDriverKycComplete, driverKycBucket, driverDutyBucket,
   usePersistedState, uploadPhoto, KycDocThumb,
-  LocationField, PhotoPicker, RouteLine, ReturnTripTag, SafeImage, StatTile,
+  LocationField, PhotoPicker, announcementPhotoDataUrl, RouteLine, ReturnTripTag, SafeImage, StatTile,
 } from "./App.jsx";
 import VehicleModelPicker from "./VehicleModelPicker.jsx";
 import { resolveVehicleChoice, savedVehicleChoice, keepSavedVehicle } from "./vehicleModels.js";
@@ -2988,6 +2988,10 @@ function AdminNotify({ drivers, customers, adminNotifications, deleteAdminNotifi
   const [speak, setSpeak] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  // PHOTO ON AN ANNOUNCEMENT (owner 2026-12-31): one optional photo, shrunk in the browser (announcementPhotoDataUrl) and sent with the message.
+  const [photo, setPhoto] = useState(null); // { dataUrl } | null
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoNote, setPhotoNote] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [search, setSearch] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -3013,18 +3017,23 @@ function AdminNotify({ drivers, customers, adminNotifications, deleteAdminNotifi
     if (!message.trim() || sending) return;
     setSending(true);
     setError("");
-    const result = await sendAdminNotification(target, message.trim(), audience, speak);
+    const result = await sendAdminNotification(target, message.trim(), audience, speak, photo?.dataUrl || null);
     setSending(false);
-    if (result.ok) { setMessage(""); setSpeak(false); }
+    if (result.ok) {
+      setMessage(""); setSpeak(false); setPhoto(null);
+      setPhotoNote(result.imageFailed ? (lang === "en" ? "The message was sent, but the photo could not be attached. Send it again with the photo if needed." : lang === "mr" ? "संदेश पाठवला, पण फोटो जोडता आला नाही. गरज असल्यास फोटोसह पुन्हा पाठवा." : "संदेश भेज दिया, लेकिन फोटो नहीं जुड़ सका। ज़रूरत हो तो फोटो के साथ दोबारा भेजें।") : "");
+    }
     else setError(lang === "en" ? "Couldn't send — try again." : lang === "mr" ? "पाठवू शकलो नाही — पुन्हा प्रयत्न करा." : "भेज नहीं सका — फिर कोशिश करें।");
   };
   useEffect(() => { setRingArmed(null); setRingResult(null); }, [target, audience]);
   const sendTestRing = async () => {
     if (ringBusy) return;
     const all = target === "all";
+    if (audience === "customer" && !message.trim()) { setRingResult({ ok: false, message: lang === "en" ? "Write the message the customer should see first." : lang === "mr" ? "आधी ग्राहकाला दिसणारा संदेश लिहा." : "पहले वह संदेश लिखें जो कस्टमर को दिखना चाहिए।" }); return; }
     if (all && !ringArmed) { setRingArmed("all"); setRingResult(null); return; }
     setRingBusy(true);
-    const r = await adminTestRing(all ? { all: true, confirmAll: true, allowNight: ringArmed === "night", message } : { mobile: target, message });
+    const ringCall = audience === "customer" ? adminRingCustomer : adminTestRing;
+    const r = await ringCall(all ? { all: true, confirmAll: true, allowNight: ringArmed === "night", message } : { mobile: target, message });
     setRingBusy(false);
     if (!r.ok && r.reason === "night") { setRingArmed("night"); setRingResult(r); return; }
     setRingArmed(null);
@@ -3080,6 +3089,30 @@ function AdminNotify({ drivers, customers, adminNotifications, deleteAdminNotifi
         <input type="checkbox" checked={speak} onChange={(e) => setSpeak(e.target.checked)} className="w-4 h-4" />
         🔊 {lang === "en" ? "Also read this aloud (only if their app is already open)" : lang === "mr" ? "हे मोठ्याने वाचूनही सांगा (फक्त त्यांचे अ‍ॅप आधीच उघडे असेल तर)" : "इसे बोलकर भी सुनाएं (सिर्फ अगर उनका ऐप पहले से खुला है)"}
       </label>
+      <div className="mb-2" data-announcement-photo-box>
+        {photo ? (
+          <div className="relative rounded-lg overflow-hidden" style={{ border: `1px solid ${C.line}` }}>
+            <img src={photo.dataUrl} alt="" data-announcement-photo-preview className="w-full" style={{ maxHeight: 160, objectFit: "cover" }} />
+            <button onClick={() => { setPhoto(null); setPhotoNote(""); }} data-announcement-photo-remove className="absolute top-1.5 right-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full" style={{ background: "rgba(15,27,45,0.85)", color: "#fff" }}>
+              ✕ {lang === "en" ? "Remove photo" : lang === "mr" ? "फोटो काढा" : "फोटो हटाएं"}
+            </button>
+          </div>
+        ) : (
+          <PhotoPicker label={lang === "en" ? "Add a photo to this announcement" : lang === "mr" ? "या सूचनेत फोटो जोडा" : "इस सूचना में फोटो जोड़ें"} lang={lang}
+            onSelect={async (file) => {
+              setPhotoBusy(true); setPhotoNote("");
+              const r = await announcementPhotoDataUrl(file);
+              setPhotoBusy(false);
+              if (r.dataUrl) setPhoto({ dataUrl: r.dataUrl });
+              else setPhotoNote(lang === "en" ? "That photo could not be read. Try another one." : lang === "mr" ? "तो फोटो वाचता आला नाही. दुसरा वापरून पहा." : "वह फोटो पढ़ा नहीं जा सका। दूसरा आज़माएँ।");
+            }}>
+            <div className="w-full rounded-lg py-2.5 text-xs font-bold text-center flex items-center justify-center gap-1.5 cursor-pointer" data-announcement-photo-add style={{ border: `1.5px dashed ${C.navy}`, color: C.navy }}>
+              <Camera size={15} /> {photoBusy ? (lang === "en" ? "Preparing photo..." : lang === "mr" ? "फोटो तयार होत आहे..." : "फोटो तैयार हो रही है...") : (lang === "en" ? "Add photo (optional)" : lang === "mr" ? "फोटो जोडा (ऐच्छिक)" : "फोटो जोड़ें (वैकल्पिक)")}
+            </div>
+          </PhotoPicker>
+        )}
+        {photoNote && <div className="text-[11px] font-bold mt-1" data-announcement-photo-note style={{ color: C.safety }}>{photoNote}</div>}
+      </div>
       {error && <div className="text-[11px] font-bold mb-2" style={{ color: C.safety }}>{error}</div>}
       <button onClick={send} disabled={!message.trim() || sending} className="w-full rounded-lg py-3.5 font-bold text-base mb-4" style={{ background: message.trim() && !sending ? C.marigold : "#E5EAF2", color: message.trim() && !sending ? "#000000" : "#9AA3B0" }}>
         {sending ? (lang === "en" ? "Sending..." : lang === "mr" ? "पाठवले जात आहे..." : "भेजा जा रहा है...") : (lang === "en" ? "Send" : lang === "mr" ? "पाठवा" : "भेजें")}
@@ -3118,6 +3151,40 @@ function AdminNotify({ drivers, customers, adminNotifications, deleteAdminNotifi
           )}
         </div>
       )}
+      {audience === "customer" && (
+        <div className="rounded-lg p-3 mb-4" data-admin-ring-customer style={{ background: "#FFF7ED", border: "1.5px solid #FDBA74" }}>
+          <div className="text-xs font-extrabold mb-1" style={{ color: "#9A3412" }}>
+            🔔 {lang === "en" ? "Ring customer (loud notification)" : lang === "mr" ? "ग्राहकाला वाजवा (मोठी सूचना)" : "कस्टमर को घंटी (तेज़ नोटिफिकेशन)"}
+          </div>
+          <div className="text-[11px] mb-2" style={{ color: C.inkSoft }}>
+            {lang === "en" ? "Sends the message above as a loud notification (sound + vibration) to the customer's phone, even if the app is closed. It does not take over the screen and has no Accept button. Pick one customer in 'Send to', or leave All Customers to ring everyone who has a push token. The message is required."
+              : lang === "mr" ? "वरील संदेश ग्राहकाच्या फोनवर मोठ्या सूचनेच्या रूपात (आवाज + कंपन) पाठवतो, अ‍ॅप बंद असले तरी. स्क्रीनवर कब्जा करत नाही, Accept बटण नाही. 'कोणाला पाठवायचे' मध्ये एक ग्राहक निवडा किंवा पुश टोकन असलेल्या सर्वांसाठी All Customers ठेवा. संदेश आवश्यक आहे."
+              : "ऊपर लिखा संदेश कस्टमर के फोन पर तेज़ नोटिफिकेशन (आवाज़ + वाइब्रेशन) की तरह भेजता है, ऐप बंद हो तब भी। यह स्क्रीन पर कब्ज़ा नहीं करता और इसमें Accept बटन नहीं है। 'किसे भेजें' में एक कस्टमर चुनें, या पुश टोकन वाले सभी को घंटी देने के लिए All Customers रखें। संदेश लिखना ज़रूरी है।"}
+          </div>
+          {ringArmed && (
+            <div className="text-[11px] font-bold mb-2" style={{ color: C.safety }} data-ring-customer-confirm>
+              {ringArmed === "night"
+                ? (lang === "en" ? "It is night in India (10 pm - 7 am). Every customer's phone will make a sound and may wake them. Tap again to send anyway." : lang === "mr" ? "भारतात रात्र आहे (रात्री 10 - सकाळी 7). प्रत्येक ग्राहकाच्या फोनवर आवाज होईल. तरीही पाठवण्यासाठी पुन्हा टॅप करा." : "भारत में रात है (रात 10 - सुबह 7)। हर कस्टमर के फोन पर आवाज़ होगी। फिर भी भेजने के लिए दोबारा टैप करें।")
+                : (lang === "en" ? "This rings EVERY customer who has a push token. Tap again to confirm." : lang === "mr" ? "हे पुश टोकन असलेल्या प्रत्येक ग्राहकाला वाजवेल. निश्चित करण्यासाठी पुन्हा टॅप करा." : "यह पुश टोकन वाले हर कस्टमर को घंटी देगा। पक्का करने के लिए दोबारा टैप करें।")}
+              {" "}<button onClick={() => setRingArmed(null)} className="underline font-bold" style={{ color: C.inkSoft }}>{lang === "en" ? "Cancel" : lang === "mr" ? "रद्द करा" : "रद्द करें"}</button>
+            </div>
+          )}
+          <button onClick={sendTestRing} disabled={ringBusy} data-ring-customer-send className="w-full rounded-lg py-3 font-bold text-sm" style={{ background: ringBusy ? "#E5EAF2" : "#EA580C", color: ringBusy ? "#9AA3B0" : "#fff" }}>
+            {ringBusy ? (lang === "en" ? "Ringing..." : lang === "mr" ? "वाजवत आहे..." : "बजा रहे हैं...")
+              : target === "all" ? (ringArmed ? (lang === "en" ? "Yes, ring ALL customers" : lang === "mr" ? "हो, सर्व ग्राहकांना वाजवा" : "हाँ, सभी कस्टमर को घंटी दें") : (lang === "en" ? "🔔 Ring all customers" : lang === "mr" ? "🔔 सर्व ग्राहकांना वाजवा" : "🔔 सभी कस्टमर को घंटी"))
+              : (lang === "en" ? `🔔 Ring ${search || "this customer"}` : lang === "mr" ? `🔔 ${search || "या ग्राहकाला"} वाजवा` : `🔔 ${search || "इस कस्टमर"} को घंटी`)}
+          </button>
+          {ringResult && ringResult.reason !== "night" && (
+            <div className="text-[11px] font-bold mt-2" data-ring-customer-result style={{ color: ringResult.ok ? C.success : C.safety }}>
+              {ringResult.ok
+                ? (ringResult.mode === "all"
+                  ? (lang === "en" ? `Sent to ${ringResult.sent} phone(s)${ringResult.failed ? `, ${ringResult.failed} failed` : ""}. Skipped: ${ringResult.skipped?.noToken || 0} no push token, ${ringResult.skipped?.blocked || 0} blocked, ${ringResult.skipped?.shared || 0} shared phone. (Sent to Google -- it does not prove it made a sound.)` : `${ringResult.sent} फोन को भेजा${ringResult.failed ? `, ${ringResult.failed} असफल` : ""}। छोड़े गए: ${ringResult.skipped?.noToken || 0} बिना टोकन, ${ringResult.skipped?.blocked || 0} ब्लॉक, ${ringResult.skipped?.shared || 0} साझा फोन। (Google तक भेजा गया -- आवाज़ हुई यह साबित नहीं होता।)`)
+                  : (lang === "en" ? `Ring sent to ${ringResult.name}. (Sent to Google -- it does not prove the phone made a sound.)` : `${ringResult.name} को घंटी भेज दी। (Google तक भेजा गया -- आवाज़ हुई यह साबित नहीं होता।)`))
+                : (ringResult.message || (lang === "en" ? "Could not send." : "भेज नहीं सका।"))}
+            </div>
+          )}
+        </div>
+      )}
       <div className="text-[11px] font-semibold mb-2" style={{ color: C.inkSoft }}>
         {audience === "driver"
           ? (lang === "en" ? "Sent Notifications — Drivers" : lang === "mr" ? "पाठवलेल्या सूचना — ड्रायव्हर" : "भेजी गई सूचनाएं — ड्राइवर")
@@ -3137,6 +3204,7 @@ function AdminNotify({ drivers, customers, adminNotifications, deleteAdminNotifi
               <span className="text-[10px] shrink-0" style={{ color: C.inkSoft }}>{formatTime(n.createdAt)}</span>
             </div>
             <div className="text-[11px] mt-0.5" style={{ color: C.inkSoft }}>{n.message}</div>
+            {n.imageUrl && <img src={n.imageUrl} alt="" loading="lazy" data-sent-announcement-image className="rounded-md mt-1" style={{ maxHeight: 90, maxWidth: "100%", objectFit: "cover", border: `1px solid ${C.line}` }} />}
             <div className="flex items-center justify-between gap-2 mt-0.5">
               <div className="text-[10px]" style={{ color: n.recipientCount > 0 ? C.success : C.safety }}>
                 {n.recipientCount > 0
