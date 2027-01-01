@@ -303,3 +303,7 @@ body {
 .underline, u, a:where([style*="underline"]) { text-underline-offset: 0.18em; text-decoration-thickness: from-font; text-decoration-skip-ink: auto; }
 /* Real italic where the font has one (Inter now loads its italics); Devanagari has none, so the browser slants it. */
 i, em, .italic { font-synthesis: style; }
+
+/* SPEED (owner 2026-12-31): on a low-end phone (`html.lite`, set by index.html) the endless DECORATIVE loops are off -- no layout, colour or size changes, only the motion stops. */
+html.lite .live-pulse, html.lite .ring-pulse-yellow, html.lite .bell-wiggle, html.lite .radar-ring, html.lite .map-halo, html.lite .bob, html.lite .road-drift, html.lite .bid-label-blink { animation: none !important; }
+html.lite .skeleton::after { animation: none !important; }

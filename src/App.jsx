@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import {
   firestoreReady, subscribeCollection, subscribeDoc, getOrCreateDoc, createDoc, replaceDoc, patchDoc, removeDoc, seedIfEmpty, bulkDeleteDocs,
-  claimBooking, addDeclinedBy, subscribeWhere, mergeDoc, subscribeRecent, removeDocFields,
+  claimBooking, addDeclinedBy, subscribeWhere, mergeDoc, subscribeRecent, removeDocFields, subscribeQueries,
 } from "./firestoreStore";
 import { createFlowRecorder, tapLabel } from "./customerFlow";
 import { parseEntryLink, parseEntryUrl } from "./entryLink.js";
@@ -11322,7 +11322,17 @@ export default function App() {
   // (near-instant, local-first) update back into these mirrors.
   // ---------------------------------------------------------------------
   const [vehicleTypes, setVehicleTypesLocal] = useState(DEFAULT_VEHICLES);
-  const [drivers, setDrivers] = useState([]); // every driver, including "me"
+  // DRIVERS, SCOPED (owner 2026-12-31, speed): Admin loads every driver; a CUSTOMER phone only the drivers who are on duty (the vehicle list, the map and the "does anyone qualify" check list nobody
+  // else) plus the driver of each of the customer's own running trips (`bookedDriverDocs`, merged below); a DRIVER phone loads none (he has his own record, `driver`). The old "every driver" list
+  // made every phone re-draw on every location stamp of every driver.
+  const [driversBase, setDrivers] = useState([]);
+  const [bookedDriverDocs, setBookedDriverDocs] = useState([]);
+  const drivers = useMemo(() => {
+    if (!bookedDriverDocs.length) return driversBase;
+    const have = new Set(driversBase.map((d) => d.mobile || d.id));
+    const extra = bookedDriverDocs.filter((d) => !have.has(d.mobile || d.id));
+    return extra.length ? [...driversBase, ...extra] : driversBase;
+  }, [driversBase, bookedDriverDocs]);
   const [driver, setDriverLocal] = useState(null); // null until my own profile loads
   const [bookings, setBookings] = useState([]);
   const [withdrawals, setWithdrawals] = useState([]);
@@ -11358,7 +11368,14 @@ export default function App() {
   // subscription that first fires before login finishes gets permanently
   // denied and never retries once the user actually signs in.
   const authDeps = [role, customerAuth.verified, driverAuth.verified, adminAuth];
-  useEffect(() => (firestoreReady ? subscribeCollection("drivers", setDrivers, null) : undefined), authDeps);
+  useEffect(() => {
+    if (!firestoreReady) return undefined;
+    if (role === "admin" && adminAuth) return subscribeCollection("drivers", setDrivers, null);
+    if (role === "customer" && customerAuth.verified) return subscribeQueries("drivers", [[["online", "==", true]]], setDrivers, { orderByField: null, throttleMs: 1500 });
+    setDrivers([]);
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, adminAuth, customerAuth.verified]);
   // FLEET OWNERS (owner 2026-11-08): the public part of every fleet vehicle (every signed-in user: the customer's vehicle list counts them) and the PRIVATE part (driver
   // name + phone, vehicle number, document photos) only for the owner themself (scoped query) and Admin. See src/FleetOwner.jsx and firestore.rules.
   const [fleetVehicles, setFleetVehicles] = useState([]);
@@ -11434,7 +11451,35 @@ export default function App() {
   // Customer flow sessions (owner 2026-11-12): every tap / step the customers make, newest 400 sessions, Admin only (see src/customerFlow.js).
   const [flowSessions, setFlowSessions] = useState([]);
   useEffect(() => (firestoreReady && role === "admin" && adminAuth ? subscribeRecent("customerFlow", setFlowSessions, "updatedAt", 400) : undefined), authDeps);
-  useEffect(() => (firestoreReady ? subscribeCollection("bookings", (rows) => { setBookings(rows); markBookingsLoaded(); }) : undefined), authDeps);
+  // BOOKINGS, SCOPED (owner 2026-12-31, speed): Admin keeps the whole list; a customer / driver phone loads only (a) every OPEN request (AwaitingDriver) and every RUNNING trip (Ongoing) -- the busy-driver
+  // check, the driver's load list and the bids need those -- and (b) the person's OWN history (customerMobile / driverMobile). Old finished rides of other people are never downloaded.
+  // Finished rides are never deleted (N126), so the old "download everything" grew every day.
+  const bookingsMobile = role === "customer" && customerAuth.verified ? customerAuth.mobile : role === "driver" && driverAuth.verified ? driverAuth.mobile : null;
+  useEffect(() => {
+    if (!firestoreReady) return undefined;
+    const done = (rows) => { setBookings(rows); markBookingsLoaded(); };
+    if (role === "admin" && adminAuth) return subscribeCollection("bookings", done);
+    if (!bookingsMobile) { setBookings([]); return undefined; }
+    const ownField = role === "customer" ? "customerMobile" : "driverMobile";
+    return subscribeQueries("bookings", [
+      [["status", "in", ["AwaitingDriver", "Ongoing"]]],
+      [[ownField, "==", bookingsMobile]],
+    ], done, { throttleMs: 150 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, adminAuth, bookingsMobile]);
+  // The driver of each of THIS customer's running trips (he may be off duty, so he is not in the on-duty list): his vehicle and live position for the ride screen.
+  const bookedDriverKey = role === "customer" && customerAuth.verified
+    ? [...new Set(bookings.filter((b) => b.customerMobile === customerAuth.mobile && b.status === "Ongoing" && b.driverMobile && !b.fleetBooking).map((b) => b.driverMobile))].sort().join(",")
+    : "";
+  useEffect(() => {
+    if (!firestoreReady || !bookedDriverKey) { setBookedDriverDocs((prev) => (prev.length ? [] : prev)); return undefined; }
+    const byMobile = {};
+    const unsubs = bookedDriverKey.split(",").map((m) => subscribeDoc("drivers", m, (data) => {
+      if (data) byMobile[m] = data; else delete byMobile[m];
+      setBookedDriverDocs(Object.values(byMobile));
+    }));
+    return () => unsubs.forEach((u) => { try { u(); } catch (e) { /* closed */ } });
+  }, [bookedDriverKey]);
   // Admin reads every alert (see AdminAlerts); customers/drivers now also
   // subscribe so SosScreen's "My Complaints" list can show their own
   // filed complaints and any admin reply — filtered to "mine" in JS, same
@@ -11442,8 +11487,22 @@ export default function App() {
   // above, not a scoped where() query (see firestore.rules's own header
   // comment on why a per-document-scoped rule silently broke
   // adminNotifications for exactly this shape of unscoped subscription).
-  useEffect(() => (firestoreReady ? subscribeCollection("withdrawals", setWithdrawals) : undefined), authDeps);
-  useEffect(() => (firestoreReady ? subscribeCollection("rechargeRequests", setRechargeRequests) : undefined), authDeps);
+  // Admin reads both lists; a driver only his OWN requests (the rules never let a non-admin list the whole collection, so the old whole-collection listener on a customer / driver phone only failed);
+  // a customer has no withdrawals / recharges at all.
+  useEffect(() => {
+    if (!firestoreReady) return undefined;
+    if (role === "admin" && adminAuth) return subscribeCollection("withdrawals", setWithdrawals);
+    if (role === "driver" && driverAuth.verified && driverAuth.mobile) return subscribeWhere("withdrawals", "driverMobile", driverAuth.mobile, setWithdrawals);
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, adminAuth, driverAuth.verified, driverAuth.mobile]);
+  useEffect(() => {
+    if (!firestoreReady) return undefined;
+    if (role === "admin" && adminAuth) return subscribeCollection("rechargeRequests", setRechargeRequests);
+    if (role === "driver" && driverAuth.verified && driverAuth.mobile) return subscribeWhere("rechargeRequests", "driverMobile", driverAuth.mobile, setRechargeRequests);
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [role, adminAuth, driverAuth.verified, driverAuth.mobile]);
   // Admin "Send Notification" history (see functions/index.js:
   // sendAdminNotification) — doubles as the announcements list drivers and
   // customers read in their own "Admin Announcements" inbox (hamburger

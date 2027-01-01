@@ -12,7 +12,9 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <meta name="theme-color" content="#0B3D91" />
-    <script>/* Animations play by default, even if the phone says "Remove animations"; a phone can opt out in /motion-check.html (sarthi_forceMotion = '0'). */try{if(localStorage.getItem('sarthi_forceMotion')!=='0')document.documentElement.classList.add('force-motion')}catch(e){document.documentElement.classList.add('force-motion')}</script>
+    <script>/* Animations play by default, even if the phone says "Remove animations"; a phone can opt out in /motion-check.html (sarthi_forceMotion = '0').
+       SPEED (owner 2026-12-31): a LOW-END phone (2 GB RAM or less, or 4 cores or fewer) gets the class `lite` (the endless decorative loops are switched off, see index.css) and does NOT
+       get the forced animations when it has asked for reduced motion; a phone can still force them with sarthi_forceMotion = '1'. */try{var f=localStorage.getItem('sarthi_forceMotion');var low=(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);if(low)document.documentElement.classList.add('lite');if(f==='1'||(f!=='0'&&!low))document.documentElement.classList.add('force-motion')}catch(e){document.documentElement.classList.add('force-motion')}</script>
     <!-- The app already switches between English/Hindi itself via its own
          ENG/हिं toggle — browser auto-translate (e.g. Chrome Translate)
          conflicts with that and mistranslates "Apna" (not a real English

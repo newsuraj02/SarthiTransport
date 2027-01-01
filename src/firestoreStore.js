@@ -3,6 +3,7 @@ import {
   runTransaction, arrayUnion, deleteField,
 } from "firebase/firestore";
 import { getDb, hasConfig } from "./firebaseClient";
+import { createMergedList } from "./mergedList.js";
 
 // Every tester's browser subscribes to these collections, so a write from
 // any device shows up on every other device in real time. Docs are keyed by
@@ -75,6 +76,27 @@ export function subscribeRecent(name, onChange, orderByField, max = 300, onError
     console.error(`[firestore] ${name} subscription error:`, err);
     if (onError) onError(err);
   });
+}
+
+// SCOPED + THROTTLED LIVE LISTS (owner 2026-12-31: "the app is getting slower ... optimise it, take the risk"). The root app used to subscribe to WHOLE collections (every booking ever made,
+// every driver) on every customer and driver phone, and re-drew the whole app on every change of any of them. `subscribeQueries` listens to SEVERAL small queries of one
+// collection at once (each `spec` = a list of [field, op, value] conditions; a single-field query needs no composite index), merges the documents by id, sorts them newest first by
+// `orderByField`, and hands the merged list to `onChange` -- at most once every `throttleMs` (the first list is immediate), so a burst of changes (e.g. 50 drivers stamping their
+// location) is one re-draw, not fifty. `onChange` is called only after EVERY query has answered once (or failed), so a half-loaded list is never shown.
+export function subscribeQueries(name, specs, onChange, { orderByField = "createdAt", throttleMs = 120 } = {}) {
+  const db = getDb();
+  if (!db || !Array.isArray(specs) || !specs.length) return () => {};
+  const list = createMergedList({ count: specs.length, onChange, orderByField, throttleMs });
+  const unsubs = specs.map((conds, i) => {
+    const q = query(col(name), ...(conds || []).map(([f, op, v]) => where(f, op, v)));
+    return onSnapshot(q, (snap) => {
+      list.set(i, snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    }, (err) => {
+      console.error(`[firestore] ${name} query ${i} subscription error:`, err);
+      list.fail(i);
+    });
+  });
+  return () => { list.close(); unsubs.forEach((u) => { try { u(); } catch (e) { /* already closed */ } }); };
 }
 
 // Live list of the docs where `field == value` (a scoped query -- needed where the rules only let a person read THEIR OWN docs, e.g. a fleet owner's private vehicle details).
