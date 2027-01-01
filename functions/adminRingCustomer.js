@@ -46,4 +46,14 @@ function customerBulkTargets(customers) {
   return { targets: out, skipped: { noToken, blocked, shared } };
 }
 
-module.exports = { MAX_MESSAGE_CHARS, SINGLE_COOLDOWN_MS, BULK_COOLDOWN_MS, PUSH_TTL_MS, TITLE, cleanCustomerMessage, customerRingPush, customerBulkTargets };
+// DRIVER-STYLE TEST RING TO CUSTOMERS (owner 2026-12-31: "I want the exact same as drivers ring ... for all customers but make it ring for max 10s only").
+// The ring screen itself rings until dismissed (up to 2 minutes, native), and the server cannot shorten that -- so the server sends the SAME driver-style data push
+// (adminTestRingData, `TEST-` id) and then, RING_SECONDS later, the existing `load_taken` push with the same id, which the installed app already answers by closing the ring
+// screen, stopping the sound and removing the banner. A second close goes RING_INSURANCE_SECONDS after the ring, for a phone that got the ring late (the first close found nothing to close).
+const RING_SECONDS = 10;
+const RING_INSURANCE_SECONDS = 20;
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+function ringEndData(bookingId) { return { type: "load_taken", bookingId, reason: "test_end" }; }
+
+module.exports = {
+  RING_SECONDS, RING_INSURANCE_SECONDS, sleep, ringEndData, MAX_MESSAGE_CHARS, SINGLE_COOLDOWN_MS, BULK_COOLDOWN_MS, PUSH_TTL_MS, TITLE, cleanCustomerMessage, customerRingPush, customerBulkTargets };

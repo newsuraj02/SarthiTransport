@@ -1378,6 +1378,12 @@ exports.adminRingCustomer = onCall({ region: "asia-south1", timeoutSeconds: 300 
   const now = Date.now();
   const message = customerRing.cleanCustomerMessage(d.message);
   if (!message) return { ok: false, reason: "message", message: "Write the message the customer should see." };
+  // style "driver" (owner 2026-12-31): the drivers' full-screen ring (the same data push as Admin's driver test ring), closed again by the server after RING_SECONDS.
+  const driverStyle = d.style === "driver";
+  const ringData = driverStyle ? adminTestRingData(message, now) : null;
+  const pushFor = (token) => (driverStyle ? pushMessage(token, ringData) : customerRing.customerRingPush(token, message));
+  const endPush = (token) => pushMessage(token, customerRing.ringEndData(ringData.bookingId));
+  const logName = driverStyle ? "_bulkDriverStyle" : "_bulk";
   if (d.all !== true) {
     const mobile = String(d.mobile || "").replace(/\D/g, "").slice(-10);
     if (!/^[6-9]\d{9}$/.test(mobile)) return { ok: false, reason: "mobile", message: "Choose a customer (10-digit mobile)." };
@@ -1391,19 +1397,20 @@ exports.adminRingCustomer = onCall({ region: "asia-south1", timeoutSeconds: 300 
     if (lastAt && now - lastAt < customerRing.SINGLE_COOLDOWN_MS) return { ok: false, reason: "too_soon", message: "Wait 30 seconds before ringing the same customer again." };
     await logRef.set({ lastAt: now });
     try {
-      await getMessaging().send(customerRing.customerRingPush(cus.fcmToken, message));
+      await getMessaging().send(pushFor(cus.fcmToken));
     } catch (e) {
       console.error("[adminRingCustomer] send failed:", e.message);
       await clearStaleFcmTokenOnFailure("customers", mobile, e);
       return { ok: false, reason: "send_failed", message: "The push could not be sent (the phone's token is old). Call or WhatsApp the customer instead." };
     }
-    await db.collection("adminRingCustomerLog").add({ at: now, mode: "single", mobile, sent: 1, message });
-    return { ok: true, mode: "single", mobile, name: cus.name || mobile, sent: 1 };
+    if (driverStyle) await closeDriverStyleRing([{ mobile, token: cus.fcmToken }], endPush);
+    await db.collection("adminRingCustomerLog").add({ at: now, mode: "single", style: driverStyle ? "driver" : "tray", mobile, sent: 1, message });
+    return { ok: true, mode: "single", style: driverStyle ? "driver" : "tray", mobile, name: cus.name || mobile, sent: 1 };
   }
   // EVERY customer
   if (d.confirmAll !== true) return { ok: false, reason: "confirm", message: "Confirm the ring to all customers." };
   if (isNightIST(now) && d.allowNight !== true) return { ok: false, reason: "night", message: "It is night in India (10 pm to 7 am). Ringing every customer now will wake them. Confirm again to send anyway." };
-  const lastRef = db.collection("adminRingCustomerLog").doc("_bulk");
+  const lastRef = db.collection("adminRingCustomerLog").doc(logName);
   const last = await lastRef.get();
   const lastAt = last.exists ? Number(last.data().lastAt) || 0 : 0;
   if (lastAt && now - lastAt < customerRing.BULK_COOLDOWN_MS) return { ok: false, reason: "too_soon", message: `An "all customers" ring was sent ${Math.ceil((now - lastAt) / 60000)} min ago. Wait 10 minutes between them.`, waitSec: Math.ceil((customerRing.BULK_COOLDOWN_MS - (now - lastAt)) / 1000) };
@@ -1412,25 +1419,45 @@ exports.adminRingCustomer = onCall({ region: "asia-south1", timeoutSeconds: 300 
   if (!targets.length) return { ok: false, reason: "nobody", message: "No customer has a push token.", skipped };
   await lastRef.set({ lastAt: now });
   let sent = 0, failed = 0;
+  const closers = [];
   for (let i = 0; i < targets.length; i += 500) {
     const chunk = targets.slice(i, i + 500);
     let res;
     try {
-      res = await getMessaging().sendEach(chunk.map((t) => customerRing.customerRingPush(t.token, message)));
+      res = await getMessaging().sendEach(chunk.map((t) => pushFor(t.token)));
     } catch (e) {
       console.error("[adminRingCustomer] sendEach failed:", e.message);
       failed += chunk.length;
       continue;
     }
+    const reached = [];
     for (let j = 0; j < res.responses.length; j++) {
-      if (res.responses[j].success) { sent++; continue; }
+      if (res.responses[j].success) { sent++; reached.push(chunk[j]); continue; }
       failed++;
       await clearStaleFcmTokenOnFailure("customers", chunk[j].mobile, res.responses[j].error);
     }
+    // each batch is closed RING_SECONDS after ITS OWN send, so a long list does not make the last batch ring longer
+    if (driverStyle && reached.length) closers.push(closeDriverStyleRing(reached, endPush));
   }
-  await db.collection("adminRingCustomerLog").add({ at: now, mode: "all", sent, failed, skipped, message });
-  return { ok: true, mode: "all", sent, failed, skipped };
+  await Promise.all(closers);
+  await db.collection("adminRingCustomerLog").add({ at: now, mode: "all", style: driverStyle ? "driver" : "tray", sent, failed, skipped, message });
+  return { ok: true, mode: "all", style: driverStyle ? "driver" : "tray", sent, failed, skipped };
 });
+
+// Closes a driver-style test ring: after RING_SECONDS the `load_taken` push (same TEST- id) that the installed app answers by closing the ring screen + stopping the sound; once more
+// after RING_INSURANCE_SECONDS for a phone that got the ring late. Best effort: a failed close is logged, never thrown (the ring screen also ends itself after its own 2 minutes).
+async function closeDriverStyleRing(batch, endPush) {
+  const sendEnd = async () => {
+    for (let i = 0; i < batch.length; i += 500) {
+      try { await getMessaging().sendEach(batch.slice(i, i + 500).map((t) => endPush(t.token))); }
+      catch (e) { console.error("[adminRingCustomer] close push failed:", e.message); }
+    }
+  };
+  await customerRing.sleep(customerRing.RING_SECONDS * 1000);
+  await sendEnd();
+  await customerRing.sleep((customerRing.RING_INSURANCE_SECONDS - customerRing.RING_SECONDS) * 1000);
+  await sendEnd();
+}
 
 exports.creditDriverReferral = onCall({ region: "asia-south1" }, async (request) => {
   const callerPhone = callerPhoneFromAuth(request.auth?.token);

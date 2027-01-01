@@ -3026,14 +3026,17 @@ function AdminNotify({ drivers, customers, adminNotifications, deleteAdminNotifi
     else setError(lang === "en" ? "Couldn't send — try again." : lang === "mr" ? "पाठवू शकलो नाही — पुन्हा प्रयत्न करा." : "भेज नहीं सका — फिर कोशिश करें।");
   };
   useEffect(() => { setRingArmed(null); setRingResult(null); }, [target, audience]);
-  const sendTestRing = async () => {
+  const [ringArmedStyle, setRingArmedStyle] = useState("tray");
+  const sendTestRing = async (style = "tray") => {
     if (ringBusy) return;
     const all = target === "all";
     if (audience === "customer" && !message.trim()) { setRingResult({ ok: false, message: lang === "en" ? "Write the message the customer should see first." : lang === "mr" ? "आधी ग्राहकाला दिसणारा संदेश लिहा." : "पहले वह संदेश लिखें जो कस्टमर को दिखना चाहिए।" }); return; }
-    if (all && !ringArmed) { setRingArmed("all"); setRingResult(null); return; }
+    // a tap on the OTHER button than the one that armed the confirmation starts the confirmation again for that button
+    if (all && (!ringArmed || ringArmedStyle !== style)) { setRingArmedStyle(style); setRingArmed("all"); setRingResult(null); return; }
     setRingBusy(true);
     const ringCall = audience === "customer" ? adminRingCustomer : adminTestRing;
-    const r = await ringCall(all ? { all: true, confirmAll: true, allowNight: ringArmed === "night", message } : { mobile: target, message });
+    const driverStyle = audience === "customer" && style === "driver" ? { style: "driver" } : {};
+    const r = await ringCall(all ? { all: true, confirmAll: true, allowNight: ringArmed === "night", message, ...driverStyle } : { mobile: target, message, ...driverStyle });
     setRingBusy(false);
     if (!r.ok && r.reason === "night") { setRingArmed("night"); setRingResult(r); return; }
     setRingArmed(null);
@@ -3135,7 +3138,7 @@ function AdminNotify({ drivers, customers, adminNotifications, deleteAdminNotifi
               {" "}<button onClick={() => setRingArmed(null)} className="underline font-bold" style={{ color: C.inkSoft }}>{lang === "en" ? "Cancel" : lang === "mr" ? "रद्द करा" : "रद्द करें"}</button>
             </div>
           )}
-          <button onClick={sendTestRing} disabled={ringBusy} data-test-ring-send className="w-full rounded-lg py-3 font-bold text-sm" style={{ background: ringBusy ? "#E5EAF2" : "#EA580C", color: ringBusy ? "#9AA3B0" : "#fff" }}>
+          <button onClick={() => sendTestRing("tray")} disabled={ringBusy} data-test-ring-send className="w-full rounded-lg py-3 font-bold text-sm" style={{ background: ringBusy ? "#E5EAF2" : "#EA580C", color: ringBusy ? "#9AA3B0" : "#fff" }}>
             {ringBusy ? (lang === "en" ? "Ringing..." : lang === "mr" ? "वाजवत आहे..." : "बजा रहे हैं...")
               : target === "all" ? (ringArmed ? (lang === "en" ? "Yes, ring ALL drivers" : lang === "mr" ? "हो, सर्व ड्रायव्हरना वाजवा" : "हाँ, सभी ड्राइवर को बजाएँ") : (lang === "en" ? "🔔 Ring all drivers" : lang === "mr" ? "🔔 सर्व ड्रायव्हरना वाजवा" : "🔔 सभी ड्राइवर को बजाएँ"))
               : (lang === "en" ? `🔔 Ring ${search || "this driver"}` : lang === "mr" ? `🔔 ${search || "या ड्रायव्हरला"} वाजवा` : `🔔 ${search || "इस ड्राइवर"} को बजाएँ`)}
@@ -3161,7 +3164,7 @@ function AdminNotify({ drivers, customers, adminNotifications, deleteAdminNotifi
               : lang === "mr" ? "वरील संदेश ग्राहकाच्या फोनवर मोठ्या सूचनेच्या रूपात (आवाज + कंपन) पाठवतो, अ‍ॅप बंद असले तरी. स्क्रीनवर कब्जा करत नाही, Accept बटण नाही. 'कोणाला पाठवायचे' मध्ये एक ग्राहक निवडा किंवा पुश टोकन असलेल्या सर्वांसाठी All Customers ठेवा. संदेश आवश्यक आहे."
               : "ऊपर लिखा संदेश कस्टमर के फोन पर तेज़ नोटिफिकेशन (आवाज़ + वाइब्रेशन) की तरह भेजता है, ऐप बंद हो तब भी। यह स्क्रीन पर कब्ज़ा नहीं करता और इसमें Accept बटन नहीं है। 'किसे भेजें' में एक कस्टमर चुनें, या पुश टोकन वाले सभी को घंटी देने के लिए All Customers रखें। संदेश लिखना ज़रूरी है।"}
           </div>
-          {ringArmed && (
+          {ringArmed && ringArmedStyle === "tray" && (
             <div className="text-[11px] font-bold mb-2" style={{ color: C.safety }} data-ring-customer-confirm>
               {ringArmed === "night"
                 ? (lang === "en" ? "It is night in India (10 pm - 7 am). Every customer's phone will make a sound and may wake them. Tap again to send anyway." : lang === "mr" ? "भारतात रात्र आहे (रात्री 10 - सकाळी 7). प्रत्येक ग्राहकाच्या फोनवर आवाज होईल. तरीही पाठवण्यासाठी पुन्हा टॅप करा." : "भारत में रात है (रात 10 - सुबह 7)। हर कस्टमर के फोन पर आवाज़ होगी। फिर भी भेजने के लिए दोबारा टैप करें।")
@@ -3169,10 +3172,26 @@ function AdminNotify({ drivers, customers, adminNotifications, deleteAdminNotifi
               {" "}<button onClick={() => setRingArmed(null)} className="underline font-bold" style={{ color: C.inkSoft }}>{lang === "en" ? "Cancel" : lang === "mr" ? "रद्द करा" : "रद्द करें"}</button>
             </div>
           )}
-          <button onClick={sendTestRing} disabled={ringBusy} data-ring-customer-send className="w-full rounded-lg py-3 font-bold text-sm" style={{ background: ringBusy ? "#E5EAF2" : "#EA580C", color: ringBusy ? "#9AA3B0" : "#fff" }}>
+          <button onClick={() => sendTestRing("tray")} disabled={ringBusy} data-ring-customer-send className="w-full rounded-lg py-3 font-bold text-sm" style={{ background: ringBusy ? "#E5EAF2" : "#EA580C", color: ringBusy ? "#9AA3B0" : "#fff" }}>
             {ringBusy ? (lang === "en" ? "Ringing..." : lang === "mr" ? "वाजवत आहे..." : "बजा रहे हैं...")
-              : target === "all" ? (ringArmed ? (lang === "en" ? "Yes, ring ALL customers" : lang === "mr" ? "हो, सर्व ग्राहकांना वाजवा" : "हाँ, सभी कस्टमर को घंटी दें") : (lang === "en" ? "🔔 Ring all customers" : lang === "mr" ? "🔔 सर्व ग्राहकांना वाजवा" : "🔔 सभी कस्टमर को घंटी"))
+              : target === "all" ? (ringArmed && ringArmedStyle === "tray" ? (lang === "en" ? "Yes, ring ALL customers" : lang === "mr" ? "हो, सर्व ग्राहकांना वाजवा" : "हाँ, सभी कस्टमर को घंटी दें") : (lang === "en" ? "🔔 Ring all customers" : lang === "mr" ? "🔔 सर्व ग्राहकांना वाजवा" : "🔔 सभी कस्टमर को घंटी"))
               : (lang === "en" ? `🔔 Ring ${search || "this customer"}` : lang === "mr" ? `🔔 ${search || "या ग्राहकाला"} वाजवा` : `🔔 ${search || "इस कस्टमर"} को घंटी`)}
+          </button>
+          <div className="text-[11px] mt-3 mb-2" style={{ color: C.inkSoft }}>
+            {lang === "en" ? "Or ring it like a driver's load ring: the full-screen ring screen with the ringtone, closed by itself after 10 seconds. TEST ONLY: it needs the lock-screen alert + display-over-other-apps permissions on the phone, otherwise it shows only as a notification. The message above is shown on the ring screen."
+              : lang === "mr" ? "किंवा ड्रायव्हरच्या लोड रिंगप्रमाणे वाजवा: रिंगटोनसह पूर्ण-स्क्रीन रिंग, 10 सेकंदांनी आपोआप बंद. फक्त टेस्टसाठी: फोनवर लॉक-स्क्रीन अलर्ट + इतर अ‍ॅप्सवर दाखवा परवानगी लागते, नाहीतर फक्त सूचना दिसते. वरील संदेश रिंग स्क्रीनवर दिसतो."
+              : "या ड्राइवर के लोड रिंग की तरह बजाएँ: रिंगटोन के साथ फुल-स्क्रीन रिंग, 10 सेकंड बाद अपने आप बंद। सिर्फ़ टेस्ट के लिए: फोन में लॉक-स्क्रीन अलर्ट + दूसरे ऐप्स के ऊपर दिखाने की अनुमति चाहिए, वरना सिर्फ़ नोटिफिकेशन दिखेगा। ऊपर लिखा संदेश रिंग स्क्रीन पर दिखता है।"}
+          </div>
+          {ringArmed && ringArmedStyle === "driver" && (
+            <div className="text-[11px] font-bold mb-2" style={{ color: C.safety }} data-ring-customer-driver-confirm>
+              {ringArmed === "night" ? (lang === "en" ? "It is night in India (10 pm - 7 am). Every customer's phone will ring full screen and may wake them. Tap again to send anyway." : lang === "mr" ? "भारतात रात्र आहे (रात्री 10 - सकाळी 7). प्रत्येक ग्राहकाचा फोन पूर्ण-स्क्रीन वाजेल. तरीही पाठवण्यासाठी पुन्हा टॅप करा." : "भारत में रात है (रात 10 - सुबह 7)। हर कस्टमर का फोन फुल-स्क्रीन बजेगा। फिर भी भेजने के लिए दोबारा टैप करें।") : lang === "en" ? "This puts the full-screen ring on EVERY customer phone that has a push token, for 10 seconds. Tap again to confirm." : lang === "mr" ? "हे पुश टोकन असलेल्या प्रत्येक ग्राहकाच्या फोनवर 10 सेकंद पूर्ण-स्क्रीन रिंग लावेल. निश्चित करण्यासाठी पुन्हा टॅप करा." : "यह पुश टोकन वाले हर कस्टमर के फोन पर 10 सेकंड के लिए फुल-स्क्रीन रिंग लगाएगा। पक्का करने के लिए फिर टैप करें।"}
+              {" "}<button onClick={() => setRingArmed(null)} className="underline font-bold" style={{ color: C.inkSoft }}>{lang === "en" ? "Cancel" : lang === "mr" ? "रद्द करा" : "रद्द करें"}</button>
+            </div>
+          )}
+          <button onClick={() => sendTestRing("driver")} disabled={ringBusy} data-ring-customer-driver-send className="w-full rounded-lg py-3 font-bold text-sm" style={{ background: ringBusy ? "#E5EAF2" : "#B91C1C", color: ringBusy ? "#9AA3B0" : "#fff" }}>
+            {ringBusy ? (lang === "en" ? "Ringing..." : lang === "mr" ? "वाजवत आहे..." : "बजा रहे हैं...")
+              : target === "all" ? (ringArmed && ringArmedStyle === "driver" ? (lang === "en" ? "Yes, ring ALL like a driver (10 s)" : lang === "mr" ? "हो, सर्वांना ड्रायव्हरप्रमाणे वाजवा (10 से.)" : "हाँ, सभी को ड्राइवर की तरह बजाएँ (10 सेकंड)") : (lang === "en" ? "📣 Ring all like a driver (10 s, test)" : lang === "mr" ? "📣 सर्वांना ड्रायव्हरप्रमाणे वाजवा (10 से., टेस्ट)" : "📣 सभी को ड्राइवर की तरह बजाएँ (10 सेकंड, टेस्ट)"))
+              : (lang === "en" ? "📣 Ring like a driver (10 s, test)" : lang === "mr" ? "📣 ड्रायव्हरप्रमाणे वाजवा (10 से., टेस्ट)" : "📣 ड्राइवर की तरह बजाएँ (10 सेकंड, टेस्ट)")}
           </button>
           {ringResult && ringResult.reason !== "night" && (
             <div className="text-[11px] font-bold mt-2" data-ring-customer-result style={{ color: ringResult.ok ? C.success : C.safety }}>
