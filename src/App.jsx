@@ -55,7 +55,7 @@ import { isBidLoad, myBidFor, isAdminRingBidForOther } from "./biddingRules.js";
 import { BidBox, BidWaiting, BidChecking, BidLostToast, BidsPanel } from "./BidUI.jsx";
 import { setLiveEstimateRates, liveEstimate } from "./estimateFare.js"; // ESTIMATE FARE RANGE (owner 2026-12-29, N142)
 import { ref as storageRef, uploadBytes, uploadBytesResumable, getDownloadURL } from "firebase/storage";
-import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress, submitBidCall } from "./firebaseClient";
+import { customerFirebaseAuth, driverFirebaseAuth, adminFirebaseAuth, setActiveRole, getActiveStorage, requestPushToken, listenForegroundPush, checkPushPermission, isNativeApp, checkMobileRegistered, classifyKycPhoto, creditDriverReferral, verifyPickupOtp, prefetchFleetLink, convertToFleetOwner, adminDeleteAccount, mintLocationServiceToken, geoSearchPlaces, geoGetPlace, geoGetAddress, warmGeoFunctions, submitBidCall } from "./firebaseClient";
 import { registerPlugin, Capacitor } from "@capacitor/core";
 import { App as CapacitorApp } from "@capacitor/app";
 import { useBackHandler, runBackHandlers } from "./backButton.js";
@@ -5755,6 +5755,7 @@ const LOCATION_MIC_BOX = 58;
 export const LocationField = React.forwardRef(function LocationField({ value, onChange, onPlaceSelected, mapsReady, placeholder, suggestions = [], onSuggestionTap, onFocus, onBlur, recentItems, lang = "hi", citiesOnly = false, highlighted = false, disabled = false, compact = false, biasLat = 18.6298, biasLng = 73.8131 }, ref) {
   const [predictions, setPredictions] = useState([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [resolvingPlace, setResolvingPlace] = useState(false); // SPEED (owner 2026-12-31): a tap on a suggestion waits for the server to give the place -- show a small spinner meanwhile, so it never looks frozen
   const debounceRef = useRef(null);
   const blurTimeoutRef = useRef(null);
   // MIC (owner 2026-11-24: "a mic at the right end of the Pickup and Drop boxes, only to take the customer's voice and show suggestions"). Needs the native speech plugin of the NEXT native build:
@@ -5863,7 +5864,9 @@ export const LocationField = React.forwardRef(function LocationField({ value, on
     setPredictions([]);
     const token = sessionTokenRef.current; sessionTokenRef.current = null; // the typing session ends with this tap
     if (p.__server) {
-      const place = await geoGetPlace({ placeId: p.place_id, lang, sessionToken: token });
+      setResolvingPlace(true);
+      let place = null;
+      try { place = await geoGetPlace({ placeId: p.place_id, lang, sessionToken: token }); } finally { setResolvingPlace(false); }
       if (place && typeof place.lat === "number" && typeof place.lng === "number") {
         onPlaceSelected({ name: stripPlusCode(place.address || place.name || p.description), lat: place.lat, lng: place.lng, placeId: place.placeId || p.place_id });
         return;
@@ -5990,6 +5993,7 @@ export const LocationField = React.forwardRef(function LocationField({ value, on
             onChange={(e) => { onChange(e); setDropdownOpen(true); }}
             onFocus={(e) => {
               setDropdownOpen(true);
+              warmGeoFunctions(); // SPEED: a no-op when warmed in the last 4 minutes
               scrollFieldToTop();
               setTimeout(scrollFieldToTop, 350); // again once the keyboard has finished opening
               onFocus?.();
@@ -6000,6 +6004,11 @@ export const LocationField = React.forwardRef(function LocationField({ value, on
               className={`absolute top-0 bottom-0 flex items-center justify-center ${micListening ? "animate-pulse" : ""}`} style={{ right: value ? 44 : 0, width: LOCATION_MIC_BOX, background: "transparent" }}>
               <Mic size={LOCATION_MIC_ICON} color={micListening ? "#FF2A2A" : C.navy} strokeWidth={2.5} />
             </button>
+          )}
+          {resolvingPlace && (
+            <span data-location-busy aria-hidden="true" className="absolute top-0 bottom-0 flex items-center justify-center pointer-events-none" style={{ right: value ? 44 : 0, width: 36 }}>
+              <span className="inline-block rounded-full animate-spin" style={{ width: 16, height: 16, border: `2.5px solid ${C.line}`, borderTopColor: C.navy }} />
+            </span>
           )}
           {value && !disabled && (
             <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => onChange({ target: { value: "" } })}
@@ -6633,14 +6642,34 @@ function CustomerBooking({ requestByCategory, vehicleTypes, recentPickups, recen
   // GPS call and reverseGeocode as onMapClick above, just for a direct tap
   // instead of a map tap.
   const [locatingPickup, setLocatingPickup] = useState(false);
+  // SPEED (owner 2026-12-31, "selecting Use my current location is slow"): the Pickup is chosen the moment the phone has a position (a fix up to 60 s old is accepted instead of waiting for
+  // a brand-new high-accuracy one), with the provisional name "Current location"; the real address is read in the background and written into the box when it arrives -- unless the customer has
+  // already changed the Pickup meanwhile (then it is left alone). The vehicle list therefore no longer waits for the address lookup (a server call plus Google).
+  const pickupCoordsLiveRef = useRef(null);
+  pickupCoordsLiveRef.current = pickupCoords;
+  useEffect(() => { warmGeoFunctions(); }, []); // SPEED: wake the address functions while the customer is still looking at the screen
+  const CURRENT_LOCATION_NAME = { en: "Current location", hi: "मेरा वर्तमान स्थान", mr: "माझे सध्याचे स्थान" };
   const useCurrentLocationForPickup = async () => {
     setLocatingPickup(true);
     try {
-      const pos = await getCurrentPositionCompat({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      const pos = await getCurrentPositionCompat({ enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
       locationPermission?.markGranted();
       const lat = pos.coords.latitude, lng = pos.coords.longitude;
-      const found = await reverseGeocodeFull(lat, lng, lang);
-      onPickupPlaceSelected({ name: found?.name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`, lat, lng, placeId: found?.placeId || null });
+      if (!isInsidePune(lat, lng)) { // outside Pune nothing is accepted: show the real address next to the "currently unavailable" note, as before
+        const found = await reverseGeocodeFull(lat, lng, lang);
+        onPickupPlaceSelected({ name: found?.name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`, lat, lng, placeId: found?.placeId || null });
+        setLocatingPickup(false);
+        return;
+      }
+      onPickupPlaceSelected({ name: CURRENT_LOCATION_NAME[lang] || CURRENT_LOCATION_NAME.en, lat, lng, placeId: null });
+      setLocatingPickup(false);
+      reverseGeocodeFull(lat, lng, lang).then((found) => {
+        const now = pickupCoordsLiveRef.current;
+        if (!now || now.lat !== lat || now.lng !== lng) return; // the Pickup was changed meanwhile
+        setPickup(found?.name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+        if (found?.placeId) setPickupPlaceId(found.placeId);
+      }).catch(() => { /* keep the provisional name */ });
+      return;
     } catch (err) {
       if (isLocationPermissionDeniedError(err)) locationPermission?.markDenied();
       else console.error("[use current location]", err);

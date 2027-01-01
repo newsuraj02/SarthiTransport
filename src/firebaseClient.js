@@ -158,6 +158,16 @@ async function callGeo(name, payload) {
     return null;
   }
 }
+// WARM-UP (owner 2026-12-31, "Pickup felt slower ... switching to the vehicle list is slow"): each address callable is its own Cloud Function, so the first tap after a quiet spell waits for
+// a COLD START (about 1-4 s) before Google is even asked -- getPlace (the tap on a suggestion) and getAddress (Use current location) were the cold ones, because only searchPlaces is
+// called while typing. This sends one empty, harmless request to each (they refuse it at once: "invalid-argument" / no results -- no Google call, no cost beyond the invocation) so the
+// instances are already running when the customer taps. At most once every 4 minutes; never throws; silent when the server is down.
+let geoWarmedAt = 0;
+export function warmGeoFunctions() {
+  if (Date.now() - geoWarmedAt < 240000) return;
+  geoWarmedAt = Date.now();
+  ["searchPlaces", "getPlace", "getAddress"].forEach((n) => { callGeo(n, {}).catch(() => {}); });
+}
 export const geoSearchPlaces = (payload) => callGeo("searchPlaces", payload);
 export const geoGetPlace = (payload) => callGeo("getPlace", payload);
 export const geoGetAddress = (payload) => callGeo("getAddress", payload);

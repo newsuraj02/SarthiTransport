@@ -1775,3 +1775,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2027-01-01 -- Speed: scoped throttled bookings/drivers/withdrawals/recharge lists for customer and driver phones, html.lite on low-end phones (N162)
 - changed (10): file:index.html, file:src/firestoreStore.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:index.html, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#App, code:src/firestoreStore.js#imports, code:src/index.css
 - added (2): code:src/firestoreStore.js#subscribeQueries, code:src/mergedList.js
+
+## 2027-01-01 -- Pickup chosen at once: warm address functions, spinner on suggestion tap, current location no longer waits for the address (N163)
+- changed (7): file:src/firebaseClient.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#LocationField, code:src/App.jsx#CustomerBooking
+- added (2): code:src/firebaseClient.js#geoWarmedAt, code:src/firebaseClient.js#warmGeoFunctions
