@@ -1779,3 +1779,6 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2027-01-01 -- Pickup chosen at once: warm address functions, spinner on suggestion tap, current location no longer waits for the address (N163)
 - changed (7): file:src/firebaseClient.js, code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/App.jsx#imports, code:src/App.jsx#LocationField, code:src/App.jsx#CustomerBooking
 - added (2): code:src/firebaseClient.js#geoWarmedAt, code:src/firebaseClient.js#warmGeoFunctions
+
+## 2027-01-02 -- Added docs/VEHICLE_IMAGE_PROMPTS.md: owner's prompt pack for generating 17 vehicle-category pictures (docs only, no app change)
+- added (1): code:docs/VEHICLE_IMAGE_PROMPTS.md
