@@ -3,9 +3,16 @@
 // One parametric 3D model per category (real proportions in metres) drawn through ONE fixed camera: the vehicle faces LEFT and a little toward the viewer
 // (front-left three-quarter view, same as the photos), so the front face, the near side and the roof are visible. Every face is a shaded polygon,
 // wheels are true ellipses with thick tyres, rims, lug nuts and arches, far-side tyres peek out under the body, and a soft ground shadow sits below.
-// Same colour scheme for every vehicle (white cab, deep-blue open deck / white box or container with blue band), NO logos, NO text, NO image files:
+// Same colour scheme for every vehicle (white cab, deep-blue open deck / white box or container with blue band), NO logos, NO text. THE DRAWINGS BELOW:
 // original vector artwork bundled with the app (works offline, crisp at any size).
 import React from "react";
+
+// PICTURES (owner 2026-01-02: "Use these images in their respective vehicle category"): the owner generated realistic pictures of the vehicles in
+// the app's colours (white cab, brand blue body, yellow line; no logos, no text) and they are used for the categories listed here, cut out
+// (transparent background, soft shadow) and shrunk to 640 px wide WebP files in public/vehicles/cat-<index>.webp. A category with no picture
+// file, or a picture that fails to load, still shows the 3D-style drawing below, which is the fallback (13 = 20 ton container and
+// 16 = 32t+ truck have no picture yet).
+export const VEHICLE_PHOTO_CATEGORIES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15];
 
 // Index-aligned with CUSTOMER_LIST_CATEGORY_NAMES in App.jsx (16 weight limits + "above 32000 kg" = 17 drawings).
 //   kind: cabover = flat-front cab, hood = short bonnet in front of the cab, three = three wheeler
@@ -40,6 +47,10 @@ const OUT = "rgba(11,19,33,0.55)";
 
 export default function CategoryVehicleArt({ index = 0, className = "", title = "", bold = false }) {
   const uid = React.useId().replace(/[^a-zA-Z0-9]/g, "");
+  const [photoBad, setPhotoBad] = React.useState(false);
+  if (VEHICLE_PHOTO_CATEGORIES.includes(index) && !photoBad) {
+    return <img src={`/vehicles/cat-${index}.webp`} alt="" aria-hidden="true" draggable={false} loading="lazy" decoding="async" onError={() => setPhotoBad(true)} className={`${className} object-contain select-none`} style={{ WebkitUserDrag: "none" }} />;
+  }
   const sp = VEHICLE_ART_SPECS[Math.min(Math.max(index, 0), VEHICLE_ART_SPECS.length - 1)];
   const g = (n) => `url(#${n}${uid})`;
   const ow = bold ? 1.5 : 0.8;          // the row icon is drawn ~1.7x smaller on screen, so its outline is a little heavier
