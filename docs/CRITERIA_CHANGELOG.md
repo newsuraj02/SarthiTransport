@@ -1782,3 +1782,8 @@ Every change to a rule, condition, function or config file the app depends on, n
 
 ## 2027-01-02 -- Added docs/VEHICLE_IMAGE_PROMPTS.md: owner's prompt pack for generating 17 vehicle-category pictures (docs only, no app change)
 - added (1): code:docs/VEHICLE_IMAGE_PROMPTS.md
+
+## 2027-01-02 -- Realistic 3D-style vehicle pictures: vehicleArt.jsx rewritten (N164), art invariant re-pointed
+- changed (5): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/vehicleArt.jsx#VEHICLE_ART_SPECS, code:src/vehicleArt.jsx#CategoryVehicleArt
+- added (4): code:src/vehicleArt.jsx#S, code:src/vehicleArt.jsx#CX, code:src/vehicleArt.jsx#CZ, code:src/vehicleArt.jsx#OUT
+- removed (12): code:src/vehicleArt.jsx#INK, code:src/vehicleArt.jsx#GLASS_TOP, code:src/vehicleArt.jsx#GLASS_BOT, code:src/vehicleArt.jsx#OUTLINE, code:src/vehicleArt.jsx#GROUND, code:src/vehicleArt.jsx#WHEEL_R, code:src/vehicleArt.jsx#WHEEL_Y, code:src/vehicleArt.jsx#FLOOR, code:src/vehicleArt.jsx#CAB_BOTTOM, code:src/vehicleArt.jsx#DEPTH, code:src/vehicleArt.jsx#RISE, code:src/vehicleArt.jsx#ThreeWheelerArt

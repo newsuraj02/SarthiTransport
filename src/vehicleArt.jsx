@@ -1,326 +1,279 @@
-// Vehicle illustrations for the customer's category list (owner 2026-11-04: "create these kind of icons for each vehicle category and also
-// show these images once the customer clicks those categories", then "make it more mature and thick just like the reference").
-// ONE parametric drawing, so all seventeen share one style: a heavy, realistic commercial-vehicle look seen from the front-left and slightly
-// above (the near side, the front face and the roof / open bed are visible), soft gradients, a white cab with a tinted windscreen and side
-// window, door seam and handle, mirror, grille, headlight and bumper, a deep-blue open bed or a white box / corrugated container, a dark
-// chassis and chunky tyres with rims. Realism details: the far-side tyres peek out below the body (so a truck never reads as having two tyres), the
-// rear axles of the bigger trucks carry twin tyres, tyres have tread / sidewall / lug nuts, arches have a mudguard lip, mud flaps, fuel tank, rear guard,
-// reflective tape and marker lights. Bigger categories are longer with more axles (each drawing is cropped to its own bounds so every icon
-// fills its box). Original artwork, language-free, crisp at any size, bundled with the app (no image files, works offline).
+// Vehicle pictures for the customer's category list -- REALISTIC 3D-style drawings (owner 2026-01-02: "use the 16 images as reference and make changes to
+// the existing images. Make it realistic just like the above images").
+// One parametric 3D model per category (real proportions in metres) drawn through ONE fixed camera: the vehicle faces LEFT and a little toward the viewer
+// (front-left three-quarter view, same as the photos), so the front face, the near side and the roof are visible. Every face is a shaded polygon,
+// wheels are true ellipses with thick tyres, rims, lug nuts and arches, far-side tyres peek out under the body, and a soft ground shadow sits below.
+// Same colour scheme for every vehicle (white cab, deep-blue open deck / white box or container with blue band), NO logos, NO text, NO image files:
+// original vector artwork bundled with the app (works offline, crisp at any size).
 import React from "react";
 
-// Index-aligned with CUSTOMER_LIST_CATEGORY_NAMES in App.jsx (16 weight limits + "above 32000 kg" = 17 drawings; owner 2026-12-17: 22ft truck, 10 wheeler and 32ft MXL container were added after the 6 wheeler).
-//   cw/ch = cab width/height, body = open | box | container, len = body length, bh = body height, gap = space between cab and body,
-//   wheels = x of each wheel from the vehicle's left edge (more wheels = more axles).
+// Index-aligned with CUSTOMER_LIST_CATEGORY_NAMES in App.jsx (16 weight limits + "above 32000 kg" = 17 drawings).
+//   kind: cabover = flat-front cab, hood = short bonnet in front of the cab, three = three wheeler
+//   W = body width, cabL / cabH = cab length / roof height, hoodL / hoodH = bonnet length / height, R = wheel radius (metres)
+//   wheels = x of every axle from the front bumper (first = front axle); twin = dual tyres on the rear axles
+//   body = open deck | box | container, L = length, h = height of the sides / box, floor = height of the deck above the ground
 export const VEHICLE_ART_SPECS = [
-  { cw: 25, ch: 31, body: "open", len: 34, bh: 16, gap: 2, wheels: [8, 48, 48], special: "three-wheeler" }, // 3 wheeler (drawn by ThreeWheelerArt: ONE centre front wheel + two rear)
-  { cw: 28, ch: 35, body: "open", len: 40, bh: 17, gap: 2, wheels: [11, 56] },                      // Tata Ace
-  { cw: 29, ch: 36, body: "open", len: 45, bh: 18, gap: 2, wheels: [11, 62] },                      // Mini pickup
-  { cw: 30, ch: 37, body: "open", len: 50, bh: 19, gap: 2, wheels: [12, 68] },                      // Pickup
-  { cw: 30, ch: 37, body: "open", len: 62, bh: 23, gap: 2, wheels: [12, 80] },                      // Pickup 8ft
-  { cw: 30, ch: 38, body: "open", len: 66, bh: 25, gap: 2, wheels: [12, 84] },                      // Pickup 9ft
-  { cw: 32, ch: 41, body: "box", len: 70, bh: 35, gap: 2, wheels: [13, 88] },                       // Tata 407
-  { cw: 33, ch: 42, body: "box", len: 76, bh: 36, gap: 2, wheels: [13, 94] },                       // 14ft Eicher
-  { cw: 34, ch: 43, body: "container", len: 92, bh: 40, gap: 2, wheels: [14, 112] },                // 20ft container
-  { cw: 34, ch: 43, body: "open", len: 100, bh: 30, gap: 2, wheels: [14, 102, 117] },               // 6 wheeler
-  { cw: 35, ch: 44, body: "box", len: 104, bh: 40, gap: 2, wheels: [14, 106, 121] },                // 22ft truck (owner 2026-12-17)
-  { cw: 36, ch: 45, body: "open", len: 110, bh: 31, gap: 2, wheels: [14, 114, 129, 144] },          // 10 wheeler
-  { cw: 36, ch: 46, body: "container", len: 114, bh: 43, gap: 2, wheels: [14, 120, 135, 150] },     // 32ft MXL container
-  { cw: 36, ch: 46, body: "container", len: 116, bh: 44, gap: 2, wheels: [14, 30, 128, 144] },      // 20 ton container (was 32ft container)
-  { cw: 38, ch: 47, body: "box", len: 116, bh: 43, gap: 2, wheels: [15, 31, 124, 140] },            // 12/14 wheeler
-  { cw: 38, ch: 48, body: "box", len: 118, bh: 44, gap: 2, wheels: [15, 31, 124, 140, 156] },       // 16 wheeler
-  { cw: 38, ch: 48, body: "container", len: 122, bh: 44, gap: 8, wheels: [15, 42, 130, 146, 162] }, // 32t+ truck (tractor + trailer)
+  { kind: "three", W: 1.4, cabL: 1.15, cabH: 1.8, R: 0.26, wheels: [0.5, 2.35], twin: false, body: { type: "open", L: 1.75, h: 0.3, floor: 0.66, gap: 0.05 } },                       // 3 wheeler
+  { kind: "hood", W: 1.5, hoodL: 0.34, hoodH: 0.98, cabL: 1.0, cabH: 1.8, R: 0.27, wheels: [0.42, 2.3], twin: false, body: { type: "open", L: 2.2, h: 0.32, floor: 0.82, gap: 0.05 } }, // Mini truck
+  { kind: "hood", W: 1.5, hoodL: 0.34, hoodH: 0.98, cabL: 1.0, cabH: 1.8, R: 0.27, wheels: [0.42, 2.5], twin: false, body: { type: "open", L: 2.5, h: 0.36, floor: 0.82, gap: 0.05 } }, // Mini pickup
+  { kind: "hood", W: 1.7, hoodL: 0.95, hoodH: 1.1, cabL: 1.2, cabH: 1.78, R: 0.33, wheels: [0.6, 3.15], twin: false, body: { type: "open", L: 2.1, h: 0.45, floor: 0.96, gap: 0.06 } }, // Pickup
+  { kind: "hood", W: 1.82, hoodL: 0.9, hoodH: 1.12, cabL: 1.25, cabH: 1.74, R: 0.35, wheels: [0.6, 3.35], twin: false, body: { type: "open", L: 2.55, h: 0.46, floor: 0.98, gap: 0.06 } }, // Pickup 8ft
+  { kind: "hood", W: 1.82, hoodL: 0.9, hoodH: 1.12, cabL: 1.25, cabH: 1.74, R: 0.35, wheels: [0.6, 3.6], twin: false, body: { type: "open", L: 2.8, h: 0.48, floor: 0.98, gap: 0.06 } },  // Pickup 9ft
+  { kind: "cabover", W: 1.85, cabL: 1.55, cabH: 2.1, R: 0.35, wheels: [0.75, 3.6], twin: true, body: { type: "box", L: 3.1, h: 1.9, floor: 1.02, gap: 0.08 } },               // 10ft truck
+  { kind: "cabover", W: 1.9, cabL: 1.6, cabH: 2.15, R: 0.37, wheels: [0.8, 4.25], twin: true, body: { type: "box", L: 4.3, h: 2.05, floor: 1.06, gap: 0.08 } },               // 14ft truck
+  { kind: "cabover", W: 2.2, cabL: 1.8, cabH: 2.4, R: 0.45, wheels: [0.95, 5.0], twin: true, body: { type: "container", L: 6.1, h: 2.3, floor: 1.16, gap: 0.1 } },           // 20ft container
+  { kind: "cabover", W: 2.3, cabL: 1.85, cabH: 2.5, R: 0.5, wheels: [1.0, 5.2], twin: true, body: { type: "open", L: 6.1, h: 1.05, floor: 1.22, gap: 0.1 } },                   // 6 wheeler
+  { kind: "cabover", W: 2.3, cabL: 1.85, cabH: 2.5, R: 0.5, wheels: [1.0, 5.7], twin: true, body: { type: "box", L: 6.7, h: 2.4, floor: 1.22, gap: 0.1 } },                    // 22ft truck
+  { kind: "cabover", W: 2.45, cabL: 1.9, cabH: 2.6, R: 0.52, wheels: [1.05, 5.4, 6.75], twin: true, body: { type: "open", L: 7.4, h: 1.1, floor: 1.26, gap: 0.1 } },            // 10 wheeler
+  { kind: "cabover", W: 2.45, cabL: 1.9, cabH: 2.6, R: 0.52, wheels: [1.05, 7.0, 8.35], twin: true, body: { type: "container", L: 9.7, h: 2.4, floor: 1.28, gap: 0.1 } },     // 32ft MXL container
+  { kind: "cabover", W: 2.45, cabL: 1.9, cabH: 2.65, R: 0.52, wheels: [1.05, 6.0, 7.35], twin: true, body: { type: "container", L: 8.2, h: 2.4, floor: 1.28, gap: 0.1 } },     // 20 ton container
+  { kind: "cabover", W: 2.5, cabL: 1.95, cabH: 2.7, R: 0.52, wheels: [1.0, 2.55, 7.5, 8.85], twin: true, body: { type: "box", L: 9.6, h: 2.5, floor: 1.3, gap: 0.1 } },         // 12/14 wheeler
+  { kind: "cabover", W: 2.5, cabL: 1.95, cabH: 2.7, R: 0.52, wheels: [1.0, 2.55, 7.6, 8.95, 10.3], twin: true, body: { type: "box", L: 10.6, h: 2.5, floor: 1.3, gap: 0.1 } }, // 16 wheeler
+  { kind: "cabover", W: 2.5, cabL: 2.1, cabH: 3.1, R: 0.52, wheels: [1.0, 4.6, 5.95, 11.7, 13.05, 14.4], twin: true, body: { type: "container", L: 12.2, h: 2.5, floor: 1.4, gap: 0.8 } }, // 32t+ truck (tractor + trailer)
 ];
 
-const INK = "#1B2432";       // chassis / tyres
-const GLASS_TOP = "#2B3F63";  // tinted glass
-const GLASS_BOT = "#5E7699";
-const OUTLINE = "rgba(15,27,45,0.55)";
+// ---- one fixed camera: facing left, a little toward the viewer ----
+const S = 30;                         // px per metre (viewBox units)
+const CX = 0.8, UX = 0.05;           // along the vehicle: to the right, slightly up (perspective)
+const CZ = 0.62, UZ = 0.2;          // across the vehicle: to the LEFT and up (the far side)
+const OUT = "rgba(11,19,33,0.55)";
 
-const GROUND = 62;
-const WHEEL_R = 8;
-const WHEEL_Y = GROUND - WHEEL_R;   // 54
-const FLOOR = 44;                   // top of the chassis = bottom of the body
-const CAB_BOTTOM = 49.5;
-const DEPTH = 12;                   // how far the front face / roof recede (to the up-left)
-const RISE = 6;
-
-// THE 3 WHEELER (owner 2026-11-04: "use that realistic 3 wheelers in India", then "more realistic"): an Indian loading auto like an Ape / Alfa / Bajaj --
-// ONE wheel in the centre at the front under a rounded scooter-style nose with a big oval headlamp, a large raked windscreen with a wiper, a canopy roof
-// on thin pillars, an open-sided cab (bench seat, handlebar and stem visible, apron below), a side mirror, a flowing front mudguard, an engine bay under the
-// seat with the exhaust and silencer running back, a leaf spring over the rear axle, and a low open cargo deck with raised sides on two small rear wheels
-// (the far one peeks out under the deck). Proportions follow the real thing: tall and narrow on small wheels. Same palette, view, gradients and tyre detail
-// as the rest of the set.
-function ThreeWheelerArt({ className = "", title = "", bold = false }) {
-  const uid = React.useId().replace(/[^a-zA-Z0-9]/g, "");
-  const k = bold ? 1.7 : 1;
-  const g = (name) => `url(#${name}${uid})`;
-  const x0 = DEPTH + 6, dd = 10, rr = 5;              // the vehicle is narrower than a truck: shallower front face / roof
-  const wr = 6.8;                                    // small wheels
-  const ROOF = 13, CB = 48, FL = 45;                 // roof line, cab bottom, deck floor
-  const rearX = x0 + 64, rearY = GROUND - wr;
-  const frontX = x0 + 8 - dd * 0.5, frontY = GROUND - wr - rr * 0.5;   // the front wheel sits on the centre line, i.e. half way back along the depth
-  const bx = x0 + 29, len = 48, bh = 11, by = FL - bh;                  // cargo deck
-  const nose = (u, t) => `${(x0 + 3 - t - dd * u).toFixed(2)},${(36 + 12 * t - rr * u).toFixed(2)}`;       // nose face: u 0 = near edge .. 1 = far edge, t 0 = top .. 1 = bottom
-  const ws = (u, v) => `${(x0 + 3 + 10 * v - dd * u).toFixed(2)},${(36 - 23 * v - rr * u).toFixed(2)}`;     // windscreen: u 0 = near edge .. 1 = far edge, v 0 = bottom .. 1 = top
-  const wheel = (cx, cy, key, mudflap) => (
-    <g key={key}>
-      <circle cx={cx} cy={cy} r={wr + 2.4} fill={INK} />
-      <circle cx={cx} cy={cy} r={wr} fill="#12171F" stroke="#2E3948" strokeWidth={1.1 * k} />
-      <circle cx={cx} cy={cy} r={wr - 0.7} fill="none" stroke="#303C4E" strokeWidth={1.4 * k} strokeDasharray="1.3 1.5" />
-      <circle cx={cx} cy={cy} r={wr - 2.2} fill="none" stroke="#222C3A" strokeWidth={1 * k} />
-      <circle cx={cx} cy={cy} r={3.9} fill={g("rim")} stroke="#6F7C91" strokeWidth={0.8 * k} />
-      <circle cx={cx} cy={cy} r={1.6} fill="#56627A" />
-      {[0, 72, 144, 216, 288].map((a) => (<circle key={a} cx={cx + 2.5 * Math.cos((a * Math.PI) / 180)} cy={cy + 2.5 * Math.sin((a * Math.PI) / 180)} r={0.55} fill="#3C485C" />))}
-      {mudflap && <rect x={cx + wr + 1} y={cy - 2.5} width={2.2} height={8.5} rx={0.8} fill="#0C1118" />}
-    </g>
-  );
-  const vbTop = ROOF - rr - 4;
-  const viewBox = `2 ${vbTop} ${x0 + 80 - 2} ${GROUND + 5 - vbTop}`;
-  return (
-    <svg viewBox={viewBox} preserveAspectRatio="xMidYMid meet" className={className} role={title ? "img" : undefined} aria-hidden={title ? undefined : "true"} aria-label={title || undefined} focusable="false">
-      {title ? <title>{title}</title> : null}
-      <defs>
-        <linearGradient id={`cab${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor="#D9E2EE" /></linearGradient>
-        <linearGradient id={`front${uid}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#BFCADA" /><stop offset="1" stopColor="#F6F8FC" /></linearGradient>
-        <linearGradient id={`roof${uid}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#F8FAFD" /><stop offset="1" stopColor="#E1E8F2" /></linearGradient>
-        <linearGradient id={`glass${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2B3F63" /><stop offset="1" stopColor="#6683A8" /></linearGradient>
-        <linearGradient id={`blue${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3470E6" /><stop offset="1" stopColor="#1647AB" /></linearGradient>
-        <linearGradient id={`inside${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#161E2C" /><stop offset="1" stopColor="#2F3E58" /></linearGradient>
-        <radialGradient id={`lamp${uid}`} cx="0.4" cy="0.38" r="0.75"><stop offset="0" stopColor="#FFFFFF" /><stop offset="0.55" stopColor="#FFF1B8" /><stop offset="1" stopColor="#D9B95A" /></radialGradient>
-        <radialGradient id={`rim${uid}`} cx="0.4" cy="0.35" r="0.8"><stop offset="0" stopColor="#E8EEF6" /><stop offset="1" stopColor="#8E9BB0" /></radialGradient>
-      </defs>
-      <ellipse cx={x0 + 38} cy={GROUND + 1.2} rx={50} ry={3} fill="rgba(15,27,45,0.20)" />
-
-      {/* far rear wheel peeking out under the deck + engine bay, exhaust, silencer, leaf spring, shock absorber */}
-      <circle cx={rearX - dd * 0.8} cy={rearY - rr * 0.8} r={wr + 0.6} fill="#0C1118" />
-      <circle cx={rearX - dd * 0.8} cy={rearY - rr * 0.8} r={wr - 2.2} fill="#1D2634" />
-      <circle cx={rearX - dd * 0.8} cy={rearY - rr * 0.8} r={2} fill="#46536A" />
-      <rect x={x0 + 7} y={FL} width={74} height={4.6} rx={1.5} fill={INK} />
-      <rect x={x0 + 10} y={FL + 4.4} width={19} height={4.4} rx={1.6} fill="#2A3445" stroke="rgba(0,0,0,0.4)" strokeWidth={0.7 * k} />
-      <line x1={x0 + 28} y1={FL + 5.6} x2={rearX + 9} y2={FL + 6.2} stroke="#8896AB" strokeWidth={1.5 * k} strokeLinecap="round" />
-      <rect x={rearX - 24} y={FL + 4.4} width={11} height={3.6} rx={1.7} fill="#9AA7BB" stroke="rgba(15,27,45,0.55)" strokeWidth={0.8 * k} />
-      <path d={`M ${rearX - 12} ${FL + 1.8} Q ${rearX} ${FL + 5.4} ${rearX + 12} ${FL + 1.8}`} fill="none" stroke="#0C1118" strokeWidth={1.7 * k} strokeLinecap="round" />
-      <line x1={rearX + 5} y1={FL + 3} x2={rearX + 6.4} y2={FL - 5} stroke="#6D7B93" strokeWidth={1.4 * k} strokeLinecap="round" />
-
-      {/* CARGO DECK: far wall's inner face, near wall with a top rail, stakes and an embossed line, tail gate, tail light, marker */}
-      <polygon points={`${bx},${by} ${bx + len},${by} ${bx + len - dd},${by - rr} ${bx - dd},${by - rr}`} fill="#0F2F7A" stroke={OUTLINE} strokeWidth={0.9 * k} strokeLinejoin="round" />
-      <rect x={bx} y={by} width={len} height={bh} rx={1.6} fill={g("blue")} stroke={OUTLINE} strokeWidth={1.1 * k} />
-      <rect x={bx} y={by} width={len} height={3} rx={1.5} fill="#5A92F2" />
-      <rect x={bx} y={by + 3} width={len} height={1} fill="rgba(8,30,90,0.5)" />
-      <line x1={bx + 2} y1={by + 6.6} x2={bx + len - 2} y2={by + 6.6} stroke="rgba(8,30,90,0.4)" strokeWidth={1 * k} />
-      {[10, 24, 38].map((o) => (<rect key={o} x={bx + o - 1.2} y={by + 3} width={2.4} height={bh - 3} fill="#0E3282" opacity="0.75" />))}
-      <rect x={bx + len - 3.2} y={by + 1} width={2.4} height={bh - 2} rx={0.8} fill="rgba(8,30,90,0.55)" />
-      <rect x={bx + len - 3.4} y={FL - 6.6} width={2.4} height={4} rx={1} fill="#C62828" />
-      <rect x={bx + len - 10} y={by + 4.2} width={2.4} height={1.6} rx={0.5} fill="#F59E0B" />
-
-      {/* CAB: near-side body (rounded nose, raked windscreen line, canopy, rear pillar) */}
-      <path d={`M ${x0 + 2} ${CB} C ${x0 - 1} ${CB - 2} ${x0 - 1} 40 ${x0 + 3} 36 L ${x0 + 13} ${ROOF} L ${x0 + 28} ${ROOF} Q ${x0 + 30} ${ROOF} ${x0 + 30} ${ROOF + 2} L ${x0 + 30} ${CB} Z`} fill={g("cab")} stroke={OUTLINE} strokeWidth={1.1 * k} strokeLinejoin="round" />
-      {/* open side: dark interior with the bench seat, handlebar and stem */}
-      <path d={`M ${x0 + 7.5} 36 L ${x0 + 14.2} ${ROOF + 3.6} L ${x0 + 27.4} ${ROOF + 3.6} L ${x0 + 27.4} 38.5 L ${x0 + 11.5} 38.5 Z`} fill={g("inside")} stroke="rgba(10,20,40,0.7)" strokeWidth={0.9 * k} strokeLinejoin="round" />
-      <rect x={x0 + 19.6} y={22} width={7.6} height={16.5} rx={2.4} fill="#6D7B93" />
-      <rect x={x0 + 19.6} y={22} width={2.2} height={16.5} rx={1} fill="rgba(255,255,255,0.18)" />
-      <rect x={x0 + 12} y={33.6} width={15.2} height={4.9} rx={1.8} fill="#8391A8" />
-      <line x1={x0 + 11} y1={38.5} x2={x0 + 11.6} y2={29.5} stroke="#0C1118" strokeWidth={1.9 * k} strokeLinecap="round" />
-      <line x1={x0 + 11.6} y1={29.5} x2={x0 + 11.6 - dd * 0.75} y2={29.5 - rr * 0.75} stroke="#0C1118" strokeWidth={1.7 * k} strokeLinecap="round" />
-      <circle cx={x0 + 11.6 - dd * 0.75} cy={29.5 - rr * 0.75} r={1.5} fill="#0C1118" />
-      <circle cx={x0 + 11.6} cy={29.5} r={1.4} fill="#0C1118" />
-      {/* apron below the opening: shading, seam, step, fuel cap + badge */}
-      <rect x={x0 + 0.6} y={43.6} width={29} height={CB - 43.6} fill="#C4CFDF" />
-      <path d={`M ${x0 + 4} 41.2 L ${x0 + 28.4} 41.2`} stroke="rgba(15,27,45,0.38)" strokeWidth={0.9 * k} />
-      <rect x={x0 + 17} y={39.6} width={5} height={1.8} rx={0.9} fill="#3A4659" />
-      <rect x={x0 + 22.4} y={44.6} width={5.6} height={2} rx={0.8} fill="#2A3445" />
-      {/* canopy roof: thin slab on the near side + receding top, with a front visor; rear pillar */}
-      <polygon points={`${x0 + 13},${ROOF} ${x0 + 28},${ROOF} ${x0 + 28 - dd},${ROOF - rr} ${x0 + 13 - dd},${ROOF - rr}`} fill={g("roof")} stroke={OUTLINE} strokeWidth={1 * k} strokeLinejoin="round" />
-      <path d={`M ${x0 + 11.6} ${ROOF + 1.2} L ${x0 + 13} ${ROOF} L ${x0 + 28} ${ROOF} Q ${x0 + 30} ${ROOF} ${x0 + 30} ${ROOF + 2} L ${x0 + 30} ${ROOF + 3.6} L ${x0 + 12.2} ${ROOF + 3.6} Z`} fill="#FFFFFF" stroke={OUTLINE} strokeWidth={0.9 * k} strokeLinejoin="round" />
-      <rect x={x0 + 27.4} y={ROOF + 3.6} width={2.6} height={CB - ROOF - 3.6} fill="#F1F5FA" stroke="rgba(15,27,45,0.35)" strokeWidth={0.7 * k} />
-
-      {/* NOSE: the centre front wheel first (the mudguard covers its top), rounded face with a big oval headlamp, windscreen with reflection + wiper */}
-      {wheel(frontX, frontY, "front", false)}
-      <polygon points={`${nose(0, 0)} ${nose(1, 0)} ${nose(1, 1)} ${nose(0, 1)}`} fill={g("front")} stroke={OUTLINE} strokeWidth={1.1 * k} strokeLinejoin="round" />
-      <polygon points={`${ws(0, 0)} ${ws(1, 0)} ${ws(1, 1)} ${ws(0, 1)}`} fill={g("glass")} stroke="rgba(10,20,40,0.7)" strokeWidth={0.9 * k} strokeLinejoin="round" />
-      <polygon points={`${ws(0.1, 0.18)} ${ws(0.4, 0.18)} ${ws(0.62, 0.92)} ${ws(0.34, 0.92)}`} fill="rgba(255,255,255,0.2)" />
-      <line x1={ws(0.3, 0.06).split(",")[0]} y1={ws(0.3, 0.06).split(",")[1]} x2={ws(0.7, 0.2).split(",")[0]} y2={ws(0.7, 0.2).split(",")[1]} stroke="#0C1118" strokeWidth={0.7 * k} strokeLinecap="round" opacity="0.8" />
-      <ellipse cx={x0 + 2.4 - dd * 0.5} cy={40 - rr * 0.5} rx={3.5} ry={4.1} fill="#AEB9C8" stroke="rgba(15,27,45,0.6)" strokeWidth={0.8 * k} />
-      <ellipse cx={x0 + 2.4 - dd * 0.5} cy={40 - rr * 0.5} rx={2.7} ry={3.3} fill={g("lamp")} stroke="rgba(0,0,0,0.5)" strokeWidth={0.6 * k} />
-      <rect x={x0 + 3.2 - dd * 0.12 - 4.4} y={43 - rr * 0.3} width={2.4} height={1.7} rx={0.6} fill="#F59E0B" />
-      {/* side mirror on a stalk */}
-      <line x1={x0 + 5.6} y1={28.4} x2={x0 + 2.4} y2={26.6} stroke={INK} strokeWidth={1.2 * k} strokeLinecap="round" />
-      <ellipse cx={x0 + 1.4} cy={25.8} rx={1.7} ry={2.5} fill={INK} />
-      <ellipse cx={x0 + 1.1} cy={25.4} rx={0.7} ry={1.2} fill="rgba(255,255,255,0.35)" />
-
-      {/* front mudguard over the centre wheel (flows out of the nose) + rear arch lip + the near rear wheel */}
-      <path d={`M ${frontX - wr - 3} ${frontY - 1.2} C ${frontX - wr - 3} ${frontY - wr - 5} ${frontX + wr + 3} ${frontY - wr - 5} ${frontX + wr + 3} ${frontY - 1.2} Z`} fill={g("cab")} stroke={OUTLINE} strokeWidth={1.1 * k} strokeLinejoin="round" />
-      <path d={`M ${frontX - wr - 1.2} ${frontY - 1.2} C ${frontX - wr - 1.2} ${frontY - wr - 3} ${frontX + wr + 1.2} ${frontY - wr - 3} ${frontX + wr + 1.2} ${frontY - 1.2}`} fill="none" stroke="rgba(15,27,45,0.4)" strokeWidth={1 * k} />
-      <path d={`M ${rearX - wr - 3} ${rearY} A ${wr + 3} ${wr + 3} 0 0 1 ${rearX + wr + 3} ${rearY}`} fill="none" stroke="#5B6A82" strokeWidth={1.1 * k} />
-      {wheel(rearX, rearY, "rear", true)}
-    </svg>
-  );
-}
-
-// bold = the small row icon (owner 2026-11-04: "match the thickness to the inside vehicle icon"): the big picture on the picked row is drawn about
-// 1.7x larger than the row icon, so the row icon's strokes are drawn 1.7x thicker -- the SAME on-screen line thickness, same colours, same wheels and
-// chassis (an earlier 2.4x version with chunkier tyres was too heavy).
 export default function CategoryVehicleArt({ index = 0, className = "", title = "", bold = false }) {
-  if (index === 0) return <ThreeWheelerArt className={className} title={title} bold={bold} />;
-  const k = bold ? 1.7 : 1;                      // the big picture is drawn ~1.7x larger than the row icon, so 1.7x strokes = the SAME on-screen line thickness
-  const wr = WHEEL_R;
-  const outline = OUTLINE;
   const uid = React.useId().replace(/[^a-zA-Z0-9]/g, "");
   const sp = VEHICLE_ART_SPECS[Math.min(Math.max(index, 0), VEHICLE_ART_SPECS.length - 1)];
-  // The width must also cover the last wheel's dark arch, or a many-axle truck loses its rear wheel at the edge.
-  const width = Math.max(sp.cw + sp.gap + sp.len, Math.max(...sp.wheels) + WHEEL_R + 4);
-  const x0 = DEPTH + 6;                               // near-side left edge of the cab (the front face recedes to the left of it)
-  const cabTop = CAB_BOTTOM - sp.ch;
-  const bx = x0 + sp.cw + sp.gap;
-  const by = FLOOR - sp.bh;
-  const d = DEPTH, rise = RISE;
-  // point on the cab's FRONT face: u 0 = the near edge, 1 = the far edge; t 0 = roof line, 1 = bottom
-  const fp = (u, t) => `${(x0 - d * u).toFixed(2)},${(cabTop + t * sp.ch - rise * u).toFixed(2)}`;
-  const g = (name) => `url(#${name}${uid})`;
+  const g = (n) => `url(#${n}${uid})`;
+  const ow = bold ? 1.5 : 0.8;          // the row icon is drawn ~1.7x smaller on screen, so its outline is a little heavier
 
-  const vbLeft = 2;
-  const vbRight = x0 + width + 5;
-  const vbTop = Math.min(cabTop, by) - rise - 4;
-  const viewBox = `${vbLeft} ${vbTop.toFixed(1)} ${(vbRight - vbLeft).toFixed(1)} ${(GROUND + 5 - vbTop).toFixed(1)}`;
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  const P = (X, Y, Z) => {
+    const p = [S * (X * CX - Z * CZ), -S * (Y + X * UX + Z * UZ)];
+    if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+    if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+    return p;
+  };
+  const f1 = (n) => n.toFixed(1);
+  const pts = (arr) => arr.map((p) => `${f1(p[0])},${f1(p[1])}`).join(" ");
+  const el = []; let key = 0;
+  const poly = (p3, fill, o = {}) => { el.push(<polygon key={key++} points={pts(p3.map((q) => P(q[0], q[1], q[2])))} fill={fill} stroke={o.stroke || OUT} strokeWidth={o.sw ?? ow} strokeLinejoin="round" opacity={o.opacity} />); };
+  const line = (a, b, stroke, sw, o = {}) => { const p = P(a[0], a[1], a[2]), q = P(b[0], b[1], b[2]); el.push(<line key={key++} x1={f1(p[0])} y1={f1(p[1])} x2={f1(q[0])} y2={f1(q[1])} stroke={stroke} strokeWidth={sw} strokeLinecap="round" opacity={o.opacity} strokeDasharray={o.dash} />); };
+  const nearQuad = (x0, x1, y0, y1, z) => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
+  const frontQuad = (x, y0, y1, z0, z1) => [[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]];
+  const topQuad = (y, x0, x1, z0, z1) => [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
 
-  // vertical ribs / corrugation / stakes on the near side of the body
-  const marks = [];
-  if (sp.body === "container") for (let x = bx + 4; x < bx + sp.len - 2; x += 3.6) marks.push(<line key={x} x1={x} y1={by + 4} x2={x} y2={FLOOR - 4} stroke="rgba(30,45,70,0.16)" strokeWidth={1 * k} />);
-  if (sp.body === "box") for (let x = bx + 15; x < bx + sp.len - 6; x += 17) marks.push(<line key={x} x1={x} y1={by + 3} x2={x} y2={by + sp.bh - 10} stroke="rgba(30,45,70,0.13)" strokeWidth={1 * k} />);
-  if (sp.body === "open") for (let x = bx + 9; x < bx + sp.len - 4; x += 13) marks.push(<g key={x}><rect x={x - 1.4} y={by + 3} width={2.8} height={sp.bh - 3} fill="#0E3282" opacity="0.8" /><line x1={x + 2.2} y1={by + 4} x2={x + 2.2} y2={FLOOR - 1} stroke="rgba(255,255,255,0.18)" strokeWidth={0.9 * k} /></g>);
+  const W = sp.W, R = sp.R;
+  const kind = sp.kind;
+  const hood = kind === "hood";
+  const three = kind === "three";
+  const hoodL = hood ? sp.hoodL : 0;
+  const hoodH = hood ? sp.hoodH : 0;
+  const cabH = sp.cabH;
+  const by0 = three ? 0.3 : Math.max(0.26, R * 0.78), by1 = by0 + (three ? 0.2 : 0.24);   // bumper
+  const cabY0 = three ? 0.58 : by1 + 0.02;
+  const rake = three ? 0.5 : hood ? 0.36 : 0.3;
+  const ywB = hood ? hoodH : cabY0 + (cabH - cabY0) * 0.36;                                // where the windshield starts
+  const frontTop = hood ? hoodH - 0.07 : ywB;
+  const X1 = hoodL + rake;                                                                  // windshield top edge
+  const cabEnd = hoodL + sp.cabL;
+  const B = sp.body;
+  const bx0 = cabEnd + B.gap, bx1 = bx0 + B.L, floor = B.floor;
+  const lastX = Math.max(bx1, ...sp.wheels) + R;
+  const tw = three ? 0.14 : 0.14 + R * 0.42;           // tyre width
+
+  // ---- ground shadow (soft parallelogram) ----
+  const sh = [[-0.3, 0, -0.15], [lastX - 0.1, 0, -0.15], [lastX - 0.1, 0, W + 0.1], [-0.3, 0, W + 0.1]].map((q) => P(q[0], q[1], q[2]));
+  el.push(<polygon key={key++} points={pts(sh)} fill={g("shadow")} />);
+
+  // ---- wheels ----
+  // a wheel is a circle in a plane z = const: one SVG matrix maps that plane to the screen, so it becomes a true (sheared) ellipse
+  const wheelMatrix = (z) => `matrix(${f1(S * CX)} ${f1(-S * UX)} 0 ${f1(-S)} ${f1(-S * z * CZ)} ${f1(-S * z * UZ)})`;
+  const wheelBounds = (x, z, r, w) => { for (const zz of [z, z + w]) { P(x - r, 0, zz); P(x + r, 2 * r, zz); } };
+  // FAR-SIDE tyres: only what shows below the body, so a truck never reads as having two tyres
+  const farWheel = (x, r, z0) => {
+    const copies = [];
+    for (let k = 3; k >= 0; k--) copies.push(<circle key={k} cx={x} cy={r} r={r} fill={k === 0 ? "#222B39" : "#141A25"} transform={wheelMatrix(z0 + (tw * k) / 3)} />);
+    el.push(<g key={key++}>{copies}</g>);
+    wheelBounds(x, z0, r, tw);
+  };
+  // near side: thick tyre, sidewall, rim, hub, lug nuts
+  const nearWheel = (x, r, z0, twin) => {
+    const t = twin ? tw * 1.9 : tw;
+    const out = [];
+    for (let k = 5; k >= 1; k--) out.push(<circle key={`t${k}`} cx={x} cy={r} r={r} fill={k % 2 ? "#11161F" : "#161C27"} transform={wheelMatrix(z0 + (t * k) / 5)} />);
+    const m = wheelMatrix(z0);
+    out.push(<g key="face" transform={m}>
+      <circle cx={x} cy={r} r={r} fill="#1B222E" />
+      <circle cx={x} cy={r} r={r * 0.95} fill="none" stroke="#2F3949" strokeWidth={r * 0.05} />
+      <circle cx={x} cy={r} r={r * 0.66} fill={g("rim")} stroke="#5B6678" strokeWidth={r * 0.025} />
+      <circle cx={x} cy={r} r={r * 0.5} fill="none" stroke="#8B97AA" strokeWidth={r * 0.03} />
+      <circle cx={x} cy={r} r={r * 0.27} fill="#3A4454" stroke="#1B222E" strokeWidth={r * 0.03} />
+      {Array.from({ length: r > 0.4 ? 10 : 6 }, (_, i) => { const a = (i / (r > 0.4 ? 10 : 6)) * Math.PI * 2; return <circle key={i} cx={x + Math.cos(a) * r * 0.38} cy={r + Math.sin(a) * r * 0.38} r={r * 0.045} fill="#1B222E" />; })}
+      <circle cx={x} cy={r} r={r * 0.08} fill="#AEB8C8" />
+    </g>);
+    el.push(<g key={key++}>{out}</g>);
+    wheelBounds(x, z0, r, t);
+  };
+
+  // far-side tyres first
+  if (three) { farWheel(sp.wheels[1], R, W - tw - 0.02); }
+  else sp.wheels.forEach((x, i) => farWheel(x, R, W - tw - 0.02));
+
+  // ---- chassis + fuel tank (dark, under the deck; a fuel tank hangs between the axles of the bigger trucks) ----
+  const chTop = floor - 0.02, chBot = floor - (three ? 0.16 : 0.3);
+  poly(nearQuad(0.15, Math.max(bx1 - 0.1, sp.wheels[sp.wheels.length - 1] + R * 0.6), chBot, chTop, 0.28), g("dark"), { sw: 0 });
+  poly(nearQuad(0.15, Math.max(bx1 - 0.1, sp.wheels[sp.wheels.length - 1] + R * 0.6), chBot + 0.06, chBot + 0.1, 0.27), "rgba(255,255,255,0.13)", { sw: 0 });
+  if (!three && R > 0.3 && sp.wheels.length >= 2) {
+    const fx0 = sp.wheels[0] + R + 0.18, fx1 = Math.min(fx0 + 1.05, sp.wheels[1] - R - 0.15);
+    if (fx1 - fx0 > 0.5) poly(nearQuad(fx0, fx1, chBot - 0.32, chBot + 0.14, 0.14), g("tank"), { sw: ow * 0.8 });
+  }
+
+  // ---- body (deck / box / container) ----
+  if (B.type === "open") {
+    const top = floor + B.h;
+    poly(topQuad(floor + 0.03, bx0, bx1, 0.05, W - 0.05), g("bin"), { sw: 0 });                     // floor
+    poly(nearQuad(bx0, bx1, floor, top, W - 0.05), g("binSide"), { sw: ow * 0.8 });                 // far board, inside face
+    poly(nearQuad(bx0, bx1, floor - 0.02, top, 0.0), g("bS"));                                      // near board
+    poly(topQuad(top, bx0, bx1, 0.0, 0.08), g("bT"), { sw: ow * 0.7 });                             // rim
+    poly(topQuad(top, bx0, bx1, W - 0.08, W - 0.0), g("bT"), { sw: ow * 0.7 });
+    poly(frontQuad(bx0, floor, top, 0.0, W), g("bF"), { sw: ow * 0.7 });                            // headboard (front)
+    poly(topQuad(top, bx0 - 0.0, bx0 + 0.08, 0.0, W), g("bT"), { sw: ow * 0.7 });
+    const ribStep = B.h > 0.8 ? 0.62 : 0.5;
+    for (let x = bx0 + ribStep; x < bx1 - 0.2; x += ribStep) { line([x, floor + 0.03, -0.005], [x, top - 0.09, -0.005], "rgba(6,34,92,0.5)", ow * 0.9); line([x + 0.03, floor + 0.03, -0.005], [x + 0.03, top - 0.09, -0.005], "rgba(255,255,255,0.18)", ow * 0.7); }
+    line([bx0 + 0.05, floor + B.h * 0.55, -0.006], [bx1 - 0.02, floor + B.h * 0.55, -0.006], "rgba(6,34,92,0.35)", ow * 0.8);
+    if (B.h > 0.8) line([bx0 + 0.05, floor + B.h * 0.2, -0.006], [bx1 - 0.02, floor + B.h * 0.2, -0.006], "rgba(6,34,92,0.35)", ow * 0.8);
+    poly(nearQuad(bx1 - 0.14, bx1 - 0.02, floor + 0.06, floor + 0.2, -0.008), "#D8232A", { sw: ow * 0.6 });        // tail light
+  } else {
+    const top = floor + B.h;
+    const cont = B.type === "container";
+    poly(frontQuad(bx0, floor, top, 0, W), g("wF"));                                                 // front face (above the cab)
+    poly(nearQuad(bx0, bx1, floor, top, 0.0), cont ? g("cS2") : g("wS"));                             // near side
+    poly(topQuad(top, bx0, bx1, 0, W), g("wT"));                                                    // roof
+    if (cont) {
+      for (let x = bx0 + 0.2; x < bx1 - 0.1; x += 0.24) line([x, floor + 0.3, -0.004], [x, top - 0.12, -0.004], "rgba(70,90,122,0.34)", ow * 0.8);
+      poly(nearQuad(bx0, bx1, floor + B.h * 0.5 - 0.09, floor + B.h * 0.5 + 0.09, -0.006), g("band"), { sw: 0 });
+      line([bx0 + 0.02, top - 0.04, -0.01], [bx1 - 0.02, top - 0.04, -0.01], "rgba(255,255,255,0.7)", ow * 0.9);
+    } else {
+      for (let x = bx0 + 1.25; x < bx1 - 0.6; x += 1.25) line([x, floor + 0.3, -0.004], [x, top - 0.1, -0.004], "rgba(90,105,135,0.35)", ow * 0.9);
+      poly(nearQuad(bx0, bx1, floor + 0.55, floor + 0.7, -0.006), g("band"), { sw: 0 });
+      line([bx0 + 0.02, top - 0.04, -0.01], [bx1 - 0.02, top - 0.04, -0.01], "rgba(255,255,255,0.75)", ow * 0.9);
+    }
+    poly(nearQuad(bx0, bx1, floor, floor + 0.3, -0.008), g("bS"), { sw: 0, opacity: 0.95 });         // blue skirt
+    line([bx0 + 0.05, floor + 0.36, -0.012], [bx1 - 0.05, floor + 0.36, -0.012], "#D8232A", ow * 1.2, { dash: "7 5" });  // red-and-white reflective tape along the bottom
+    line([bx0 + 0.05, floor + 0.36, -0.012], [bx1 - 0.05, floor + 0.36, -0.012], "rgba(255,255,255,0.8)", ow * 0.5);
+    poly(nearQuad(bx1 - 0.14, bx1 - 0.02, floor + 0.05, floor + 0.2, -0.014), "#D8232A", { sw: ow * 0.6 });
+  }
+
+  // ---- cab ----
+  const cabOutline = hood
+    ? [[0, cabY0, 0], [0, frontTop, 0], [hoodL, hoodH, 0], [X1, cabH, 0], [cabEnd, cabH, 0], [cabEnd, cabY0, 0]]
+    : [[0, cabY0, 0], [0, ywB, 0], [X1, cabH, 0], [cabEnd, cabH, 0], [cabEnd, cabY0, 0]];
+  poly(cabOutline, g("cS"), { sw: ow * 1.1 });                                                       // near side
+  poly(frontQuad(0, cabY0, frontTop, 0, W), g("cF"), { sw: ow * 1.1 });                              // lower front
+  if (hood) poly([[0, frontTop, 0], [hoodL, hoodH, 0], [hoodL, hoodH, W], [0, frontTop, W]], g("wT"), { sw: ow });   // bonnet top
+  const Yb = hood ? hoodH : ywB, Xb = hood ? hoodL : 0;
+  const ws = (t, z) => [Xb + (X1 - Xb) * t, Yb + (cabH - Yb) * t, z];                               // point on the windshield (t 0 = base, 1 = top)
+  poly([ws(0, 0), ws(1, 0), ws(1, W), ws(0, W)], g("cF"), { sw: ow * 1.1 });                        // windshield frame
+  const zi = three ? 0.14 : 0.07;
+  poly([ws(0.1, zi), ws(0.9, zi), ws(0.9, W - zi), ws(0.1, W - zi)], g("glassF"), { sw: ow * 0.8 });   // windshield glass
+  poly([ws(0.14, W * 0.62), ws(0.5, W * 0.66), ws(0.5, W * 0.8), ws(0.14, W * 0.76)], "rgba(255,255,255,0.16)", { sw: 0 });   // reflection
+  line(ws(0.14, W * 0.38), ws(0.86, W * 0.56), "rgba(8,14,26,0.7)", ow * 1.2);                           // wiper
+  poly(topQuad(cabH, X1, cabEnd, 0, W), g("wT"), { sw: ow * 1.1 });                                  // roof
+  line([X1 + 0.03, cabH - 0.02, 0.0], [cabEnd - 0.02, cabH - 0.02, 0.0], "rgba(255,255,255,0.9)", ow);  // roof highlight
+  // side window + door
+  const wb = Yb + (three ? 0.06 : 0.04), wt = cabH - 0.11;
+  const wxf = (y) => Xb + (X1 - Xb) * ((y - Yb) / (cabH - Yb)) + 0.07;
+  const wxb = cabEnd - 0.2;
+  poly([[wxf(wb), wb, -0.004], [wxb, wb, -0.004], [wxb, wt, -0.004], [wxf(wt), wt, -0.004]], g("glassS"), { sw: ow * 0.9 });
+  poly([[wxf(wb) + 0.12, wb + 0.02, -0.006], [wxf(wb) + 0.4, wb + 0.02, -0.006], [wxf(wt) + 0.55, wt - 0.02, -0.006], [wxf(wt) + 0.28, wt - 0.02, -0.006]], "rgba(255,255,255,0.18)", { sw: 0 });
+  const doorF = Math.max(Xb + 0.05, X1 - 0.12), doorB = cabEnd - 0.1;
+  line([doorF, cabY0 + 0.05, -0.004], [doorF + 0.0, wb, -0.004], "rgba(20,30,50,0.5)", ow);
+  line([doorB, cabY0 + 0.05, -0.004], [doorB, wb, -0.004], "rgba(20,30,50,0.5)", ow);
+  line([doorF, cabY0 + 0.05, -0.004], [doorB, cabY0 + 0.05, -0.004], "rgba(20,30,50,0.35)", ow);
+  poly(nearQuad(doorB - 0.32, doorB - 0.12, wb - 0.1, wb - 0.065, -0.012), "#2B3446", { sw: 0 });  // door handle
+  // mirror
+  const mx = Xb + (X1 - Xb) * 0.18 + 0.02, my = Yb + (cabH - Yb) * 0.3;
+  line([mx, my, -0.01], [mx, my + 0.05, -0.24], "#1B2432", ow * 1.6);
+  poly(frontQuad(mx, my - 0.05, my + 0.3, -0.3, -0.16), "#1F2838", { sw: ow * 0.7 });
+  poly(frontQuad(mx - 0.004, my - 0.02, my + 0.27, -0.27, -0.19), "#8FA6C8", { sw: 0 });
+
+  // ---- front face: lights, grille, bumper ----
+  const ph = frontTop - cabY0;
+  if (three) {
+    const cx = W / 2, cy = cabY0 + ph * 0.52, rr = Math.min(ph * 0.34, 0.2);
+    const ring = Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2; return [-0.004, cy + Math.sin(a) * rr, cx + Math.cos(a) * rr * 0.95]; });
+    poly(ring, g("lamp"), { sw: ow * 1.1 });
+  } else {
+    const lw = Math.min(0.34, W * 0.2), lh = Math.min(0.24, ph * 0.5), ly = cabY0 + (hood ? 0.12 : 0.07);
+    for (const z0 of [0.07, W - 0.07 - lw]) {
+      poly(frontQuad(-0.004, ly, ly + lh, z0, z0 + lw), g("lamp"), { sw: ow });
+      poly(frontQuad(-0.006, ly + lh * 0.55, ly + lh * 0.9, z0 + lw * 0.15, z0 + lw * 0.55), "rgba(255,255,255,0.85)", { sw: 0 });
+    }
+    const gz0 = 0.07 + lw + 0.08, gz1 = W - 0.07 - lw - 0.08;
+    poly(frontQuad(-0.004, cabY0 + 0.06, frontTop - 0.06, gz0, gz1), g("grille"), { sw: ow });
+    const slats = 4;
+    for (let i = 1; i <= slats; i++) { const y = cabY0 + 0.06 + ((frontTop - cabY0 - 0.12) * i) / (slats + 1); line([-0.008, y, gz0 + 0.03], [-0.008, y, gz1 - 0.03], "rgba(170,185,210,0.55)", ow * 0.9); }
+  }
+  // bumper
+  poly([[-0.09, by0, -0.03], [-0.09, by1, -0.03], [-0.09, by1, W + 0.03], [-0.09, by0, W + 0.03]], g("bump"), { sw: ow });
+  poly(topQuad(by1, -0.09, 0.02, -0.03, W + 0.03), "#4C586C", { sw: ow * 0.7 });
+  poly(nearQuad(-0.09, 0.02, by0, by1, -0.03), "#1A212D", { sw: ow * 0.7 });
+
+  // ---- near-side wheels (over the body; arches first) ----
+  const archFor = (x, r) => {
+    const n = 22, a = [];
+    for (let i = 0; i <= n; i++) { const t = Math.PI * (i / n); a.push([x + Math.cos(t) * (r + 0.07), r + Math.sin(t) * (r + 0.07), -0.012]); }
+    a.push([x - r - 0.07, r * 0.6, -0.012]); a.push([x + r + 0.07, r * 0.6, -0.012]);
+    poly(a, "#0F1520", { sw: 0 });
+  };
+  if (three) {
+    archFor(sp.wheels[1], R);
+    nearWheel(sp.wheels[1], R, 0.0, false);
+    // single front wheel in the middle, under a mudguard
+    const fx = sp.wheels[0];
+    nearWheel(fx, R, W / 2 - tw / 2, false);
+    const mg = []; const n = 16;
+    for (let i = 0; i <= n; i++) { const t = Math.PI * (0.05 + 0.9 * (i / n)); mg.push([fx + Math.cos(t) * (R + 0.06), R + Math.sin(t) * (R + 0.06), W / 2 - tw / 2 - 0.03]); }
+    for (let i = n; i >= 0; i--) { const t = Math.PI * (0.05 + 0.9 * (i / n)); mg.push([fx + Math.cos(t) * (R + 0.015), R + Math.sin(t) * (R + 0.015), W / 2 - tw / 2 - 0.03]); }
+    poly(mg, g("cS"), { sw: ow });
+  } else {
+    sp.wheels.forEach((x, i) => {
+      const rear = i >= 1 && !(sp.wheels.length >= 4 && i === 1 && x < 3.5);
+      archFor(x, R);
+      nearWheel(x, R, 0.0, sp.twin && rear);
+      if (rear && R > 0.3) poly(nearQuad(x + R + 0.06, x + R + 0.22, 0.08, 0.5, 0.0), "#10161F", { sw: 0 }); // mud flap
+    });
+  }
+
+  // ---- viewBox from everything that was drawn ----
+  const pad = 6;
+  const vb = `${f1(minX - pad)} ${f1(minY - pad)} ${f1(maxX - minX + 2 * pad)} ${f1(maxY - minY + 2 * pad)}`;
 
   return (
-    <svg viewBox={viewBox} preserveAspectRatio="xMidYMid meet" className={className} role={title ? "img" : undefined} aria-hidden={title ? undefined : "true"} aria-label={title || undefined} focusable="false">
+    <svg viewBox={vb} preserveAspectRatio="xMidYMid meet" className={className} role={title ? "img" : undefined} aria-hidden={title ? undefined : true} xmlns="http://www.w3.org/2000/svg">
       {title ? <title>{title}</title> : null}
       <defs>
-        <linearGradient id={`cab${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor="#DCE4EF" /></linearGradient>
-        <linearGradient id={`front${uid}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#C9D3E1" /><stop offset="1" stopColor="#F4F7FB" /></linearGradient>
-        <linearGradient id={`roof${uid}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#F8FAFD" /><stop offset="1" stopColor="#E4EAF3" /></linearGradient>
-        <linearGradient id={`glass${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={GLASS_TOP} /><stop offset="1" stopColor={GLASS_BOT} /></linearGradient>
-        <linearGradient id={`blue${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3470E6" /><stop offset="1" stopColor="#1647AB" /></linearGradient>
-        <linearGradient id={`box${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor="#E3EAF3" /></linearGradient>
-        <linearGradient id={`cont${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#E9EEF6" /><stop offset="1" stopColor="#C6D1E1" /></linearGradient>
-        <radialGradient id={`rim${uid}`} cx="0.4" cy="0.35" r="0.8"><stop offset="0" stopColor="#E8EEF6" /><stop offset="1" stopColor="#8E9BB0" /></radialGradient>
+        <radialGradient id={`shadow${uid}`} cx="0.5" cy="0.5" r="0.62"><stop offset="0" stopColor="rgba(15,27,45,0.5)" /><stop offset="0.6" stopColor="rgba(15,27,45,0.22)" /><stop offset="1" stopColor="rgba(15,27,45,0)" /></radialGradient>
+        <linearGradient id={`wS${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFFFFF" /><stop offset="0.3" stopColor="#F2F5FA" /><stop offset="0.8" stopColor="#D9E1EC" /><stop offset="1" stopColor="#BAC6D8" /></linearGradient>
+        <linearGradient id={`cS${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FBFCFE" /><stop offset="0.45" stopColor="#E9EEF6" /><stop offset="1" stopColor="#B9C5D8" /></linearGradient>
+        <linearGradient id={`cF${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F4F7FB" /><stop offset="1" stopColor="#B3C0D4" /></linearGradient>
+        <linearGradient id={`wF${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#E6ECF4" /><stop offset="1" stopColor="#B7C3D6" /></linearGradient>
+        <linearGradient id={`wT${uid}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFFFFF" /><stop offset="1" stopColor="#DCE4EF" /></linearGradient>
+        <linearGradient id={`bS${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#4C93F7" /><stop offset="0.25" stopColor="#2169E0" /><stop offset="0.8" stopColor="#0B49B8" /><stop offset="1" stopColor="#08378F" /></linearGradient>
+        <linearGradient id={`bF${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1B5FD6" /><stop offset="1" stopColor="#0A3F9E" /></linearGradient>
+        <linearGradient id={`bT${uid}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#8DBBFC" /><stop offset="1" stopColor="#5C98F3" /></linearGradient>
+        <linearGradient id={`bin${uid}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#0A2F75" /><stop offset="1" stopColor="#12419A" /></linearGradient>
+        <linearGradient id={`binSide${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1C55C2" /><stop offset="1" stopColor="#0A2F75" /></linearGradient>
+        <linearGradient id={`cS2${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F2F5FA" /><stop offset="1" stopColor="#C9D2E0" /></linearGradient>
+        <linearGradient id={`band${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2A73EA" /><stop offset="1" stopColor="#0B47B5" /></linearGradient>
+        <linearGradient id={`glassF${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7F9BC4" /><stop offset="0.55" stopColor="#3A5682" /><stop offset="1" stopColor="#1E2E4B" /></linearGradient>
+        <linearGradient id={`glassS${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8BA5CB" /><stop offset="1" stopColor="#27395A" /></linearGradient>
+        <linearGradient id={`dark${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2A3343" /><stop offset="1" stopColor="#10161F" /></linearGradient>
+        <linearGradient id={`tank${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#9AA6B8" /><stop offset="0.5" stopColor="#6F7C90" /><stop offset="1" stopColor="#3A4454" /></linearGradient>
+        <linearGradient id={`bump${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#56627A" /><stop offset="1" stopColor="#1A212D" /></linearGradient>
+        <linearGradient id={`grille${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3A4558" /><stop offset="1" stopColor="#111722" /></linearGradient>
+        <radialGradient id={`lamp${uid}`} cx="0.4" cy="0.4" r="0.8"><stop offset="0" stopColor="#FFFFFF" /><stop offset="0.5" stopColor="#FFF3C4" /><stop offset="1" stopColor="#E5B948" /></radialGradient>
+        <radialGradient id={`rim${uid}`} cx="0.4" cy="0.35" r="0.8"><stop offset="0" stopColor="#F7F9FC" /><stop offset="0.6" stopColor="#BAC4D3" /><stop offset="1" stopColor="#7C889C" /></radialGradient>
       </defs>
-
-      {/* ground shadow */}
-      <ellipse cx={x0 + width / 2 - 2} cy={GROUND + 1.2} rx={width / 2 + 8} ry={3} fill="rgba(15,27,45,0.20)" />
-
-      {/* FAR-SIDE tyres (the other side of the vehicle, seen below the body to the up-left): without them a truck reads as having only two tyres */}
-      {sp.wheels.map((wx) => (
-        <g key={"far" + wx}>
-          <circle cx={x0 + wx - d * 0.8} cy={WHEEL_Y - rise * 0.8} r={wr + 0.6} fill="#0C1118" />
-          <circle cx={x0 + wx - d * 0.8} cy={WHEEL_Y - rise * 0.8} r={wr - 2.4} fill="#1D2634" />
-          <circle cx={x0 + wx - d * 0.8} cy={WHEEL_Y - rise * 0.8} r={2.2} fill="#46536A" />
-        </g>
-      ))}
-
-      {/* chassis + underbody */}
-      <rect x={x0 + 2} y={FLOOR} width={width - 2} height={5.5} rx={1.5} fill={INK} />
-      <rect x={x0 + sp.cw * 0.5} y={FLOOR + 5.5} width={Math.min(18, sp.len * 0.28)} height={4} rx={1.5} fill="#2A3445" />
-      {/* fuel tank between the cab and the rear axle (from the Tata 407 up) + rear underride guard */}
-      {sp.cw >= 32 && <rect x={x0 + sp.cw + 8} y={FLOOR + 5.2} width={15} height={7} rx={3.2} fill="#8896AB" stroke="rgba(15,27,45,0.5)" strokeWidth={0.9 * k} />}
-      <rect x={x0 + width - 5} y={FLOOR + 4.5} width={3.4} height={5} rx={0.8} fill={INK} />
-
-      {/* BODY ---------------------------------------------------------------- */}
-      {sp.body === "open" && (
-        <g>
-          {/* far wall's inner face + bed (seen from above) */}
-          <polygon points={`${bx},${by} ${bx + sp.len},${by} ${bx + sp.len - d},${by - rise} ${bx - d},${by - rise}`} fill="#0F2F7A" stroke={outline} strokeWidth={0.9 * k} strokeLinejoin="round" />
-          <polygon points={`${bx},${by} ${bx - d},${by - rise} ${bx - d},${by - rise + 3} ${bx},${by + 3}`} fill="#0B2565" />
-          <rect x={bx} y={by} width={sp.len} height={sp.bh} rx={1.8} fill={g("blue")} stroke={outline} strokeWidth={1.1 * k} />
-          <rect x={bx} y={by} width={sp.len} height={3.4} rx={1.6} fill="#5A92F2" />
-          <rect x={bx} y={by + 3.4} width={sp.len} height={1.2} fill="rgba(8,30,90,0.5)" />
-          {marks}
-          <rect x={bx} y={FLOOR - 2.2} width={sp.len} height={2.2} fill="#0E3282" />
-        </g>
-      )}
-      {sp.body === "box" && (
-        <g>
-          <polygon points={`${bx},${by} ${bx + sp.len},${by} ${bx + sp.len - d},${by - rise} ${bx - d},${by - rise}`} fill={g("roof")} stroke={outline} strokeWidth={0.9 * k} strokeLinejoin="round" />
-          <rect x={bx} y={by} width={sp.len} height={sp.bh} rx={2} fill={g("box")} stroke={outline} strokeWidth={1.1 * k} />
-          {marks}
-          <rect x={bx} y={by + sp.bh - 11} width={sp.len} height={4.2} fill="#143A82" />
-          <rect x={bx} y={by + sp.bh - 6.4} width={sp.len} height={1.2} fill="rgba(255,255,255,0.35)" />
-          <rect x={bx} y={by} width={sp.len} height={2.6} rx={1.3} fill="rgba(255,255,255,0.8)" />
-        </g>
-      )}
-      {sp.body === "container" && (
-        <g>
-          <polygon points={`${bx},${by} ${bx + sp.len},${by} ${bx + sp.len - d},${by - rise} ${bx - d},${by - rise}`} fill={g("roof")} stroke={outline} strokeWidth={0.9 * k} strokeLinejoin="round" />
-          <rect x={bx} y={by} width={sp.len} height={sp.bh} rx={1.6} fill={g("cont")} stroke={outline} strokeWidth={1.1 * k} />
-          {marks}
-          <rect x={bx} y={by} width={sp.len} height={3.6} fill="#8A99AE" />
-          <rect x={bx} y={FLOOR - 4.4} width={sp.len} height={4.4} fill="#8A99AE" />
-          <rect x={bx} y={by + sp.bh * 0.46} width={sp.len} height={4.4} fill="#143A82" opacity="0.92" />
-          <rect x={bx} y={by + 3.6} width={3} height={sp.bh - 8} fill="#9DAABD" />
-          <rect x={bx + sp.len - 3} y={by + 3.6} width={3} height={sp.bh - 8} fill="#9DAABD" />
-        </g>
-      )}
-      {/* reflective tape along the bottom of the box / container + an amber side-marker light */}
-      {sp.body !== "open" && (
-        <g>
-          <line x1={bx + 3} y1={FLOOR - 7.4} x2={bx + sp.len - 5} y2={FLOOR - 7.4} stroke="#C62828" strokeWidth={1.5 * k} />
-          <line x1={bx + 3} y1={FLOOR - 7.4} x2={bx + sp.len - 5} y2={FLOOR - 7.4} stroke="#F4F6FA" strokeWidth={1.5 * k} strokeDasharray="4 3.5" />
-        </g>
-      )}
-      <rect x={bx + sp.len - 9} y={FLOOR - 11} width={2.4} height={1.6} rx={0.5} fill="#F59E0B" />
-      {/* tail light */}
-      <rect x={bx + sp.len - 3.4} y={FLOOR - 7} width={2.4} height={4.4} rx={1} fill="#C62828" />
-
-      {/* CAB ----------------------------------------------------------------- */}
-      {/* roof (receding) */}
-      <polygon points={`${x0},${cabTop} ${x0 + sp.cw - 2},${cabTop} ${x0 + sp.cw - 2 - d},${cabTop - rise} ${x0 - d},${cabTop - rise}`} fill={g("roof")} stroke={outline} strokeWidth={1 * k} strokeLinejoin="round" />
-      {/* front face */}
-      <polygon points={`${fp(0, 0)} ${fp(1, 0)} ${fp(1, 1)} ${fp(0, 1)}`} fill={g("front")} stroke={outline} strokeWidth={1.1 * k} strokeLinejoin="round" />
-      <polygon points={`${fp(0.1, 0.1)} ${fp(0.92, 0.1)} ${fp(0.92, 0.5)} ${fp(0.1, 0.5)}`} fill={g("glass")} stroke="rgba(10,20,40,0.6)" strokeWidth={0.8 * k} strokeLinejoin="round" />
-      <polygon points={`${fp(0.1, 0.1)} ${fp(0.42, 0.1)} ${fp(0.3, 0.5)} ${fp(0.1, 0.5)}`} fill="rgba(255,255,255,0.18)" />
-      <polygon points={`${fp(0.1, 0.57)} ${fp(0.92, 0.57)} ${fp(0.92, 0.72)} ${fp(0.1, 0.72)}`} fill="#222B39" stroke="rgba(0,0,0,0.5)" strokeWidth={0.6 * k} />
-      <polygon points={`${fp(0.2, 0.61)} ${fp(0.84, 0.61)} ${fp(0.84, 0.625)} ${fp(0.2, 0.625)}`} fill="rgba(255,255,255,0.35)" />
-      <polygon points={`${fp(0.2, 0.665)} ${fp(0.84, 0.665)} ${fp(0.84, 0.68)} ${fp(0.2, 0.68)}`} fill="rgba(255,255,255,0.3)" />
-      <polygon points={`${fp(0.04, 0.58)} ${fp(0.22, 0.58)} ${fp(0.22, 0.7)} ${fp(0.04, 0.7)}`} fill="#FFF3C9" stroke="rgba(0,0,0,0.45)" strokeWidth={0.6 * k} />
-      <polygon points={`${fp(-0.02, 0.86)} ${fp(1, 0.86)} ${fp(1, 1.02)} ${fp(-0.02, 1.02)}`} fill="#222B39" stroke="rgba(0,0,0,0.5)" strokeWidth={0.6 * k} />
-      {/* near side of the cab */}
-      <path d={`M ${x0} ${CAB_BOTTOM} L ${x0} ${cabTop} L ${x0 + sp.cw - 3} ${cabTop} Q ${x0 + sp.cw} ${cabTop} ${x0 + sp.cw} ${cabTop + 5} L ${x0 + sp.cw} ${CAB_BOTTOM} Z`} fill={g("cab")} stroke={outline} strokeWidth={1.1 * k} strokeLinejoin="round" />
-      <rect x={x0 + 0.6} y={CAB_BOTTOM - sp.ch * 0.22} width={sp.cw - 1.2} height={sp.ch * 0.22 - 0.6} fill="#C4CFDF" />
-      <path d={`M ${x0 + 2.6} ${cabTop + sp.ch * 0.14} L ${x0 + sp.cw * 0.7} ${cabTop + sp.ch * 0.14} L ${x0 + sp.cw * 0.7} ${cabTop + sp.ch * 0.5} L ${x0 + 2.6} ${cabTop + sp.ch * 0.5} Z`} fill={g("glass")} stroke="rgba(10,20,40,0.6)" strokeWidth={0.8 * k} strokeLinejoin="round" />
-      <path d={`M ${x0 + 2.6} ${cabTop + sp.ch * 0.14} L ${x0 + sp.cw * 0.34} ${cabTop + sp.ch * 0.14} L ${x0 + sp.cw * 0.14} ${cabTop + sp.ch * 0.5} L ${x0 + 2.6} ${cabTop + sp.ch * 0.5} Z`} fill="rgba(255,255,255,0.18)" />
-      <line x1={x0 + sp.cw * 0.76} y1={cabTop + sp.ch * 0.1} x2={x0 + sp.cw * 0.76} y2={CAB_BOTTOM - 1} stroke="rgba(15,27,45,0.45)" strokeWidth={1 * k} />
-      <rect x={x0 + sp.cw * 0.6} y={cabTop + sp.ch * 0.56} width={5} height={1.8} rx={0.9} fill="#3A4659" />
-      <rect x={x0 - 3.2} y={cabTop + sp.ch * 0.3} width={3.4} height={6} rx={1.2} fill={INK} />
-      <rect x={x0 - 0.6} y={cabTop + sp.ch * 0.33} width={2} height={1.4} fill={INK} />
-      <rect x={x0 + 1} y={CAB_BOTTOM - 0.5} width={sp.cw * 0.5} height={2.4} rx={0.8} fill="#2A3445" />
-
-      {/* WHEELS (near side): dark arch with a lighter mudguard lip, TWIN tyres on the rear axles of the bigger trucks (the inner twin shows behind the outer),
-          a tread ring, a sidewall, a bright rim with lug nuts, and a mud flap behind the last wheel. */}
-      {sp.wheels.map((wx) => {
-        const cx = x0 + wx;
-        const isFront = wx <= sp.cw + 4;
-        const twin = !isFront && sp.cw >= 32;           // from the Tata 407 up, the rear axles carry twin tyres
-        const lastAxle = wx === Math.max(...sp.wheels);
-        return (
-          <g key={wx}>
-            <circle cx={cx} cy={WHEEL_Y} r={wr + 2.6} fill={INK} />
-            <path d={`M ${cx - wr - 3.2} ${WHEEL_Y} A ${wr + 3.2} ${wr + 3.2} 0 0 1 ${cx + wr + 3.2} ${WHEEL_Y}`} fill="none" stroke="#5B6A82" strokeWidth={1.1 * k} />
-            {twin && (
-              <g>
-                <circle cx={cx - 3.6} cy={WHEEL_Y - 1.4} r={wr} fill="#0C1118" stroke="#27313F" strokeWidth={1 * k} />
-                <circle cx={cx - 3.6} cy={WHEEL_Y - 1.4} r={wr - 1.4} fill="none" stroke="#1C2533" strokeWidth={1 * k} strokeDasharray="1.3 1.5" />
-              </g>
-            )}
-            <circle cx={cx} cy={WHEEL_Y} r={wr} fill="#12171F" stroke="#2E3948" strokeWidth={1.1 * k} />
-            <circle cx={cx} cy={WHEEL_Y} r={wr - 0.8} fill="none" stroke="#303C4E" strokeWidth={1.5 * k} strokeDasharray="1.3 1.5" />
-            <circle cx={cx} cy={WHEEL_Y} r={wr - 2.4} fill="none" stroke="#222C3A" strokeWidth={1 * k} />
-            <circle cx={cx} cy={WHEEL_Y} r={4.6} fill={g("rim")} stroke="#6F7C91" strokeWidth={0.8 * k} />
-            <circle cx={cx} cy={WHEEL_Y} r={1.9} fill="#56627A" />
-            {[0, 72, 144, 216, 288].map((a) => (
-              <circle key={a} cx={cx + 3 * Math.cos((a * Math.PI) / 180)} cy={WHEEL_Y + 3 * Math.sin((a * Math.PI) / 180)} r={0.65} fill="#3C485C" />
-            ))}
-            {lastAxle && <rect x={cx + wr + 1} y={WHEEL_Y - 3} width={2.4} height={10} rx={0.8} fill="#0C1118" />}
-          </g>
-        );
-      })}
+      {el}
     </svg>
   );
 }
