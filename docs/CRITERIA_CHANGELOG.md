@@ -1791,3 +1791,7 @@ Every change to a rule, condition, function or config file the app depends on, n
 ## 2027-01-02 -- Vehicle list uses the owner's generated vehicle pictures (public/vehicles/cat-N.webp) for 15 categories; drawings stay as fallback (N165)
 - changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/vehicleArt.jsx#CategoryVehicleArt
 - added (16): code:src/vehicleArt.jsx#VEHICLE_PHOTO_CATEGORIES, code:public/vehicles/cat-0.webp, code:public/vehicles/cat-1.webp, code:public/vehicles/cat-10.webp, code:public/vehicles/cat-11.webp, code:public/vehicles/cat-12.webp, code:public/vehicles/cat-14.webp, code:public/vehicles/cat-15.webp, code:public/vehicles/cat-2.webp, code:public/vehicles/cat-3.webp, code:public/vehicles/cat-4.webp, code:public/vehicles/cat-5.webp, code:public/vehicles/cat-6.webp, code:public/vehicles/cat-7.webp, code:public/vehicles/cat-8.webp, code:public/vehicles/cat-9.webp
+
+## 2027-01-02 -- Vehicle pictures also for categories 13 and 16 (owner's duplicate images) (N165)
+- changed (4): code:CLAUDE.md, code:docs/SYSTEM_CONTRACTS.md, code:scripts/verifyInvariants.mjs#checks, code:src/vehicleArt.jsx#VEHICLE_PHOTO_CATEGORIES
+- added (2): code:public/vehicles/cat-13.webp, code:public/vehicles/cat-16.webp

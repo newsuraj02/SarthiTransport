@@ -10,9 +10,9 @@ import React from "react";
 // PICTURES (owner 2026-01-02: "Use these images in their respective vehicle category"): the owner generated realistic pictures of the vehicles in
 // the app's colours (white cab, brand blue body, yellow line; no logos, no text) and they are used for the categories listed here, cut out
 // (transparent background, soft shadow) and shrunk to 640 px wide WebP files in public/vehicles/cat-<index>.webp. A category with no picture
-// file, or a picture that fails to load, still shows the 3D-style drawing below, which is the fallback (13 = 20 ton container and
-// 16 = 32t+ truck have no picture yet).
-export const VEHICLE_PHOTO_CATEGORIES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15];
+// file, or a picture that fails to load, still shows the 3D-style drawing below, which is the fallback. (13 and 16 use the same two
+// pictures as 12 and 15 -- the owner's second copies -- until different ones are generated.)
+export const VEHICLE_PHOTO_CATEGORIES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 
 // Index-aligned with CUSTOMER_LIST_CATEGORY_NAMES in App.jsx (16 weight limits + "above 32000 kg" = 17 drawings).
 //   kind: cabover = flat-front cab, hood = short bonnet in front of the cab, three = three wheeler
